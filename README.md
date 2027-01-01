@@ -26,9 +26,10 @@ CMake can verify the ABI.
 On macOS, point `NODE_LIB_DIR` at the directory containing the matching
 versioned dylib (for example, `/opt/nodejs/lib/libnode.137.dylib` for ABI 137).
 
-If the first Node that CMake finds is not a supported version, it takes the
-newest supported one from its search prefixes or from beside it (for example,
-`/opt/nodejs-22` beside `/opt/nodejs`), or stops with an error if there is none.
+If the first Node that CMake finds is not a supported version, it takes a
+supported one with the newest ABI from its search prefixes or from beside it
+(for example, `/opt/nodejs-22` beside `/opt/nodejs`), or stops with an error if
+there is none.
 An unsupported version that is set with `NODE_INCLUDE_DIR`, `NODE_LIB_DIR` or
 `-DLIBNODE` is refused.
 

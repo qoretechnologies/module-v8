@@ -5,32 +5,33 @@
     @tableofcontents
 
     @section v8_2_6 v8 Module Version 2.6
-    - a thread that waited to enter a program that another thread used had no end: V8's lock of a program cannot be
-      interrupted, so the wait lasted as long as the other thread stayed in the program, for example while it waited
-      for an event function.  A thread now waits at the program's gate, in the order in which it came; the wait ends
-      when the thread is cancelled, when its Program is interrupted or a sandbox limit is reached, when the program is
-      terminated, and at the end of the thread's new @ref V8::JavaScriptEntryLimit "JavaScriptEntryLimit"
+    - threads that wait to enter a program that another thread uses enter in the order in which they came; the wait
+      ends when the thread is cancelled, its Program is interrupted, a sandbox limit is reached, the program is
+      terminated, or the thread's new @ref V8::JavaScriptEntryLimit "JavaScriptEntryLimit" ends
       (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
     - the new class @ref V8::JavaScriptEntryLimit "JavaScriptEntryLimit" limits the time that the thread that makes
       it waits to enter a program (\c JAVASCRIPT-PROGRAM-BUSY); it does not limit the time that the program's code runs
     - @b Behaviour @b change: the module needs %Node.js 22.20 or a newer 22.x, or %Node.js 24.3 or newer; another
       version that is given explicitly is refused with a message, and one that is found is passed over if there is a
-      supported one.  From these versions on, V8 tells a
+      supported one; configuration stops with an error if none is supported.  From these versions on, V8 tells a
       \c DOMException, such as the reason of an abort, as a native error
-    - a connection that is kept open for the next request and that the server closed between two calls is no longer used
+    - a connection that is kept open for the next request and that the server closed between two calls is not used
       for a request (<a href="https://github.com/qoretechnologies/qore/issues/10396">issue 10396</a>)
     - a wait for a promise also ends if only a timer that does not keep the event loop running can end it, such as that
       of \c AbortSignal.timeout() (<a href="https://github.com/qoretechnologies/qore/issues/10373">issue 10373</a>)
-    - a program that has ended no longer leaves memory behind in a thread that goes on, or in another program that is
+    - a program that has ended leaves no memory behind in a thread that goes on, or in another program that is
       idle (<a href="https://github.com/qoretechnologies/qore/issues/10405">issue 10405</a>)
     - new method @ref V8::JavaScriptObject::isNativeError() "JavaScriptObject::isNativeError()": tells an error of
       JavaScript by its kind, as the engine made it, also of another realm and without a message; no property is read
       and no code of the program runs, and it is there with every supported version of Node.js (\c Error.isError() is
       not there with Node.js 22)
-    - @b Behaviour @b change: <tt>obj.isNativeError()</tt> on a JavaScript object calls the new method; before, it
-      called the object's own JavaScript function of that name, such as \c util.types.isNativeError() of Node.js
-      (use @ref V8::JavaScriptObject::getProperty() "getProperty()" and
-      @ref V8::JavaScriptObject::callAsFunction() "callAsFunction()" for it)
+    - @b Behaviour @b change: <tt>obj.isNativeError()</tt> on a JavaScript object calls the new method, and not
+      the object's own JavaScript function of that name, such as \c util.types.isNativeError() of Node.js; for that
+      one, use @ref V8::JavaScriptObject::getProperty() "getProperty()" and
+      @ref V8::JavaScriptObject::callAsFunction() "callAsFunction()"
+    - @b Behaviour @b change: a host function that a callback of the running event loop calls gets
+      \c JAVASCRIPT-PROGRAM-ERROR if it runs the event loop of the same program or waits there for a promise that is
+      still pending: return the promise to JavaScript and await it there
     - @b Behaviour @b change: the TypeScript action interface ends \c ts-proxy child processes that have been unused for
       10 minutes, except for one, and can limit the number of event sources that run in child processes (see the release
       notes of the TypeScriptActionInterface module)

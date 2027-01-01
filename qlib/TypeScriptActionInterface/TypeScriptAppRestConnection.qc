@@ -3080,9 +3080,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     /** They are due if the app was not registered when the login's answer arrived, or a function failed: the token was
         kept with the mark.  They are called once for the connection, before its first client is made, with the answer
         of the mark and the tokens of the options.  Their options become the connection's, as those of a connection that
-        the host makes from the options and the URL that it stores then; the URL that they give is the connection's after
-        the app's rules, as after the login of a client.  The host's \c update_options callback gets the options with the
-        mark removed in one update.  A failure keeps the mark, so the next client calls them again
+        the host makes from the options and the URL that it stores then; the URL that they give is the connection's
+        after the app's rules, as after the login of a client.  The host's \c update_options callback gets the options
+        with the mark removed in one update.  A failure keeps the mark, so the next client calls them again
 
         @throw APP-ERROR the app is not registered: no request is sent without the options of its functions
     */

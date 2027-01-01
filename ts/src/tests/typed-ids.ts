@@ -11,13 +11,14 @@ import { appsOfThisFile, eachOf } from './helpers/test-parts';
 
 // Some lists of choices have only the first entries of the service, and a required field with such a list takes a typed
 // ID, too: its description says so.  data/typed-ids.json has
-// - "incomplete": the functions that make these lists, how many entries they give at most, and the sentence that says so
+// - "incomplete": the functions that make these lists, how many entries they give at most, and the sentence that says
+//   so
 // - "open": the fields of these lists that do not take a typed ID yet; new fields do not come here
 // - "not_sent": fields whose value is in no request, and why
 // - "first_page": functions that read only the first page of the service: to be repaired
 // - "one_answer": functions that use the client for pages with a service that gives all entries in one answer
-// - "others": every other function of a required field that takes only an entry of its list.  Before a new function comes
-//   here, look whether it stops at a number of entries: then it belongs to "incomplete"
+// - "others": every other function of a required field that takes only an entry of its list.  Before a new function
+//   comes here, look whether it stops at a number of entries: then it belongs to "incomplete"
 // A function without a name stands with the name of its field in brackets.  Optional fields are looked at only in the
 // apps of OPTIONAL_DONE, and only if their function is known here; fields that appear only after another choice
 // (get_dependent_options) are not looked at.

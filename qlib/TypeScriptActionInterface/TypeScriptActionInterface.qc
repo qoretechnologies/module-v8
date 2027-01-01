@@ -220,9 +220,9 @@ public class TypeScriptActionInterface {
         );
 
         #! The option of every app's connections that says that the app's post-auth functions are due
-        /** Set by the module, never by a user: the answer of the last login without its access and refresh tokens, while
-            the app's functions have not given their options for it, as the app was not registered when the answer
-            arrived or a function failed; the functions are called with it before the next request (see
+        /** Set by the module, never by a user: the answer of the last login without its access and refresh tokens,
+            while the app's functions have not given their options for it, as the app was not registered when the
+            answer arrived or a function failed; the functions are called with it before the next request (see
             @ref typescriptactioninterface_post_auth_due)
         */
         const PostAuthDueOption = <ConnectionOptionInfo>{

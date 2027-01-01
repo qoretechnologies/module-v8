@@ -1022,9 +1022,10 @@ rest_modifiers: {
     connection that the host makes from the options and the URL that it stores then: its clients and the actions of
     the app get them.  The URL that they give is the connection's after the app's rules, as after the login of a
     client: an app with a URL of its own keeps it, and the values of URL templates can name only the parts of a host
-    name that the template allows.  The host's callback then gets the options of the functions with \c post_auth_due removed in one
-    update.  If the app is not registered, \c APP-ERROR is raised and no request is sent; if a function fails, its error
-    is raised, the option stays, and the next client calls the functions again.  The next login replaces the option.
+    name that the template allows.  The host's callback then gets the options of the functions, with
+    \c post_auth_due removed, in one update.  If the app is not registered, \c APP-ERROR is raised and no request is
+    sent; if a function fails, its error is raised, the option stays, and the next client calls the functions again.
+    The next login replaces the option.
 
     A refresh of the token never makes functions due: after a refresh, the function \c set_options_post_auth is not
     called, and \c set_options_post_auth_code is, but its failure is logged and the connection keeps its options.
@@ -1064,67 +1065,66 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
-    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post the
-      latest 100 posts, read from as many pages as it takes; the choices of a Notion page and of a Shopify transaction
-      end with an error if the service doesn't say where the next page starts
+    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post
+      the latest 100 posts, read from as many pages as it takes; the choices of a Notion page and of a Shopify
+      transaction end with an error if the service doesn't say where the next page starts
     - Claude: the model in "send message" can also be a name that isn't in the list
     - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
       a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page
-      again; before, it was read without an end
+      again
     - Attio, Canva, Figma, HubSpot (lists, forms), Notion (items of a data source), Sentry, Todoist and Zoho CRM: such a
-      choice ends with the same error; before, it had some of its entries several times
+      choice ends with the same error
     - Airtable (bases), Attio, Canva, Figma, HubSpot (lists, forms), Outlook, Sentry, Teams, Todoist, Zendesk (custom
-      objects, fields) and Zoho CRM: a page without entries no longer ends a list or a choice if the service says that
+      objects, fields) and Zoho CRM: a page without entries does not end a list or a choice if the service says that
       more pages follow
     - Zendesk: the choice of a custom object and the fields of a table don't have entries several times if the service
       gives no address of a next page
     - the lists and choices of the apps named here end with the error also after 100 pages in a row without new entries;
       those of Notion, Sentry and Shopify also if the service says that there is more, but not where it starts
     - Airtable: the triggers for new and for updated records and the choice of a record end with this error, too; the
-      choice has at most the first 1000 records, before 500
+      choice has at most the first 1000 records
     - Airtable, HubSpot and Notion (search in a table) and Google Ads: a read ends with an error also if the service
-      gives the position of any earlier page again; before, only that of the last page was refused
+      gives the position of any earlier page again
     - YouTube: the choices of subscriptions, for "new channel video" and "new livestream", give the channel that is
-      subscribed to; before, they gave the user's own channel.  A trigger that was saved with such a choice keeps the
-      old value: choose the channel again
+      subscribed to.  A trigger that was saved with such a choice in an earlier version has the user's own channel:
+      choose the channel again
     - Active Directory (users, groups), Brevo (lists, folders), ClickUp (documents, chat channels), Contentful (spaces,
       environments, content types, entries, assets) and YouTube (channels, playlists, subscriptions, videos): a choice
-      has the first 1000 entries of the list; before, it had those of the first page.  The choice of an Active Directory
-      group has the group's description, and that of a Contentful space reads every page of the organizations, too
+      has the first 1000 entries of the list
+    - the choice of an Active Directory group has the group's description, and that of a Contentful space reads every
+      page of the organizations, too
     - Twilio: a poll of the triggers for new messages, recordings and transcriptions ends with an error if the service
-      gives the position of an earlier page again, and the next poll starts over; before, it was read without an end
+      gives the position of an earlier page again, and the next poll starts over
     - ActiveCampaign, Copper and Odoo: an optional field whose list of choices has only the first entries of the
-      service also takes a typed ID, as the required fields do since version 1.6; an empty field acts as before
+      service also takes a typed ID, as the required fields do since version 1.6; an empty field is not set
     - Copper and Odoo: a trigger with an ID that is no whole number from 1 on ends at once with an error
     - @ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler() "the host's handler" of the
-      changed options of a connection is not ended any more by a cancellation or a limit of the caller. The caller
-      ends only when the handler returns, so a handler must limit its own waits, for example for a database. The handler
-      also gets the options if a limit ends the call after the app has given its response, and also those of an error
-      that the app returns or with which its promise is fulfilled, as it got those of a thrown or rejected one
-    - with the @ref TypeScriptActionInterface::JavaScriptInProcessPool "in-process pool", the actions and event
-      functions of an app that the master catalogue loads on demand failed with \c POOL-CALL-ERROR: the app is now
-      loaded into the pool's program at its first call there
-    - without a process server or an in-process pool, an event function runs in a program of its own, made from the
-      pool of its catalogue as those of the in-process pool are: it held the catalogue's program while it ran, so no
-      other call of the catalogue was answered, and no second event function of it started, until it was stopped; each
-      running event function now costs the memory of one program of its catalogue, which is ended when the event
-      function ends; an event function whose app the catalogue's new programs cannot load (an app registered in the
-      catalogue's program after its initialization, or one with no load path) still runs in the catalogue's program
+      changed options of a connection is not ended by a cancellation or a limit of the caller.  The caller ends only
+      when the handler returns, so a handler must limit its own waits, for example for a database
+    - that handler also gets the options if a limit ends the call after the app has given its response, and those of
+      every error of the app, whether it is thrown, returned, or given by the app's promise
+    - with the @ref TypeScriptActionInterface::JavaScriptInProcessPool "in-process pool", an app that the
+      master catalogue loads on demand is loaded into the pool's program at the first call of its actions or event
+      functions there
+    - without a process server or an in-process pool, an event function runs in a program of its own, so that the
+      catalogue answers other calls meanwhile; it costs the memory of one program until the event function ends
       (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
-    - the module requires v8 2.6; a call without a process server or an in-process pool that waits for its program
-      while another thread uses it, such as one that waits for an event function in the catalogue's program, ends with
-      \c JAVASCRIPT-PROGRAM-BUSY at the call's time limit (the start of an event function likewise), and at once when
-      its thread is cancelled or its Program is interrupted; it waited without an end before.  After the app's
-      function was called, the error is \c JAVASCRIPT-CALL-BUSY: the action can have begun, and a repeat can make it
-      again (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
-    - the result of such a call is converted while the program runs its callback, and kept; it is given when the turn
-      of the event loop in which it came has ended, or at once if another call's thread runs the loop; a time limit does
-      not interrupt that turn.  A call whose program is stopped after its result is known returns it, also an object
-      of JavaScript, which ended with \c JAVASCRIPT-PROGRAM-ERROR before
+    - an event function whose app the catalogue's new programs cannot load (an app registered in the catalogue's program
+      after its initialization, or one with no load path) runs in the catalogue's program, and the other calls wait
+    - the module requires v8 2.6
+    - without a process server or an in-process pool, a call or the start of an event function that waits for its
+      program while another thread uses it ends with \c JAVASCRIPT-PROGRAM-BUSY at the call's time limit, and at once
+      when its thread is cancelled or its Program is interrupted
       (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
-    - a cancellation or an interrupt in the pass of the event loop before a call was ignored, and the call waited
-      again: it now ends the call (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
-    - A token that a service has renewed is kept if the app was removed in the meantime: the app's post-auth functions
+    - if such a wait ends after the app's function was called, the error is \c JAVASCRIPT-CALL-BUSY: the action can
+      have begun, and a repeat can make it again
+    - the result of such a call is converted while the program runs its callback, and is given when that turn of the
+      event loop has ended, or at once if another call's thread runs the loop; a time limit does not interrupt the
+      turn.  A call whose program is stopped after its result is known returns it, also an object of JavaScript
+      (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
+    - a cancellation or an interrupt in the pass of the event loop before a call ends the call
+      (<a href="https://github.com/qoretechnologies/qore/issues/10082">issue 10082</a>)
+    - a token that a service has renewed is kept if the app was removed in the meantime: the app's post-auth functions
       are due then, with the new connection option \c post_auth_due, and are called before the next request of the
       connection (see @ref typescriptactioninterface_post_auth_due)
     - the public \c safe_url of a restored TypeScriptAppRestConnection is masked by the app's rule for the secret parts
@@ -1138,7 +1138,7 @@ rest_modifiers: {
       unsubscribed addresses, and contacts) and Shopify (line items of a fulfillment order)
     - Google Chat: "get message" takes only the full name of a message, as "delete message" does
     - Firestore: "Query documents" returns the documents that it finds; with the path of a subcollection, the documents
-      are listed, queried and polled there and no longer in the collection of the same name at the first level
+      are listed, queried and polled there, and not in the collection of the same name at the first level
     - the descriptions of the spreadsheets of Google Sheets, and of the pages, database items and discussions of Notion,
       say that the list of choices has the most recently changed ones
     - IDs are checked before the request, and sent as one name of its address, also for a response of Google Forms, a
@@ -1148,18 +1148,17 @@ rest_modifiers: {
       the filters of Business Central
     - Shopify: the choice of a line item sends the ID of the fulfillment order as a variable of the query
     - Azure DevOps: project fields (required and optional; choices list at most 200 projects) take a typed ID,
-      checked before any request, including field lookups; work item choices now pass the project in the request
-      address so choices are scoped to that project (not tried against the service)
+      checked before any request, including field lookups; the choices of work items are those of the project
     - BigML: anomaly detector, cluster, dataset and topic model fields (choices list at most 500 entries) take a
       typed ID; lookups for input fields and predictions check the ID's kind prefix (such as \c anomaly/ID) before
       any request
     - Brevo: company and deal fields (required and optional; choices list at most 1000 entries) take a typed ID;
-      updating a company or deal now applies company, deal and contact links through Brevo's link and unlink endpoints
+      updating a company or deal applies company, deal and contact links through Brevo's link and unlink endpoints
     - Calendly: event, invitee, event type and group fields (choices list at most 200 entries) take a typed ID
       encoded as one path segment; creating a scheduling link accepts either a bare event type ID or a full URI
     - Help Scout: conversation, customer, mailbox and thread fields (required and optional; choices list at most 500
-      entries) take a typed ID; optional fields keep an empty value or numeric \c 0 unset as before, while refusing
-      text \c "0" and other invalid IDs before any request
+      entries) take a typed ID; an empty value or the number \c 0 leaves an optional field unset, and the
+      text \c "0" and other invalid IDs are refused before any request
     - QuickBooks: account, bill, credit memo, customer, deposit, estimate, invoice, item, journal entry, payment,
       purchase, purchase order, refund receipt, sales receipt and vendor fields (required and optional; choices list
       at most the 500 most recent entries) take a typed ID
@@ -1167,21 +1166,19 @@ rest_modifiers: {
       objects) takes a typed ID encoded as one path segment (also when reading its fields), and paginated reads return
       at most \c maxResults entries
     - the module requires Logger 1.9 or newer
-    - fixed the request that an action with a path of a schema and a function of its own gives the function: the values
-      were the names of the options, and the names were the values
+    - an action with a path of a schema and a function of its own gives the function the options of the request by
+      their names
     - an error of an app's library is given with its class, message and status: the argument of the exception has only
       \c name, \c message, \c status, \c err and \c option, each one if the error has it, and the records that a call
-      created, also if the process server runs: a refused connection option then has its own error code there as well
+      created.  This is so also if the process server runs, where a refused connection option has its own error code
     - @b Behaviour @b change: an error that a function of an app returns without a promise is an error of the app, and
       an error is one by its kind, as the JavaScript engine made it, also without a message; a plain object with the
-      properties \c name, \c message and \c stack is data; before, a returned error and one without a message were
-      taken as data, and such an object was taken as an error; see @ref typescriptactioninterface_app_errors
+      properties \c name, \c message and \c stack is data; see @ref typescriptactioninterface_app_errors
     - an error whose argument is a typed hash or an object without the values that the module reads (such as the
       argument of a runtime error of %Qore) keeps its code and text in a workspace's call, in a post-auth function, in
-      the login of a Magento connection and in a request of HubSpot's CMS; before, it was replaced by an
-      \c INVALID-MEMBER error
-    - the error of a post-auth function that has an HTTP status but no answer of a service gives its own message;
-      before, only "Error in async request (promise rejected)" was given; the message of a post-auth function's
+      the login of a Magento connection and in a request of HubSpot's CMS
+    - the error of a post-auth function that has an HTTP status but no answer of a service gives its own message; the
+      message of a post-auth function's
       error, \c CONNECTION-OPTION-ERROR included, is its first line with text
     - the HTTP status of an app's error is also taken from \c statusCode, which the shared client of the apps sets
     - with the process server, a trigger whose start fails or is cancelled runs in no child process, and one whose
@@ -1197,45 +1194,46 @@ rest_modifiers: {
       has one event source afterwards; events that are stopped during an update stay stopped
     - an observer cannot update the connection of an event data provider or start the provider while it handles one of
       its events, also if several providers share the event source: the call raises \c UPDATE-CONNECTION-ERROR
-    - an update of the connection of an event data provider stops its events without a call of \c stop(), so a subclass
-      that overrides \c stop() is not called then
-    - @b behaviour @b change: a request of an app's functions that writes is not repeated at another server when the
+    - an update of the connection of an event data provider stops its events without a call of \c stop(), so the
+      \c stop() method of a subclass is not called then
+    - @b Behaviour @b change: a request of an app's functions that writes is not repeated at another server when the
       service redirects it there, also if it has no body: the action ends with an error that names the other server;
-      the apps of the next entry have the error given there. Check the address in the connection, and change it only
-      if you know that the other server belongs to the service; see @ref typescriptactioninterface_redirects and
-      @ref typescriptactioninterface_tenants
-    - @b behaviour @b change: Active Directory, Airtable, Contentful, Outlook, QuickBooks, Teams and Typeform: a
+      the apps of the next entry have the error given there
+    - after such an error, check the address in the connection, and change it only if you know that the other server
+      belongs to the service; see @ref typescriptactioninterface_redirects and @ref typescriptactioninterface_tenants
+    - @b Behaviour @b change: Active Directory, Airtable, Contentful, Outlook, QuickBooks, Teams and Typeform: a
       redirect of a request that writes is followed only at the same host, at most five times in Airtable,
       Contentful, QuickBooks and Typeform; otherwise the action ends with an error that says that the service didn't
-      confirm the request and that it may have been carried out.  In Active Directory, Outlook and Teams, a redirect
-      with the HTTP status 303 also ends with this error
-    - @b behaviour @b change: Airtable, QuickBooks and Typeform: a request that writes ends with the same error if
+      confirm the request and that it may have been carried out
+    - @b Behaviour @b change: Active Directory, Outlook and Teams: a redirect of a request that writes with the HTTP
+      status 303 also ends with this error
+    - @b Behaviour @b change: Airtable, QuickBooks and Typeform: a request that writes ends with this error, too, if
       the service gives a server error, an answer that can't be read, or no answer after the request was sent.
       Airtable repeats such a request only after the HTTP status 429
-    - @b behaviour @b change: Patreon: every request goes to \c www.patreon.com, the address of the connection,
-      where most went to \c patreon.com before.  If a policy for network access names only \c patreon.com, add
+    - @b Behaviour @b change: Patreon: every request goes to \c www.patreon.com, the address of the connection.
+      If a policy for network access names only \c patreon.com, add
       \c www.patreon.com
-    - @b behaviour @b change: at a redirect to another server, a request for a tenant keeps only headers that tell
+    - @b Behaviour @b change: at a redirect to another server, a request for a tenant keeps only headers that tell
       nothing of the program, such as \c Accept and \c User-Agent; see @ref typescriptactioninterface_tenants
-    - @b behaviour @b change: \c http.request() and \c https.request() in a tenant's program return a redirect as an
+    - @b Behaviour @b change: \c http.request() and \c https.request() in a tenant's program return a redirect as an
       answer, as in Node.js, and the library that made the request follows it
     - a redirect of a tenant's request to an address whose path or query contains a URL with user information goes
       to exactly this address
-    - @b behaviour @b change: \c fetch(), \c Headers and \c Request in a tenant's program take headers as Node.js
+    - @b Behaviour @b change: \c fetch(), \c Headers and \c Request in a tenant's program take headers as Node.js
       does: also from a \c Map or an iterator; a value that is \c undefined is sent as this text, and a list of
       values is sent with commas without spaces
-    - @b behaviour @b change: \c fetch() in a tenant's program refuses a header that Node.js refuses with a
+    - @b Behaviour @b change: \c fetch() in a tenant's program refuses a header that Node.js refuses with a
       \c TypeError, and the request is not made: for example a value with a character outside of Latin-1, such as a
       euro sign, or a name with a space.  An app can encode such a value, for example with \c encodeURIComponent(),
       if the service accepts that
-    - @b behaviour @b change: Azure DevOps: a redirect of a request that writes is followed only at the same host,
+    - @b Behaviour @b change: Azure DevOps: a redirect of a request that writes is followed only at the same host,
       at most five times; otherwise the action ends with an error that says that the service didn't confirm the
       request and that it may have been carried out.  The method decides what writes: the search for work items is a
       \c POST request, so this applies to it, too
-    - @b behaviour @b change: Azure DevOps: a redirect of a request that writes is followed as in \c fetch(): after
-      the HTTP status 303, and after 301 or 302 for a \c POST request, with a \c GET request without the body; before,
-      such a request, also the search for work items, was sent again with its body
-    - @b behaviour @b change: Active Directory, Azure DevOps, Outlook and Teams: a request that only reads gets no
+    - @b Behaviour @b change: Azure DevOps: a redirect of a request that writes is followed as in \c fetch(): after
+      the HTTP status 303, and after 301 or 302 for a \c POST request, such as the search for work items, with a
+      \c GET request without the body
+    - @b Behaviour @b change: Active Directory, Azure DevOps, Outlook and Teams: a request that only reads gets no
       login at another host when the service redirects it there; in Azure DevOps, such a request is redirected at
       most 20 times
     - Azure DevOps: a redirect to a relative address is followed
@@ -1587,7 +1585,7 @@ rest_modifiers: {
       there; before, a refresh token that the service had replaced was lost, and the user had to log in again.
       @b Behaviour @b change: after a refresh, the callback gets the login before the app's
       \c set_options_post_auth_code function is called, and the options that the function returns in a call of its own
-    - @b behaviour @b change: the REST modifier \c connection_update_option, which had no effect, gives a request the
+    - @b Behaviour @b change: the REST modifier \c connection_update_option, which had no effect, gives a request the
       address that the app's function returns for the value of the action's option; it is used for the actions that are
       described by a schema and for the value lists that are read with a REST request.  With the DocuSign eSignature
       app, such a request for another account than the default one now goes to the server of that account, where it
@@ -1598,7 +1596,7 @@ rest_modifiers: {
       values; they go to the address of that connection
     - the value lists that are read with a REST request are kept for each app and each request, also if options of
       several apps or actions have the same name
-    - @b behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
+    - @b Behaviour @b change: the requests that the module makes itself for a tenant's connection when trusted code
       uses it (actions described by a schema, generic API calls, REST value lists and Google actions) are governed by
       the host's sandbox for the tenant, as the calls of an app's functions are; they are refused if the host has not
       set it or if the app cannot be used in a sandbox (see @ref typescriptactioninterface_connection_owner); REST value
@@ -1623,14 +1621,14 @@ rest_modifiers: {
       and the client certificate of the connection, so that an app can use a server whose certificate is not signed by a
       public CA; the TLS options that an app's function returns for a connection are not taken over; a warning is
       logged if a connection has such options and no \c https address that they are for (see @ref tenant_tls_options)
-    - @b behaviour @b change: the clients that a connection creates for its login, its ping and the calls of the server
+    - @b Behaviour @b change: the clients that a connection creates for its login, its ping and the calls of the server
       use the CA certificates in \c ssl_ca_cert_data, which they ignored: these certificates replace the default ones,
       as in other connections, also for the login.  A connection fails now if its option has a CA certificate that did
       not sign the certificate of its server, or if its login is at another host whose certificate another CA signed,
       such as a public one.  Remove the option if the server has a certificate of a public CA; otherwise add the CA
       certificate of the login's host to the option, which can have more than one
     - @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" marks an action with its registered
-      name, also if its file has another name, and records no app that is not registered; @b behaviour @b change: the
+      name, also if its file has another name, and records no app that is not registered; @b Behaviour @b change: the
       value lists, dependent options and types of a marked action are refused as the action itself
     - a connection whose options are all strings no longer fails with \c RUNTIME-TYPE-ERROR if a post-auth function
       returns an option of another type (see @ref typescriptactioninterface_connection_errors)
@@ -1896,7 +1894,7 @@ rest_modifiers: {
       a path of the root; <tt>//host/path</tt> goes to that host, redirects of a server with an IPv6 address work, a
       redirect to a URL with user information or of another scheme than \c http or \c https is an error, and the fragment
       of its \c Location is not sent to the server
-    - @b behaviour @b change: a request of a tenant's program to a URL with a user or a password before its host is
+    - @b Behaviour @b change: a request of a tenant's program to a URL with a user or a password before its host is
       refused with \c TS-TENANT-EGRESS-DENIED; give the login in the connection (see
       @ref typescriptactioninterface_tenants)
     - a number sign in the URL of a tenant's request is sent percent-encoded, with the text after it, so that an app
@@ -1907,9 +1905,9 @@ rest_modifiers: {
       @ref typescriptactioninterface_tenants)
     - a request of a tenant's program to a URL without \c http:// or \c https://, or with an invalid host, is refused;
       each option of \c http.request() sets only its own part of the URL, also of a URL that is given with the options
-    - @b behaviour @b change: a request of a tenant's program to a URL of more than 65536 characters is refused, and no
+    - @b Behaviour @b change: a request of a tenant's program to a URL of more than 65536 characters is refused, and no
       redirect is followed after the time limit of the call (see @ref typescriptactioninterface_tenants)
-    - @b behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
+    - @b Behaviour @b change: a call of a tenant that needs the data context of the thread is refused with
       \c TS-TENANT-ERROR if the data context is not plain data, and so is any other call of an app's function with
       arguments on a thread that serves a call of a tenant (see @ref TypeScriptActionInterface::TenantActionRunner)
     - a command that ends without its complete answer (its thread is cancelled, for example, or a dynamic type or
@@ -1918,7 +1916,7 @@ rest_modifiers: {
     - a thread that is cancelled while it starts or restarts a \c ts-proxy child process leaves the proxy usable
     - a command whose answer has arrived is not sent again to the \c ts-proxy child process, also if the answer is an
       error
-    - @b behaviour @b change: a call of an action whose \c ts-proxy child process ends before it answers is not sent
+    - @b Behaviour @b change: a call of an action whose \c ts-proxy child process ends before it answers is not sent
       again, as the call may have been carried out; it fails with \c CHILD-PROCESS-ENDED. A call that only reads values,
       types, tables or records is sent again as before, and so is one that the child process has certainly not run; a
       child process that ended while it was not in use is noticed before the next call is sent
@@ -1973,7 +1971,7 @@ rest_modifiers: {
       \c await or from a timer, and a request of a program that serves no call is refused; each call and each event
       source of a tenant runs in a new program, which is terminated and discarded when it ends, so a tenant's
       JavaScript globals no longer persist from one call to the next (see @ref typescriptactioninterface_tenants)
-    - @b behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
+    - @b Behaviour @b change: a builtin of Node.js that tenants do not get, refused while an action or an event function
       runs, raises \c TS-TENANT-APP-UNSUPPORTED for that call; the build of an app's program and
       @ref TypeScriptActionInterface::TenantActionRunner::probeApps() "probeApps()" record an app as unavailable
       (see @ref typescriptactioninterface_tenants)
