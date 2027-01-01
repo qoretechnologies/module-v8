@@ -437,8 +437,11 @@ TypeScriptActionInterface::setMaxEventSources(40);
     If the child process that runs an action ends before its complete answer has arrived, the action fails with
     \c CHILD-PROCESS-ENDED. A child that does not report the end of a call by itself is ended 90 seconds after the
     call's limit, and the action fails with \c TS-ACTION-TIMEOUT. In both cases the action may have been carried out, so
-    check the service before you repeat it. An action that the child has certainly not run is sent to a new child, and
-    so is a call that only reads values, types, tables or records if its child ends.
+    check the service before you repeat it. An action that the child has certainly not run is sent to a new child.
+
+    A call that only reads values, types, tables or records changes nothing, so it can always be repeated. If its child
+    ends, the call is sent to a new child, at most three times. If it still fails, it has the error of the connection to
+    the child, such as \c SOCKET-CLOSED or \c SOCKET-TIMEOUT, or the error of the start of a new child.
 
     @par Example
     @code{.py}
@@ -465,6 +468,25 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     \c REQUEST-TIMEOUT-ERROR, or \c TS-TENANT-TIMEOUT for a tenant's code. It says that the service may have carried out
     the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. A login that the
     connection makes before the request is not part of this time; it has the limits of the connection's client.
+
+    The argument of these errors is a hash. Its key \c may_have_completed tells if the action may have been carried out:
+
+    |!Error|!When|!\c may_have_completed
+    |\c CHILD-PROCESS-ENDED|the child process ended before its complete answer arrived|@ref True
+    |\c TS-ACTION-TIMEOUT|the child process did not answer in time|@ref True
+    |\c RESPONSE-CONVERSION-ERROR|the service has answered, but the answer could not be converted|@ref True
+    |\c TS-TENANT-TIMEOUT|a time limit of a tenant was reached|@ref False only if the function of the call has not \
+        started, or if the request of the action only reads
+    |\c REQUEST-TIMEOUT-ERROR|the request of an action reached its time limit|@ref True unless the request only reads
+    |the error of the start of a child process, such as \c CHILD-ERROR|no child process has run the action|@ref False
+
+    An error without this key does not tell if the action was carried out. The start error of a call that only reads has
+    no such key. After a request that only reads, such as \c GET, the error of the function that converts the answer is
+    raised as it is, so the key tells about that function only.
+
+    Code that decides whether to repeat an action must check \c may_have_completed first: the key \c err of the argument
+    can be an error of the connection to the child process, such as \c SOCKET-CLOSED, when the action may have been
+    carried out.
 
     @anchor TypeScriptActionInterface_relnotes
 

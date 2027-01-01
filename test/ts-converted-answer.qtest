@@ -384,6 +384,8 @@ class ConvertedAnswerTest inherits QUnit::Test {
         assertFalse(isRepeated(r.ex), msg);
         if (err == ConversionError) {
             assertEq((201, "4711"), (r.ex.arg.status_code, r.ex.arg.id), msg);
+            # also if no process could start for the converter: the request of the action counts
+            assertTrue(r.ex.arg.may_have_completed === True, msg);
             assertRegex(r.ex.arg.err, r.ex.desc, msg);
         }
         # nothing else of the answer
@@ -691,6 +693,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
         hash<CallResult> r = call("request");
         assertEq(0, r.requests, r.ex.err + ": " + r.ex.desc);
         assertNeq(ConversionError, r.ex.err);
+        assertTrue(r.ex.arg.may_have_completed === False, sprintf("%y", r.ex.arg));
         # a request that only reads is repeated
         r = call("read");
         assertEq((MaxCalls, MaxCalls), (r.requests, r.calls), r.ex.err + ": " + r.ex.desc);

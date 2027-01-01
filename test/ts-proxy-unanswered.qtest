@@ -211,7 +211,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             try {
                 q.push({"rv": c()});
             } catch (hash<ExceptionInfo> ex) {
-                q.push({"err": ex.err, "desc": ex.desc});
+                q.push({"err": ex.err, "desc": ex.desc, "arg": ex.arg});
             }
         }();
         return {"tid": tid, "q": q};
@@ -448,7 +448,9 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         t = startCall(proxy);
         assertEq("1", openFifo(ready, O_RDONLY).read(1));
         delete proxy;
-        assertEq("CHILD-PROCESS-ENDED", t.q.get(Guard).err);
+        hash<auto> r = t.q.get(Guard);
+        assertEq("CHILD-PROCESS-ENDED", r.err);
+        assertTrue(r.arg.may_have_completed === True);
         assertFalse(Process::checkPid(pid));
 
         # the time has passed
@@ -469,6 +471,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         }
         assertEq(("APP-CALL", "PART"), getLog());
         assertEq("TS-ACTION-TIMEOUT", err.err, err.desc);
+        checkMayHaveCompleted(err, "a part of the answer");
         checkNewChild(proxy, pid);
     }
 
@@ -491,6 +494,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             assertEq("CHILD-PROCESS-ENDED", err.err, type);
             assertRegex("may have been carried out", err.desc, type);
             assertEq("SOCKET-CLOSED", err.arg.err, type);
+            checkMayHaveCompleted(err, type);
             assertEq(("APP-CALL",), getLog(), type);
             # the next call gets a new child
             assertNeq(pid, callType(proxy, type).answer[0], type);
@@ -593,8 +597,9 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 assertEq("CHILD-ERROR", err.err, what + ": " + err.desc);
                 assertRegex(i.value, err.desc, what);
                 assertRegex("the command has not been sent", err.desc, what);
-                # for a caller that decides by the socket's error
-                assertEq({"alterr": "SOCKET-CLOSED"}, err.arg, what);
+                # for a caller that decides by the socket's error; a call that only reads does not tell if it has run
+                assertEq({"alterr": "SOCKET-CLOSED"}
+                    + (type == "api_function" ? {"may_have_completed": False} : {}), err.arg, what);
                 assertEq(("APP-CALL",), getLog(), what);
                 # the next command starts a child
                 setenv("TS_PROXY_UNANSWERED_MODE", "right");
@@ -609,7 +614,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         *hash<ExceptionInfo> err = getError(proxy, "api_function");
         assertEq("CHILD-ERROR", err.err, err.desc);
         assertRegex(StartEnded + "; the command has not been sent", err.desc);
-        assertEq({"alterr": "SOCKET-CLOSED"}, err.arg);
+        assertEq({"alterr": "SOCKET-CLOSED", "may_have_completed": False}, err.arg);
         assertEq(("APP-CALL",), getLog());
     }
 
@@ -637,7 +642,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         err = getError(proxy, "api_function");
         assertEq("CHILD-PROCESS-ENDED", err.err, err.desc);
         assertEq("SOCKET-CLOSED", err.arg.err);
-        assertFalse(err.arg.hasKey("alterr"));
+        checkMayHaveCompleted(err, "a failed start after the end of the child");
         assertEq(("APP-CALL",), getLog());
 
         # the second child ends before it gets the command, which the first one had: it is ended when its start is
@@ -676,7 +681,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             err = getError(proxy, "api_function");
             assertEq("CHILD-ERROR", err.err, err.desc);
             assertRegex(StartEnded + "; the call has not been carried out", err.desc);
-            assertEq({"alterr": "SOCKET-CLOSED"}, err.arg);
+            assertEq({"alterr": "SOCKET-CLOSED", "may_have_completed": False}, err.arg);
             assertEq(("UNREAD",), getLog());
         }
 
@@ -724,7 +729,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 printf("%s\n", text);
             }
             assertEq("CHILD-PROCESS-ENDED", err.err, text);
-            assertFalse(err.arg.typeCode() == NT_HASH && err.arg.hasKey("alterr"), text);
+            checkMayHaveCompleted(err, text);
         }
     }
 
@@ -751,12 +756,19 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         return rv;
     }
 
+    #! The error says that the call may have been carried out, and has no key for callers that repeat a call
+    private checkMayHaveCompleted(*hash<ExceptionInfo> ex, string what) {
+        assertEq(NT_HASH, ex.arg.typeCode(), what);
+        assertTrue(ex.arg.may_have_completed === True, what);
+        assertFalse(ex.arg.hasKey("alterr"), what);
+    }
+
     #! The child has run the call: it must not be made again
     private checkFinal(string err, hash<RepeatedCall> r, string what) {
         string text = sprintf("%s: %s: %s", what, r.ex.err, r.ex.desc);
         assertEq((err, 1), (r.ex.err, r.calls), text);
         assertRegex("may have been carried out", r.ex.desc, what);
-        assertFalse(r.ex.arg.typeCode() == NT_HASH && r.ex.arg.hasKey("alterr"), text);
+        checkMayHaveCompleted(r.ex, text);
     }
 
     #! The child ends after a part of its answer
@@ -832,6 +844,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         setenv("TS_PROXY_UNANSWERED_MODE", "start-exit");
         hash<RepeatedCall> r = repeatCall(sub () { callType(proxy, "api_function"); });
         assertEq(("CHILD-ERROR", MaxCalls), (r.ex.err, r.calls), r.ex.desc);
+        assertTrue(r.ex.arg.may_have_completed === False);
         assertEq(("APP-CALL",), getLog());
 
         # the child ends after a part of a message of its own, before it has read the call: at once, or a while after it

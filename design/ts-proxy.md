@@ -165,7 +165,8 @@ does not know what an app's function does, so the rule goes by the type of the f
   registration, a function that runs after a login. When the child ends, or its socket is closed, before the complete
   reply has arrived, also after a part of it, the call fails with `CHILD-PROCESS-ENDED`; when the reply does not arrive
   in time, it fails with `TS-ACTION-TIMEOUT` (see Command Flow for the time). Both descriptions say that the call may
-  have been carried out, and both arguments have the socket's error, without `alterr`. No socket error is given to the
+  have been carried out, and both arguments have `may_have_completed` with `True` and the socket's error, without
+  `alterr`. No socket error is given to the
   caller itself, as callers repeat a call after such an error. The next command starts a new child. The
   functions for the request and response type of an action are called with the type of the action itself, and are sent
   once, too
@@ -403,7 +404,10 @@ Key behaviors:
   always `SOCKET-CLOSED`, for callers that repeat a command after that error; the
   code of the old error itself depends on when the end was noticed. The key is
   given only here, where no child has run the command or it may be sent again,
-  and never with `CHILD-PROCESS-ENDED` or `TS-ACTION-TIMEOUT`. The description also says that
+  and never with `CHILD-PROCESS-ENDED` or `TS-ACTION-TIMEOUT`. The key
+  `may_have_completed` is `False` for a call that is sent once, as no child has run
+  it, and is left out for any other command, which a child that ended can have run.
+  The description also says that
   the command has not been sent, if no child got it or a part of it, or that the
   call has not been carried out, if it is a call that is sent once (see Commands
   that Are Sent Again). An error of the setup of the event source in the new
@@ -424,7 +428,7 @@ Key behaviors:
   then runs the converter in one, so the service has acted before the command is
   sent. Every error after the answer to a request that is not read-only by its
   HTTP method is therefore raised as `RESPONSE-CONVERSION-ERROR` without an
-  `alterr` key, with the text that is made for logs
+  `alterr` key and with `may_have_completed` `True`, with the text that is made for logs
   (`TypeScriptActionApiWithSchemaDataProvider::getAnsweredError()`); only a
   cancellation or another stop, and the `TS-TENANT-*` errors, keep their code.
   Of the answer, the text has the HTTP status, and the ID if it is a number.

@@ -1183,7 +1183,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         @return the keys \c err, \c desc and \c arg of the error to raise: the code is \c RESPONSE-CONVERSION-ERROR,
         except for an error that stops the running code and for the errors of the calls of tenants (\c TS-TENANT-*),
-        which keep their code; the argument has no \c alterr key
+        which keep their code; the argument has no \c alterr key, and that of \c RESPONSE-CONVERSION-ERROR has the key
+        \c may_have_completed with @ref True
     */
     private:internal static hash<auto> getAnsweredError(auto answer, hash<ExceptionInfo> ex) {
         # the text for a log: that of the caller can have the data of a response, and a log does not remove it from an
@@ -1222,7 +1223,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             }
             return {"err": ex.err, "desc": desc, "arg": countRequest(ex.err, arg)};
         }
-        # the original argument is not given: it can have an "alterr" key, or data of the answer
+        # the original argument is not given: it can have an "alterr" key, or data of the answer, and its
+        # "may_have_completed" key would tell about the call of the converter
         return {
             "err": "RESPONSE-CONVERSION-ERROR",
             "desc": desc,
@@ -1230,6 +1232,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 "status_code": status,
                 "id": id,
                 "err": ex.err,
+                "may_have_completed": True,
             },
         };
     }

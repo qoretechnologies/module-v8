@@ -3370,12 +3370,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param counter the count of the children that are started for the command, if it is shared by several commands
 
         @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
-        and before it answered completely; the command may have been carried out
+        and before it answered completely; the command may have been carried out, and the \c may_have_completed key of
+        the argument is @ref True
         @throw TS-ACTION-TIMEOUT the child did not answer a command that is sent only once in time, and is ended; the
-        command may have been carried out
+        command may have been carried out, and the \c may_have_completed key of the argument is @ref True
         @throw CHILD-ERROR the command needs a new child, which did not start; the text tells if the command has not
         been sent, or the call has not been carried out, and the \c alterr key of the argument is always
-        \c SOCKET-CLOSED
+        \c SOCKET-CLOSED; the \c may_have_completed key is @ref False for a command that is sent only once, and missing
+        for any other
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
@@ -3478,7 +3480,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # reads a command completely before it runs it, so it has not run one that was not sent completely, or
                 # that it had not read completely when it ended
                 if (once && sent && !answered && ex.err =~ /^SOCKET-/) {
-                    hash<auto> arg = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+                    # no "alterr" key: a caller that repeats a call by it would run this one twice
+                    hash<auto> arg = {"err": ex.err, "desc": ex.desc, "arg": ex.arg, "may_have_completed": True};
                     if (ex.err == "SOCKET-TIMEOUT") {
                         error("The child process did not answer %y in time; the call is not sent again: %s", cmd,
                             TSAI::getExceptionText(ex));
@@ -3534,8 +3537,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         : (once ? "; the call has not been carried out" : "");
                     # a caller that repeats a command after a closed connection can go on doing so: the command has not
                     # been run, or it may be sent again.  The code is fixed: that of the old error depends on the moment
-                    # at which the end of the old child was noticed
-                    throw start_error.err, start_error.desc + state, {"alterr": "SOCKET-CLOSED"};
+                    # at which the end of the old child was noticed.  Only for a call that is sent once is it certain
+                    # that no child has run it: the children that ended can have run any other command
+                    throw start_error.err, start_error.desc + state, {"alterr": "SOCKET-CLOSED"}
+                        + (once ? {"may_have_completed": False} : {});
                 }
                 rethrow;
             }
@@ -3770,7 +3775,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     /** On Linux, a UNIX socket that is closed with unread data gives the other end ECONNRESET, and an end of file
         otherwise.  The parent sends one command at a time, so the unread data belongs to it, unless the proxy is being
         destroyed: the command that ends the child is sent while another one can still run.  Other systems do not make
-        this difference
+        this difference.  A proxy must therefore be used by one call at a time, as the pool gives it out: the unread
+        command of one thread would make that of another one, which has run, count as unread
     */
     static private:internal bool isCommandUnread(hash<ExceptionInfo> ex) {
         return PlatformOS == "Linux" && ex.err == "SOCKET-RECV-ERROR" && ex.arg == ECONNRESET;
