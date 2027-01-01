@@ -2,7 +2,6 @@
 # -*- mode: qore; indent-tabs-mode: nil -*-
 # Copyright (C) 2026 Qore Technologies, s.r.o.
 
-%modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires v8
@@ -29,6 +28,8 @@ sub result(string fmt) { vprintf(\"RESULT: \" + fmt + \"\\n\", argv); }
     constructor() : Test("js terminate in callback test", "1.0") {
         addTestCase("a program terminated inside a timer callback ends without ending the process",
             \terminateInTimerCallback());
+        addTestCase("the error of a call that the termination ends names it", \terminatedCallError());
+        addTestCase("the code throws null", \throwNull());
         addTestCase("a program terminated while it runs no code is not used again", \terminateIdle());
         addTestCase("a program terminated while it is destroyed", \terminateWhileDestroyed());
 
@@ -63,6 +64,43 @@ try {
 result(\"survived\");
 ");
         assertEq(("terminated: True", "spin after terminate: error", "survived"), out);
+    }
+
+    #! The loop has an end, so that the test also ends if the termination does not work
+    terminatedCallError() {
+        list<string> out = runChild("
+V8::JavaScriptProgram pgm(\"globalThis.run = (latch) => { latch(); for (let i = 0; i < 1e10; ++i) {} return 1; };\",
+    \"terminate-call\");
+Counter running(1);
+background sub () {
+    running.waitForZero();
+    pgm.terminate();
+}();
+try {
+    pgm.getGlobal().run(sub () { running.dec(); });
+    result(\"no error\");
+} catch (hash<ExceptionInfo> ex) {
+    result(\"%s: %s\", ex.err, ex.desc);
+}
+result(\"survived\");
+");
+        assertEq(("JAVASCRIPT-EXCEPTION: The JavaScriptProgram was terminated while its code was running", "survived"),
+            out);
+    }
+
+    #! The code's own exception is not the error of a termination, although neither has a text
+    throwNull() {
+        JavaScriptProgram pgm("globalThis.f = () => { throw null; }; globalThis.add = (a, b) => a + b;", "throw-null");
+        JavaScriptObject g = pgm.getGlobal();
+        string err;
+        try {
+            g.f();
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.err + ": " + ex.desc;
+        }
+        assertRegex("^JAVASCRIPT-EXCEPTION: null", err);
+        assertFalse(pgm.isTerminated());
+        assertEq(3, g.add(1, 2));
     }
 
     #! A program terminated when no code runs in it
