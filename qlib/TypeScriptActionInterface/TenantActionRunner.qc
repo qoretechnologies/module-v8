@@ -1518,9 +1518,10 @@ public class TenantActionRunner {
         @anchor typescriptactioninterface_tenant_hooks_order
         A host that sets one of the hooks for tenants (setConnectionUpdateHandler(), setEgressMeter(),
         setEgressPolicy(), setTenantLimits() or setTrustedCallSandbox()) has tenants: from then on, as long as no
-        resolver is set, every connection is refused when trusted code creates it or uses it through this module's
-        data providers and calls (\c TS-TENANT-HOOK-MISSING), as its owner is not known; restricted code that uses a
-        connection under its own sandbox gets its client.  A host that
+        resolver is set, every connection is refused when trusted code uses it through this module's data providers
+        and calls, and already when trusted code creates it if its app has a function that runs at the creation (a
+        post-auth function, for a connection without an OAuth2 grant) (\c TS-TENANT-HOOK-MISSING), as its owner is
+        not known; restricted code that uses a connection under its own sandbox gets its client.  A host that
         uses the single setters therefore sets the resolver first; setHostHooks() and the hooks of
         DataProvider::setModuleHostHooks() set it first by themselves.  A setter that refuses its value does not count.
         A host that sets none of these hooks runs every connection that no tenant marked as trusted code.

@@ -34,15 +34,22 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
         #! The functions of the field that came with a retrieved type, which can exist longer than the provider
         transient *hash<string, hash<AsyncCallInfo>> own_calls;
 
+        #! True if sandboxed code created the field or its provider is a tenant's: its functions are called only with
+        #! the provider as the source, so none is called once the provider is gone
+        transient bool tenant_field;
+
         #! Identifies these functions in the keys of the value cache: the same field of another answer has others
         transient *hash<auto> own_key;
     }
 
     #! Creates the field from the argument
     constructor(hash<auto> h, *ActionFunctionContext fctx) : QoreDataField(h) {
+        # the maps of a provider are public, so a tenant's code can put a function of its own with the key of an
+        # answer into them: the field of a tenant keeps no function longer than its provider
+        tenant_field = TenantActionRunner::isTenantCode() || TsaiProcessState::Internal.baseIsTenantProvider(fctx);
         if (fctx) {
             self.fctx := fctx;
-            foreach *string key in ((attr.dynamic_type, attr.get_default_value)) {
+            foreach *string key in (tenant_field ? () : (attr.dynamic_type, attr.get_default_value)) {
                 if (AnswerFunctionsHelper::isAnswerKey(key)) {
                     own_calls{key} = TsaiProcessState::findCall(fctx, key);
                 }
@@ -58,6 +65,10 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
         # static metadata, such as the data provider index, never depends on a call context
         if (attr.dynamic_type && !DataProviderStaticMetadataHelper::get()) {
             *TypeScriptActionDataProviderBase prov = ActionProviderContextHelper::get();
+            # a tenant's field whose provider is gone: no call can be made for it, and the declared type is left
+            if (!prov && tenant_field && !getSource()) {
+                return QoreDataField::getType();
+            }
             # the call of the provider in context or of the provider that the field was created for, as a call
             # registered for a sandboxed caller is kept in its own provider (qoretechnologies/qore#7185)
             hash<AsyncCallInfo> call = own_calls{attr.dynamic_type}
@@ -119,6 +130,10 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
         # static metadata, such as the data provider index, never depends on a call context
         if (attr.get_default_value.val() && !DataProviderStaticMetadataHelper::get()) {
             *TypeScriptActionDataProviderBase prov = ActionProviderContextHelper::get();
+            # see getType()
+            if (!prov && tenant_field && !getSource()) {
+                return QoreDataField::getDefaultValue();
+            }
             # see getType()
             hash<AsyncCallInfo> call = own_calls{attr.get_default_value}
                 ?? TsaiProcessState::findCall(prov ?? fctx, attr.get_default_value);

@@ -148,6 +148,7 @@ class TenantHostScopeTest inherits QUnit::Test {
         addTestCase("the calls that a tenant registers are found in its own provider", \localLookupTest());
         addTestCase("trusted code that reads a tenant's field does not run the tenant's function as trusted code",
             \trustedFieldTest());
+        addTestCase("a tenant's field whose provider is gone calls none of its functions", \releasedFieldTest());
         set_return_value(main());
     }
 
@@ -703,6 +704,34 @@ class TenantHostScopeTest inherits QUnit::Test {
         object f = h.field;
         assertEq("*string", f.getType().getName());
         assertEq(NOTHING, f.getDefaultValue());
+    }
+
+    #! a tenant's field is handed over without its provider, which is released when the tenant's function returns:
+    #! trusted code that reads it gets the declared type and no default, also for functions that the tenant put into
+    #! the maps of its provider itself with the keys of an answer, which a field would otherwise keep
+    releasedFieldTest() {
+        object f = TenantHostScopeTest::tenant("tenant-a", TenantChild + "return TypeScriptActionInterface::"
+            "TypeScriptActionInterface::getField(\"tenant-path\", \"r\", {\"type\": \"string\", "
+            "\"get_dynamic_type\": hash<auto> sub () { return {\"type\": \"int\"}; }, "
+            "\"get_default_value\": auto sub () { return \"tenant-default\"; }}, ch);").callFunction("t");
+        assertEq("*string", f.getType().getName());
+        assertEq(NOTHING, f.getDefaultValue());
+
+        auto planted = TenantHostScopeTest::tenant("tenant-a", TenantChild
+            + "ch.dtmap.planted = <TypeScriptActionInterface::AsyncCallInfo>{\"key\": \"answer:planted-type\", "
+            "\"app\": \"" + CatalogueApp + "\", \"type\": \"get_dynamic_type\", \"label\": \"planted\", "
+            "\"async_call\": hash<auto> sub () { return {\"type\": \"int\"}; }}; "
+            "ch.dvmap.planted = <TypeScriptActionInterface::AsyncCallInfo>{\"key\": \"answer:planted-default\", "
+            "\"app\": \"" + CatalogueApp + "\", \"type\": \"get_default_value\", \"label\": \"planted\", "
+            "\"async_call\": auto sub () { return \"planted-default\"; }}; "
+            "return new TypeScriptActionInterface::TypeScriptDataField({\"name\": \"p\", \"type\": "
+            "DataProvider::AbstractDataProviderType::get(\"*string\"), \"attr\": {\"dynamic_type\": "
+            "\"answer:planted-type\", \"get_default_value\": \"answer:planted-default\"}}, ch);")
+            .callFunction("t");
+        # the tenant can write the maps of its own provider and create the field
+        assertTrue(planted instanceof TypeScriptDataField, sprintf("%y", planted));
+        assertEq("*string", planted.getType().getName());
+        assertEq(NOTHING, planted.getDefaultValue());
     }
 
     #! Returns True if the Qore library refuses the code of a class that sandboxed code declared the non-public state
