@@ -841,6 +841,7 @@ public class TenantActionRunner {
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
             "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
             "runnerHasResolver": \TenantActionRunner::hasResolver(),
+            "runnerHookState": \TenantActionRunner::getHookState(),
             "runnerCallResolver": \TenantActionRunner::callResolver(),
         });
 
@@ -1517,8 +1518,9 @@ public class TenantActionRunner {
         @anchor typescriptactioninterface_tenant_hooks_order
         A host that sets one of the hooks for tenants (setConnectionUpdateHandler(), setEgressMeter(),
         setEgressPolicy(), setTenantLimits() or setTrustedCallSandbox()) has tenants: from then on, as long as no
-        resolver is set, every connection is refused when trusted code uses it (\c TS-TENANT-HOOK-MISSING), as its
-        owner is not known; restricted code that uses a connection under its own sandbox gets its client.  A host that
+        resolver is set, every connection is refused when trusted code creates it or uses it through this module's
+        data providers and calls (\c TS-TENANT-HOOK-MISSING), as its owner is not known; restricted code that uses a
+        connection under its own sandbox gets its client.  A host that
         uses the single setters therefore sets the resolver first; setHostHooks() and the hooks of
         DataProvider::setModuleHostHooks() set it first by themselves.  A setter that refuses its value does not count.
         A host that sets none of these hooks runs every connection that no tenant marked as trusted code.
@@ -2352,6 +2354,17 @@ public class TenantActionRunner {
     private:internal static bool hasResolver() {
         AutoLock al(lock);
         return exists context_resolver;
+    }
+
+    #! Returns, read together under the lock, whether the host has set a tenant context resolver and a hook for tenants
+    /** @return a hash with the keys \c resolver and \c tenants_used
+    */
+    private:internal static hash<auto> getHookState() {
+        AutoLock al(lock);
+        return {
+            "resolver": exists context_resolver,
+            "tenants_used": tenants_used,
+        };
     }
 
     #! Returns the answer of the host's tenant context resolver for a connection; @ref nothing if none is set

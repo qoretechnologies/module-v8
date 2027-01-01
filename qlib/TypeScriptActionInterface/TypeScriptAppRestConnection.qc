@@ -3822,6 +3822,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         @param as_host set to @ref True if the call is made as one of trusted code for the host's own sandboxed code
 
         @throw TS-TENANT-ERROR the owner of the connection is not known (checkHostOwner())
+        @throw TS-TENANT-HOOK-MISSING the host has set a hook for tenants but no tenant context resolver, so the owner
+        of the connection is not known
     */
     private:internal static *TypeScriptAppRestConnection getTenantProbe(hash<auto> config, reference<bool> as_host) {
         if (SandboxManager::isSandboxed()) {
@@ -3839,10 +3841,20 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 return TypeScriptAppRestConnection::getProbe(config);
             }
         }
-        bool resolver = TsaiProcessState::Internal.runnerHasResolver();
-        if (!resolver && !TypeScriptAppRestConnection::isTenantOwner(config)) {
-            # a host without tenants
-            return;
+        hash<auto> hooks = TsaiProcessState::Internal.runnerHookState();
+        if (!hooks.resolver) {
+            # a host that uses tenants and has no resolver cannot tell the owner of the connection: it is refused
+            # before the app's post-auth function can run for it as trusted code, whatever its configuration says
+            if (hooks.tenants_used) {
+                throw TenantActionRunner::ErrorHookMissing, sprintf("TypeScriptAppRestConnection: connection %y: the "
+                    "host has set a hook for tenants but no tenant context resolver "
+                    "(TenantActionRunner::setTenantContextResolver()), so the owner of the connection is not known; "
+                    "the connection is refused", config.name), {"hook": "tenant_context_resolver"};
+            }
+            if (!TypeScriptAppRestConnection::isTenantOwner(config)) {
+                # a host without tenants
+                return;
+            }
         }
         TypeScriptAppRestConnection probe = TypeScriptAppRestConnection::getProbe(
             config - ("sandboxed", "group_namespace"));

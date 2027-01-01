@@ -62,6 +62,19 @@ string sub use(string dir) {
     }
 }
 
+#! Creates a connection of the host whose app refuses its marker in its post-auth function; returns "created" or the
+#! error of the creation: CONNECTION-OPTION-ERROR shows that the post-auth function was called
+string sub createMarked(string dir) {
+    init(dir);
+    try {
+        TypeScriptAppRestConnection c({"name": "host", "url": "tsrest-tenant-conn://conn.example.com",
+            "opts": {"marker": "refuse"}, "sandboxed": False});
+        return "created " + c.getRealOptions().marker;
+    } catch (hash<ExceptionInfo> ex) {
+        return sprintf("%s: %s %y", ex.err, ex.desc, ex.arg);
+    }
+}
+
 #! Asks, in trusted code, for a client of a connection that restricted code made; returns "client" or the error
 string sub useMade(string dir) {
     init(dir);

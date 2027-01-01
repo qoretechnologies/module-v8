@@ -70,7 +70,7 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
                     } + own_key, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
-                    res = TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, NOTHING, {
+                    res = TypeScriptActionDataProviderBase::getAsyncValueArgs(getSource(), call, NOTHING, {
                         "key": sprintf("dynamic-type-%s", attr.dynamic_type),
                     } + own_key);
                 }
@@ -84,6 +84,18 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
             }
         }
         return QoreDataField::getType();
+    }
+
+    #! Returns the provider that the field was created for, as the source of a call made without a provider in context
+    /** A call that a sandboxed caller's provider registered is kept in that provider (see
+        TsaiProcessState::findCall()), so its call is made with the provider as its source: the provider of a tenant
+        makes its calls for a tenant's connection or not at all (TenantActionRunner::dispatchTrusted()), and its
+        answers are not kept in the cache
+    */
+    private:internal *TypeScriptActionDataProviderBase getSource() {
+        if (fctx instanceof TypeScriptActionDataProviderBase) {
+            return cast<TypeScriptActionDataProviderBase>(fctx);
+        }
     }
 
     #! Returns the declared fallback type without invoking a context-dependent dynamic type callback
@@ -117,7 +129,7 @@ AbstractDataProviderType declared_type = field.getDeclaredType();
                         "key": sprintf("default-value-%s", attr.get_default_value),
                     } + own_key, prov.getCallContextInfo(TSAI::getDataContext()));
                 } else {
-                    return TypeScriptActionDataProviderBase::getAsyncValueArgs(NOTHING, call, NOTHING, {
+                    return TypeScriptActionDataProviderBase::getAsyncValueArgs(getSource(), call, NOTHING, {
                         "key": sprintf("default-value-%s", attr.get_default_value),
                     } + own_key);
                 }

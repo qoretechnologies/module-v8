@@ -92,6 +92,8 @@ hash<auto> sub call(string what, *hash<auto> arg) {
         addTestCase("a hook for tenants without a resolver refuses the host's connection", \hookNoResolver());
         addTestCase("a hook for tenants without a resolver refuses a connection that restricted code made",
             \madeNoResolver());
+        addTestCase("a hook for tenants without a resolver refuses the creation of a connection before its post-auth "
+            "function", \createdNoResolver());
         addTestCase("the registry's hooks are one step: the resolver is set first", \registryOneStep());
         addTestCase("a setter that refuses its value does not mark the process", \refusedSetter());
         addTestCase("with no hook, or with the resolver first, the host's connection runs as trusted code", \noHook());
@@ -276,6 +278,35 @@ hash<auto> sub call(string what, *hash<auto> arg) {
                 "host has set no tenant context resolver.*\\{hook: \"tenant_context_resolver\"\\}$", out[1], setter);
         }
         assertEq(("use: client",), runConn((), NOTHING, "useMade"));
+    }
+
+    #! a hook for tenants without a resolver: the creation of a connection is refused before the app's post-auth
+    #! function runs for it as trusted code; without a hook, and with the resolver first, the function is called (its
+    #! refusal of the marker is the error of the creation)
+    createdNoResolver() {
+        foreach string setter in (("setConnectionUpdateHandler", "setEgressMeter", "setEgressPolicy",
+                "setTenantLimits", "setTrustedCallSandbox")) {
+            list<string> out = runConn(("set:" + setter,), NOTHING, "createMarked");
+            assertEq(2, out.size(), sprintf("%s: %y", setter, out));
+            assertEq("set: ok", out[0], setter);
+            assertRegex("^use: TS-TENANT-HOOK-MISSING: TypeScriptAppRestConnection: connection \"host\": the host has "
+                "set a hook for tenants but no tenant context resolver.*the connection is refused "
+                "\\{hook: \"tenant_context_resolver\"\\}$", out[1], setter);
+        }
+        # the hooks of the registry without a resolver
+        list<string> out = runConn((), "{\"egress_meter\": sub (string t, *string c, int o, int i) {}}",
+            "createMarked");
+        assertRegex("^use: TS-TENANT-HOOK-MISSING: ", out[0] ?? "", sprintf("%y", out));
+        # no hook: the post-auth function is called at the creation
+        out = runConn((), NOTHING, "createMarked");
+        assertRegex("^use: CONNECTION-OPTION-ERROR: .*\"marker\" has the value \"refuse\"", out[0] ?? "",
+            sprintf("%y", out));
+        # the resolver first: the host's connection is created as trusted code, with its post-auth function
+        list<string> steps = map "set:" + $1, ("setTenantContextResolver", "setEgressMeter");
+        out = runConn(steps, NOTHING, "createMarked");
+        assertEq(("set: ok", "set: ok"), out[0..1]);
+        assertRegex("^use: CONNECTION-OPTION-ERROR: .*\"marker\" has the value \"refuse\"", out[2] ?? "",
+            sprintf("%y", out));
     }
 
     #! the registry's hooks with a resolver: the resolver is there before the hook for tenants, whatever the order of

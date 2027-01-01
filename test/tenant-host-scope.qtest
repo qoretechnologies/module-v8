@@ -146,6 +146,8 @@ class TenantHostScopeTest inherits QUnit::Test {
         addTestCase("the error of an app's initialization for a tenant names no host path", \initErrorTest());
         addTestCase("the host's log does not get a tenant's text as it is", \logTest());
         addTestCase("the calls that a tenant registers are found in its own provider", \localLookupTest());
+        addTestCase("trusted code that reads a tenant's field does not run the tenant's function as trusted code",
+            \trustedFieldTest());
         set_return_value(main());
     }
 
@@ -687,6 +689,20 @@ class TenantHostScopeTest inherits QUnit::Test {
             "\"get_dynamic_type\": hash<auto> sub () { return {\"type\": \"string\"}; }}, ch); "
             "return f.getType().getName();").callFunction("t");
         assertTrue(rv !~ /ERROR/, rv);
+    }
+
+    #! trusted code reads the type and the default value of a field that a tenant built for its own provider, with no
+    #! provider in context: the tenant's functions are called with the tenant's provider as their source, which makes
+    #! its calls for its own connection, and never as trusted code; the field's declared type and no default are left
+    trustedFieldTest() {
+        # the provider is returned as well: the field holds it by a weak reference only
+        hash<auto> h = TenantHostScopeTest::tenant("tenant-a", TenantChild + "return {\"provider\": ch, \"field\": "
+            "TypeScriptActionInterface::TypeScriptActionInterface::getField(\"tenant-path\", \"g\", {\"type\": "
+            "\"string\", \"get_dynamic_type\": hash<auto> sub () { return {\"type\": \"int\"}; }, "
+            "\"get_default_value\": auto sub () { return \"tenant-default\"; }}, ch)};").callFunction("t");
+        object f = h.field;
+        assertEq("*string", f.getType().getName());
+        assertEq(NOTHING, f.getDefaultValue());
     }
 
     #! Returns True if the Qore library refuses the code of a class that sandboxed code declared the non-public state
