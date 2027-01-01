@@ -52,6 +52,9 @@ exports.actionsCatalogue = {
                 };
                 return rv;
             }});
+        // the same, for a result without a promise
+        api.registerAction({...base("give_value"),
+            "api_function": (take) => { ++calls; take((f) => f()); return {calls}; }});
         api.registerAction({...base("call"), "options": {"what": opt("what")},
             "api_function": async (obj, opts, ctx) => {
                 ++calls;

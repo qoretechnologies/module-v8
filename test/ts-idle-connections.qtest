@@ -357,8 +357,8 @@ async function runWithTimeout(promise, delay) {
         assertEq(1, service.closeAll());
         assertEq({"reused": "false"}, call("node"), "after an error between the calls");
         assertEq(1, service.closeAll());
-        # it is logged as work that was left in the program, without the label of the next call (in this process only: a child
-        # process of the server logs in its own output)
+        # it is logged as work that was left in the program, without the label of the next call (in this process only:
+        # a child process of the server logs in its own output)
         if (mode != "server") {
             list<string> lines = ();
             while (logger.lines.size()) {

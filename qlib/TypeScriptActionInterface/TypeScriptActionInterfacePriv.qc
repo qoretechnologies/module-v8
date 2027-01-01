@@ -2209,7 +2209,6 @@ class TsaiProcessState {
             return c;
         }
         string app = call.app;
-        string label = call.label;
         # the arguments: the context, the values to set (only for an update), the condition, and the options
         int cond = call.type == "update_records" ? 2 : 1;
         return auto sub (...) {

@@ -1011,6 +1011,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         } catch (hash<ExceptionInfo> ex) {
             if (called) {
+                if (ex.err == "JAVASCRIPT-PROGRAM-BUSY" && v instanceof JavaScriptObject) {
+                    # as for a promise: another thread has the program, and the function can have left code in it
+                    TypeScriptActionDataProviderBase::retireProgram(v.getProgram());
+                }
                 TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
             }
             bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,

@@ -198,6 +198,8 @@ class CallLimitProgramTest inherits QUnit::Test {
             \poolBusyPromiseTest());
         addTestCase("in-process pool: another thread has the program when the promise is waited for",
             \poolBusyWaitTest());
+        addTestCase("in-process pool: another thread has the program when a result without a promise is read",
+            \poolBusyValueTest());
         addTestCase("a direct call: another thread has the program until the limit", \directBusyTest());
         set_return_value(main());
     }
@@ -390,8 +392,8 @@ class CallLimitProgramTest inherits QUnit::Test {
 
     #! Other threads have the program when the limit of a call is reached, after the app's function has returned
     /** @param check called when the other threads have left the program
-        @param action the app's action: "give" lets the other thread in when its function returns, and "give_later" when
-        the time limit of its promise has been set up
+        @param action the app's action: "give" and "give_value" let the other thread in when their function returns, and
+        "give_later" when the time limit of its promise has been set up
         @param pass True if the caller gets the program for each of its steps, and only the thread that waits for the
         promise does not get it
     */
@@ -452,6 +454,17 @@ class CallLimitProgramTest inherits QUnit::Test {
             assertEq(1, call("two", "some").calls, "a new program");
             assertEq(2, call("three", "some").calls, "the new program stays");
         }, "give_later", True);
+    }
+
+    #! The caller waits for the program with a result that is no promise
+    poolBusyValueTest() {
+        startPool();
+        on_exit stopPool();
+        assertEq(1, call("zero", "some").calls);
+        busyCall(sub () {
+            assertEq(1, call("two", "some").calls, "a new program");
+            assertEq(2, call("three", "some").calls, "the new program stays");
+        }, "give_value");
     }
 
     directBusyTest() {
