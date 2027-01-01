@@ -275,7 +275,6 @@ api.registerApp({ ...myApp, external_io: true });
     @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
     "DataProviderActionCatalog::getInitializationFailures()":
     @code{.py}
-%modern
 %requires DataProvider
 %requires TypeScriptActionInterface
 

@@ -58,7 +58,8 @@ hash<auto> ref_cache;
 code callback = sub (auto v) {
     # save reference in cache, so it doesn't go out of scope
     ref_cache{v.uniqueHash()} = v;
-}
-JavaScriptProgram::setSaveReferenceCallback(callback);
+};
+JavaScriptProgram js("", "example.js");
+js.setSaveReferenceCallback(callback);
     @endcode
 */
