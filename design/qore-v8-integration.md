@@ -373,9 +373,10 @@ runs after that.
     - The recognition is limited to the versions of V8 whose sources were read (`QORE_V8_KEEP_RELEASE_TASK`
       in `src/QoreV8Platform.h`); with any other version the task is forwarded as before, and the first row
       of `test/js-release-task.qtest` fails. **When a new Node.js version is supported, read `page-pool.cc`
-      and the delayed posts again** before the version is added there. That row needs the debug functions, which exist only in debug builds of the module: a new
-      version that is tested only with a release build goes back to the old state without a red row (no
-      fault, only the 300 bytes per program), so the new version is tested with a debug build too.
+      and the delayed posts again** before the version is added there. That row needs the debug
+      functions, which exist only in debug builds of the module: a new version that is tested only with a
+      release build goes back to the old state without a red row (no fault, only the 300 bytes per
+      program), so the new version is tested with a debug build too.
   - The wrapper overrides every virtual function of `node::MultiIsolatePlatform` and
     `v8::Platform`, also those with a default implementation, which V8 would use silently instead of
     Node's. **When a new Node.js version is supported, compare both headers** (`node.h`,

@@ -955,9 +955,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
-    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post read
-      on until they have at least 100 posts; the choices of a Notion page and of a Shopify transaction end with an error
-      if the service doesn't say where the next page starts
+    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post
+      read on until they have at least 100 posts; the choices of a Notion page and of a Shopify transaction end with an
+      error if the service doesn't say where the next page starts
     - Claude: the model in "send message" can also be a name that isn't in the list
     - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
       a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page

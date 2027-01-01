@@ -90,7 +90,8 @@ type TTwilioPage<Item> = {
 
 /**
  * Reads a list page by page as list() of the library does, but ends with an error when a page names a next page that an
- * earlier page named already.  The client above gives a page without its methods, so the next one is read by its address.
+ * earlier page named already.  The client above gives a page without its methods, so the next one is read by its
+ * address.
  */
 export const listTwilioItems = async <
   Item,

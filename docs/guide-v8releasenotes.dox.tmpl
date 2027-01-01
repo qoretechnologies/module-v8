@@ -4,6 +4,16 @@
 
     @tableofcontents
 
+    @section v8_2_6 v8 Module Version 2.6
+    - the module needs %Node.js 22 or later to build; an older one that is given explicitly is refused with a message,
+      and an older one that is found is passed over if there is a newer one
+    - a connection that is kept open for the next request and that the server closed between two calls is no longer used
+      for a request (<a href="https://github.com/qoretechnologies/qore/issues/10396">issue 10396</a>)
+    - a wait for a promise also ends if only a timer that does not keep the event loop running can end it, such as that
+      of \c AbortSignal.timeout() (<a href="https://github.com/qoretechnologies/qore/issues/10373">issue 10373</a>)
+    - a program that has ended no longer leaves memory behind in a thread that goes on, or in another program that is
+      idle (<a href="https://github.com/qoretechnologies/qore/issues/10405">issue 10405</a>)
+
     @section v8_2_5 v8 Module Version 2.5
     - this version comes with TypeScriptActionInterface 1.6; the v8 module itself is that of version 2.4.2
 
