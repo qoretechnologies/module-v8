@@ -1173,10 +1173,14 @@ rest_modifiers: {
     - @b Behaviour @b change: if an event function that runs in the current process cannot be called or ends with an
       error at once, the start of its provider raises \c EVENT-THREAD-ERROR, and the update of its connection
       \c EVENT-ERROR.  If the in-process pool has no free program, or the event function runs in the program of its
-      catalogue, the start returns without waiting for the program, and the error is reported late, by the thread of the
-      event function; see
+      catalogue, the start returns without waiting for the program, and the error is logged, as any later error is; see
       @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::observersReady() "observersReady()".  The stop
       of an event provider also ends its wait for a program of the in-process pool
+    - @b Behaviour @b change: an error that ends an event function in the current process after its start is logged as
+      an error with the logger of its provider; it is not written to the standard error output any more as an exception
+      that nothing handles
+    - the run of an event function in the current process ends with its thread also if the thread is cancelled, so that
+      a stop of its provider returns
     - code that no sandbox governs starts, updates and stops event providers and webhook triggers with any parse options
     - @b Behaviour @b change: the request of an action with a REST schema has the time limit of the caller's other
       calls: 30 minutes by default for the main system, which a long upload or download can reach

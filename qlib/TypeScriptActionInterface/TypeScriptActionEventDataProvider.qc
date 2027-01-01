@@ -305,8 +305,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         - the event function runs in the program of its catalogue, as no other program has its app (each start logs a
           warning then)
 
-        An error that is reported late ends the events: it is not raised here, but written to the standard error output
-        by the thread of the event function, and isActive() returns @ref False
+        An error that is reported late ends the events: it is not raised here, but logged as an error with the logger of
+        the provider, or that of the module if the provider has none, and isActive() returns @ref False
 
         @throw EVENT-THREAD-ERROR the event function could not be called in this process or ended with an error at once
     */
@@ -760,9 +760,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 });
             }
         };
-        on_exit {
-            m.lock();
-            on_exit m.unlock();
+        # also when the thread is cancelled: a stop waits for the end of the run.  The cancellation stays pending
+        on_exit defer_thread_cancel(sub () {
+            AutoLock al(m);
             # the run's commit object is no longer valid
             invalidateCommit(commit);
             running = False;
@@ -770,8 +770,12 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             if (waiting) {
                 cond.broadcast();
             }
-            info("Terminated JavaScript I/O event thread");
-        }
+            try {
+                info("Terminated JavaScript I/O event thread");
+            } catch () {
+                # the thread ends normally also if the logger fails
+            }
+        });
         # before the above: the other thread gets its entry while the run is still the current one
         on_exit tell();
         # called when the event function has been called, unless it has ended with an error already, and before this
@@ -787,8 +791,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             return stop_flag;
         };
         on_exit remove _ts_event_stopped;
+        *hash<DataContextInfo> ctx;
         try {
-            *hash<DataContextInfo> ctx = getCallContextInfo(event_options);
+            ctx = getCallContextInfo(event_options);
             info("Running event function for @%s/%s: %s", event.app, event.action, event.key);
             getAsyncValue(event, ctx, sub (JavaScriptObject o) {
                 tell();
@@ -809,7 +814,56 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 tell(ex);
                 return;
             }
-            error("EVENT-THREAD-ERROR", "Exception in event thread: %s", TSAI::getExceptionText(ex));
+            handleLateError(ex, ctx);
+        }
+    }
+
+    #! Handles an error that ended an event function in this process after its start
+    /** @param ex the error
+        @param ctx the context of the event function, whose logins no message has
+    */
+    private:internal handleLateError(hash<ExceptionInfo> ex, *hash<DataContextInfo> ctx) {
+        # also in a thread that was cancelled: the error would be lost
+        defer_thread_cancel(sub () {
+            # a stop that comes with a cancellation is no error; any other cancellation is
+            if (stop_flag && TSAI::isStopRequest(ex.err)) {
+                try {
+                    info("The thread of the event function was ended while it was stopped: %s", ex.err);
+                } catch () {
+                    # the thread ends normally also if the logger fails
+                }
+                return;
+            }
+            logEventError(TsaiProcessState::Internal.getCleanText(TSAI::getErrorLine(ex),
+                TsaiProcessState::Internal.getLogins(ctx, event.app), ex.err + ": "));
+        });
+    }
+
+    #! Logs the error that ended an event function after its start; raises no exception
+    /** The error is logged once: with the logger of the provider, or with that of the module if the provider has none
+        or its logger fails, or else written to the standard error output
+
+        @param text the text of the error, on one line and without logins
+    */
+    private:internal logEventError(string text) {
+        string msg = sprintf("The events of data provider %y for connection %y (app %y, action %y) have ended with an "
+            "error: %s", name, conn ? conn.name : NOTHING, event.app, event.action, text);
+        if (logger) {
+            try {
+                LoggerWrapper::error("%s", msg);
+                return;
+            } catch () {
+                # logged below
+            }
+        }
+        try {
+            TSAI::error("%s", msg);
+        } catch () {
+            try {
+                stderr.printf("%s\n", msg);
+            } catch () {
+                # nothing else can take the message
+            }
         }
     }
 

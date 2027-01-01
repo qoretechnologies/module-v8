@@ -65,19 +65,75 @@ class StartingObserver inherits EventObserver {
     }
 }
 
-#! Tells when the thread of an event function ends
+#! Tells when the thread that has the object ends
+class ThreadEnd {
+    private {
+        Queue q;
+    }
+
+    constructor(Queue q) {
+        self.q = q;
+    }
+
+    destructor() {
+        q.push("thread");
+    }
+}
+
+thread_local *ThreadEnd thread_end;
+
+#! Gives the TID of the thread that runs the event function, and tells when this thread ends
+class TidObserver inherits DataProvider::Observer {
+    private {
+        Queue tids;
+        Queue ends;
+    }
+
+    constructor(Queue tids, Queue ends) {
+        self.tids = tids;
+        self.ends = ends;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        thread_end = new ThreadEnd(ends);
+        tids.push(gettid());
+    }
+}
+
+#! Tells when the thread of an event function ends, and keeps the errors
 class RunEndAppender inherits LoggerAppenderWithLayout {
     public {
         Queue ended();
+        list<string> errors = ();
     }
 
-    constructor() : LoggerAppenderWithLayout("run-end", new LoggerLayoutPattern("%m")) {
+    constructor() : LoggerAppenderWithLayout("run-end", new LoggerLayoutPattern("%p %m")) {
         open();
     }
 
     processEventImpl(int type, auto params) {
-        if (type == EVENT_LOG && params =~ /Terminated JavaScript I\/O event thread/) {
-            ended.push(True);
+        if (type == EVENT_LOG) {
+            if (params =~ /^ERROR /) {
+                errors += sprintf("%s", params);
+            } else if (params =~ /Terminated JavaScript I\/O event thread/) {
+                ended.push("run");
+            }
+        }
+    }
+}
+
+#! A logger that fails from a given time on
+class FailingLogger inherits Logger {
+    public {
+        bool fail = False;
+    }
+
+    constructor() : Logger("failing", LoggerLevel::getLevelAll()) {
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        if (fail) {
+            throw "TEST-LOGGER-ERROR", "the logger fails";
         }
     }
 }
@@ -131,6 +187,8 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         const Loads = "OnDemandLoads";
         #! the app that the test loads in the catalogue's program without its load path
         const Late = "OnDemandLate";
+        #! a made-up token, which no message of an error may have
+        const Token = "made-up-token-4711";
 
         #! the program of the master catalogue
         string master;
@@ -145,6 +203,10 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         addTestCase("the in-process pool: code that an event function calls starts a provider while the pool is full",
             \nestedStartTest(), True);
         addTestCase("the in-process pool: a start while the pool is full", \fullPoolStartTest());
+        addTestCase("the in-process pool: a late error whose provider's logger fails", \loggerTest(), True);
+        addTestCase("the in-process pool: a late error of a provider without a logger", \loggerTest(), False);
+        addTestCase("direct mode: a cancelled event function that was not stopped", \cancelledEventTest(), False);
+        addTestCase("direct mode: a cancelled event function that is being stopped", \cancelledEventTest(), True);
         addTestCase("the in-process pool: a stop ends the wait of an event function for a program", \stopWaitTest());
         addTestCase("the in-process pool: a stop while a program becomes free", \stopFreePlaceTest());
         addTestCase("the in-process pool: a stop ends only the wait of its own event function", \stopOtherTest());
@@ -302,6 +364,95 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         assertTrue(second.isActive());
     }
 
+    #! Checks that an error of an event function was logged once, with what names the provider, and without the login
+    private checkLogged(list<string> lines, string app, string action, string error) {
+        list<string> found = select lines, $1.find("have ended with an error") >= 0;
+        assertEq(1, found.size(), sprintf("%y", lines));
+        assertRegex(sprintf("data provider \"%s\" for connection \"%s\" \\(app \"%s\", action \"%s\"\\) have ended "
+            "with an error: [A-Z-]+: .*%s", action, app.lwr(), app, action, error), found[0]);
+        assertNRegex(Token, found[0]);
+        assertNRegex("\n", found[0]);
+    }
+
+    #! The logger of the provider fails, or there is none: the module's has the error, and the thread ends normally
+    loggerTest(bool fails) {
+        startPool();
+        CaptureAppender capture();
+        capture.open();
+        Logger module_logger("on-demand-app-programs", LoggerLevel::LevelAll);
+        module_logger.addAppender(capture);
+        TypeScriptActionInterface::registerLogger(module_logger);
+        AbstractDataProvider first = provider(First, "events");
+        EventObserver observer();
+        first.registerObserver(observer);
+        AbstractDataProvider second = provider(First, "failing-at-once");
+        FailingLogger logger();
+        second.setLogger(fails ? logger : NOTHING);
+        on_exit {
+            first.stopEvents();
+            second.stopEvents();
+        }
+        assertEq("started", startInThread(first));
+        string program = observer.next().program;
+        # waits for the program
+        assertEq("started", startInThread(second));
+        logger.fail = True;
+        first.stopEvents();
+        # the call gets the program after the event function: its thread has given it back
+        assertEq(program, locate(First).program);
+        # waits for the end of the thread
+        second.stopEvents();
+        assertFalse(second.isActive());
+        list<string> lines = ();
+        while (capture.lines.size()) {
+            lines += capture.lines.get();
+        }
+        checkLogged(lines, First, "failing-at-once", "the events failed at once for <masked>");
+    }
+
+    #! A cancellation is logged as an error if the provider was not stopped
+    cancelledEventTest(bool stopped) {
+        # "endless" does not see the stop
+        AbstractDataProvider events = provider(First, "endless");
+        Queue tids();
+        RunEndAppender log();
+        events.registerObserver(new TidObserver(tids, log.ended));
+        Logger logger("run-end", LoggerLevel::LevelAll);
+        logger.addAppender(log);
+        events.setLogger(logger);
+        assertEq("started", startInThread(events));
+        int tid = tids.get(1m);
+        Queue stops();
+        if (stopped) {
+            background sub () { stops.push(OnDemandAppProgramsTest::stopInThread(events)); }();
+            # nothing tells that the run has been told to stop: the state is read until then
+            date end = now_us() + 1m;
+            while (!events.isStopping()) {
+                if (now_us() > end) {
+                    throw "TEST-ERROR", "the stop does not reach the run";
+                }
+                usleep(1ms);
+            }
+        }
+        assertTrue(cancel_thread(tid, "test"));
+        # the run ends before its thread does
+        string first = log.ended.get(1m);
+        if (first != "run") {
+            # every stop would wait for ever for the end of the run, also that of the destructor: nothing after this can
+            # end the test
+            printf("FAILURE: the thread of the event function has ended, and its run has not\n");
+            exit(1);
+        }
+        if (stopped) {
+            assertEq("stopped", stops.get(1m));
+            assertEq((), (select log.errors, $1.find("have ended with an error") >= 0));
+        } else {
+            checkLogged(log.errors, First, "endless", "cancelled");
+            events.stopEvents();
+        }
+        assertFalse(events.isActive());
+    }
+
     #! A start returns when the only program of the pool is in use; an error of the event function is late then
     fullPoolStartTest() {
         startPool();
@@ -329,8 +480,9 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
                 assertEq(program, second_observer.next().program);
                 assertTrue(second.isActive());
             } else {
-                assertTrue(log.ended.get(1m));
+                assertEq("run", log.ended.get(1m));
                 assertFalse(second.isActive());
+                checkLogged(log.errors, First, action, "the events failed at once");
             }
         }
         # with a free program, the start raises the error
@@ -470,8 +622,9 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         logger.addAppender(log);
         events.setLogger(logger);
         assertEq("started", startInThread(events));
-        assertTrue(log.ended.get(1m));
+        assertEq("run", log.ended.get(1m));
         assertFalse(events.isActive());
+        checkLogged(log.errors, "SharedEvents", "failing-at-once", "the events failed at once");
         # in a program of its own, the start raises the error
         assertRegex("^EVENT-THREAD-ERROR: .*the events failed at once",
             startInThread(provider(First, "failing-at-once")));
@@ -563,8 +716,8 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
             display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
     api.registerAction({app: 'SharedEvents', action: 'failing-at-once', ...text('failing-at-once'), action_code: 1,
-        event_function: async () => {
-            throw new Error('the events failed at once');
+        event_function: async (ctx) => {
+            throw new Error('the events failed at once for ' + (ctx.conn_opts?.token ?? 'no token'));
         },
         event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
             display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
@@ -730,6 +883,10 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         on_exit TypeScriptActionDataProviderBase::setTestEventProgramHook();
 
         AbstractDataProvider events = provider(First, "failing-events");
+        RunEndAppender log();
+        Logger logger("run-end", LoggerLevel::LevelAll);
+        logger.addAppender(log);
+        events.setLogger(logger);
         EventObserver observer();
         events.registerObserver(observer);
         events.observersReady();
@@ -743,6 +900,8 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
         # the function has ended with its error: the stop only waits for the thread of the events, which ended the
         # program on its way out
         events.stopEvents();
+        assertEq("run", log.ended.get(1m));
+        checkLogged(log.errors, First, "failing-events", "the events failed");
         # the program of the function is ended and no pool's, as after an ordinary stop
         assertTrue(pgm.isTerminated());
         bool first;
@@ -796,7 +955,8 @@ exports.actionsCatalogue = {registerAppActions: (api) => {
     }
 
     private static AbstractDataProvider provider(string app, string action) {
-        TypeScriptAppRestConnection conn({"name": app.lwr(), "url": "tsrest-" + app.lwr() + "://app.example"});
+        TypeScriptAppRestConnection conn({"name": app.lwr(), "url": "tsrest-" + app.lwr() + "://app.example",
+            "opts": {"token": Token}});
         return conn.getDataProvider().getChildProviderEx(action);
     }
 
