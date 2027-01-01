@@ -360,8 +360,8 @@
           "message": "Das Azure DevOps-Projekt, in dem das Arbeitselement erstellt wird"
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the target project from your Azure DevOps organization where the new work item should be created.",
-          "message": "Wählen Sie das Zielprojekt aus Ihrer Azure DevOps-Organisation aus, in dem das neue Arbeitselement erstellt werden soll."
+          "source": "Select the target project from your Azure DevOps organization where the new work item should be created. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Wählen Sie das Zielprojekt aus Ihrer Azure DevOps-Organisation aus, in dem das neue Arbeitselement erstellt werden soll. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Projekt treffen."
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type",
@@ -480,8 +480,8 @@
           "message": "Das Azure DevOps-Projekt, das das Arbeitselement enthält"
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be deleted is located.",
-          "message": "Wählen Sie das Projekt aus, in dem sich das zu löschende Arbeitselement befindet."
+          "source": "Select the project where the work item to be deleted is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Wählen Sie das Projekt aus, in dem sich das zu löschende Arbeitselement befindet. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Projekt treffen."
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -516,8 +516,8 @@
           "message": "Das Azure DevOps-Projekt, das das Arbeitselement enthält"
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item is located to retrieve its details.",
-          "message": "Wählen Sie das Projekt aus, in dem sich das Arbeitselement befindet, um dessen Details abzurufen."
+          "source": "Select the project where the work item is located to retrieve its details. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Wählen Sie das Projekt aus, in dem sich das Arbeitselement befindet, um dessen Details abzurufen. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein."
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -664,8 +664,8 @@
           "message": "Das Azure DevOps-Projekt, in dem nach Arbeitselementen gesucht werden soll"
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.cHJvamVjdA.desc": {
-          "source": "Select the project from which you want to retrieve work items.",
-          "message": "Wählen Sie das Projekt aus, aus dem Sie Arbeitselemente abrufen möchten."
+          "source": "Select the project from which you want to retrieve work items. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Wählen Sie das Projekt aus, aus dem Sie Arbeitselemente abrufen möchten. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein."
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -780,8 +780,8 @@
           "message": "Das Azure DevOps-Projekt, das das Arbeitselement enthält"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be updated is located.",
-          "message": "Wählen Sie das Projekt aus, in dem sich das zu aktualisierende Work Item befindet."
+          "source": "Select the project where the work item to be updated is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Wählen Sie das Projekt aus, in dem sich das zu aktualisierende Work Item befindet. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Projekt treffen."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.aXRlbUlk.display_name": {
           "source": "Work item ID",
@@ -852,8 +852,8 @@
           "message": "Das zu überwachende Azure DevOps-Projekt"
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for new work items being created.",
-          "message": "Wählen Sie das Projekt aus, das Sie auf neu erstellte Work Items überwachen möchten."
+          "source": "Select the project where you want to monitor for new work items being created. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Wählen Sie das Projekt aus, das Sie auf neu erstellte Work Items überwachen möchten. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein."
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",
@@ -908,8 +908,8 @@
           "message": "Das zu überwachende Azure DevOps-Projekt"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for work item updates.",
-          "message": "Wählen Sie das Projekt aus, das Sie auf Work Item-Aktualisierungen überwachen möchten."
+          "source": "Select the project where you want to monitor for work item updates. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Wählen Sie das Projekt aus, das Sie auf Work Item-Aktualisierungen überwachen möchten. Zur Auswahl stehen höchstens die ersten 200 Projekte; geben Sie für ein anderes dessen ID ein."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",

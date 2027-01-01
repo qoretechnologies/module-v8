@@ -364,7 +364,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         companyId: {
           displayName: 'Company ID',
           shortDesc: 'Company to retrieve',
-          longDesc: 'Unique identifier of the company to retrieve details for.',
+          longDesc:
+            'Unique identifier of the company to retrieve details for. The list of choices has at most the first 1000 companies; for another one, type its ID.',
         },
       },
     },
@@ -403,7 +404,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedDeals: {
           displayName: 'Associated deals',
           shortDesc: 'Link deals to company',
-          longDesc: 'Array of deal IDs to associate with this company.',
+          longDesc:
+            'Array of deal IDs to associate with this company. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.',
         },
       },
     },
@@ -417,7 +419,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         companyId: {
           displayName: 'Company ID',
           shortDesc: 'Company to update',
-          longDesc: 'Unique identifier of the company to update.',
+          longDesc:
+            'Unique identifier of the company to update. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.',
         },
         name: {
           displayName: 'Company name',
@@ -434,13 +437,13 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Associated contacts',
           shortDesc: 'Update contact associations',
           longDesc:
-            'Array of contact IDs to associate with this company. Replaces existing associations.',
+            'Array of contact IDs to associate with this company. Adds links; existing ones stay.',
         },
         linkedDeals: {
           displayName: 'Associated deals',
           shortDesc: 'Update deal associations',
           longDesc:
-            'Array of deal IDs to associate with this company. Replaces existing associations.',
+            'Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.',
         },
       },
     },
@@ -479,7 +482,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedDealsId: {
           displayName: 'Filter by deal',
           shortDesc: 'Companies linked to deal',
-          longDesc: 'Filter companies that are associated with a specific deal.',
+          longDesc:
+            'Filter companies that are associated with a specific deal. The list of choices has at most the first 1000 deals; for another one, type its ID.',
         },
         filter: {
           displayName: 'Attribute filter',
@@ -513,7 +517,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         dealId: {
           displayName: 'Deal ID',
           shortDesc: 'Deal to retrieve',
-          longDesc: 'Unique identifier of the deal to retrieve details for.',
+          longDesc:
+            'Unique identifier of the deal to retrieve details for. The list of choices has at most the first 1000 deals; for another one, type its ID.',
         },
       },
     },
@@ -543,7 +548,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedCompaniesIds: {
           displayName: 'Associated companies',
           shortDesc: 'Link companies to deal',
-          longDesc: 'Array of company IDs to associate with this deal.',
+          longDesc:
+            'Array of company IDs to associate with this deal. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.',
         },
       },
     },
@@ -557,7 +563,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         dealId: {
           displayName: 'Deal ID',
           shortDesc: 'Deal to update',
-          longDesc: 'Unique identifier of the deal to update.',
+          longDesc:
+            'Unique identifier of the deal to update. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.',
         },
         name: {
           displayName: 'Deal name',
@@ -574,13 +581,13 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Associated contacts',
           shortDesc: 'Update contact associations',
           longDesc:
-            'Array of contact IDs to associate with this deal. Replaces existing associations.',
+            'Array of contact IDs to associate with this deal. Adds links; existing ones stay.',
         },
         linkedCompaniesIds: {
           displayName: 'Associated companies',
           shortDesc: 'Update company associations',
           longDesc:
-            'Array of company IDs to associate with this deal. Replaces existing associations.',
+            'Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.',
         },
       },
     },
@@ -614,7 +621,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedCompaniesId: {
           displayName: 'Filter by company',
           shortDesc: 'Deals linked to company',
-          longDesc: 'Filter deals that are associated with a specific company.',
+          longDesc:
+            'Filter deals that are associated with a specific company. The list of choices has at most the first 1000 companies; for another one, type its ID.',
         },
         dealName: {
           displayName: 'Deal name filter',
@@ -649,7 +657,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         companyId: {
           displayName: 'Company ID',
           shortDesc: 'Company to delete',
-          longDesc: 'Unique identifier of the company to delete permanently from your account.',
+          longDesc:
+            'Unique identifier of the company to delete permanently from your account. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.',
         },
       },
     },
@@ -664,7 +673,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         dealId: {
           displayName: 'Deal ID',
           shortDesc: 'Deal to delete',
-          longDesc: 'Unique identifier of the deal to delete permanently from your pipeline.',
+          longDesc:
+            'Unique identifier of the deal to delete permanently from your pipeline. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.',
         },
       },
     },
@@ -701,7 +711,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Filter by deal',
           shortDesc: 'Only trigger for companies linked to deal',
           longDesc:
-            'Optional filter to only trigger when companies are created that are linked to the specified deal.',
+            'Optional filter to only trigger when companies are created that are linked to the specified deal. The list of choices has at most the first 1000 deals; for another one, type its ID.',
         },
       },
     },
@@ -722,7 +732,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Filter by companies',
           shortDesc: 'Only trigger for deals linked to companies',
           longDesc:
-            'Optional filter to only trigger when deals are created that are linked to the specified companies.',
+            'Optional filter to only trigger when deals are created that are linked to the specified companies. The list of choices has at most the first 1000 companies; for another one, type its ID.',
         },
       },
     },

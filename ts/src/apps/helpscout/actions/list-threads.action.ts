@@ -5,10 +5,12 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { fetchHelpScoutPaginatedRecords } from '../helpers/constants';
 import { formatHelpScoutResponse } from '../helpers/format-response';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { HelpScoutThreadResponseType } from '../response-types/conversation';
 
 const action = 'list_threads';
@@ -18,6 +20,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   limit: {
     type: 'integer',
@@ -48,9 +51,10 @@ const listHelpScoutThreads = QoreAppCreator.createLocalizedAction<typeof options
     const { limit } = obj || {};
 
     try {
+      const checkedConversationId = typedId(conversationId, 'conversationId');
       const threads = await fetchHelpScoutPaginatedRecords<any, Record<string, any>>({
         token,
-        path: `conversations/${conversationId}/threads`,
+        path: apiPath`conversations/${checkedConversationId}/threads`,
         method: 'GET',
         object: 'threads',
         maxResults: limit || 50,

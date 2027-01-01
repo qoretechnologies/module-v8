@@ -414,7 +414,8 @@ const ZendeskAppEn = {
         custom_object: {
           displayName: 'Custom object',
           shortDesc: 'The custom object to monitor for new records',
-          longDesc: 'Select the custom object type to monitor for new records',
+          longDesc:
+            'Select the custom object type to monitor for new records. The list of choices has at most the first 500 custom objects; for another one, type its ID',
         },
       },
       event_info: {

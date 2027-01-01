@@ -5,6 +5,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { getBigMlAnomalyDetectorAllowedValues } from '../helpers/get-anomaly-detector-allowed-values';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getBigMlDatasetAllowedValues } from '../helpers/get-dataset-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'create_batch_anomaly_score';
 
@@ -12,11 +13,13 @@ const options = {
   anomaly: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBigMlAnomalyDetectorAllowedValues,
   },
   dataset: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBigMlDatasetAllowedValues,
   },
   name: {
@@ -57,14 +60,16 @@ const createBatchAnomalyScore = QoreAppCreator.createLocalizedAction<typeof opti
     const { description, project, name, tags } = obj || {};
 
     try {
+      const checkedAnomaly = typedId(anomaly, 'anomaly');
+      const checkedDataset = typedId(dataset, 'dataset');
       const response = await bigMlApiClient({
         token,
         username,
         method: 'POST',
         path: `batchanomalyscore`,
         body: {
-          anomaly,
-          dataset,
+          anomaly: checkedAnomaly,
+          dataset: checkedDataset,
           ...(name && { name }),
           ...(description && { description }),
           ...(project && { project }),

@@ -6,6 +6,7 @@ import { createAzureDevOpsClient, mapAzureDevOpsWorkItem } from '../helpers/cons
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getAzureDevOpsWorkItemAllowedValues } from '../helpers/get-work-item-allowed-values';
 import { getAzureDevOpsWorkItemFieldOptions } from '../helpers/get-work-item-fields';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_work_item';
 
@@ -13,6 +14,7 @@ const options = {
   project: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAzureDevOpsProjectAllowedValues,
     on_change: ['refetch'],
   },
@@ -40,9 +42,16 @@ const options = {
         ErrorClass: AzureDevOpsError,
       });
 
+      const checkedProject = typedId(project, 'project');
       const client = createAzureDevOpsClient({ token, organization });
       const witApi = await client.getWorkItemTrackingApi();
-      const workItem = await witApi.getWorkItem(itemId, undefined, undefined, undefined, project);
+      const workItem = await witApi.getWorkItem(
+        itemId,
+        undefined,
+        undefined,
+        undefined,
+        checkedProject
+      );
 
       return getAzureDevOpsWorkItemFieldOptions({
         ...context,
@@ -72,6 +81,7 @@ const CreateWorkItem = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
+      const checkedProject = typedId(project, 'project');
       const patchDocument: WorkItemPatch[] = [];
 
       for (const [key, value] of Object.entries(properties || {})) {
@@ -81,7 +91,7 @@ const CreateWorkItem = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const client = createAzureDevOpsClient({ token, organization });
       const witApi = await client.getWorkItemTrackingApi();
-      const workItem = await witApi.updateWorkItem([], patchDocument, itemId, project);
+      const workItem = await witApi.updateWorkItem([], patchDocument, itemId, checkedProject);
 
       return mapAzureDevOpsWorkItem(workItem);
     } catch (error) {

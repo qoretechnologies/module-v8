@@ -7,12 +7,14 @@ import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer
 import { getQuickbooksItemIdAllowedValues } from '../../helpers/get-item-id-allowed-values';
 import { getQuickbooksTaxCodeIdAllowedValues } from '../../helpers/get-tax-code-id-allowed-values';
 import { getQuickbooksClassIdAllowedValues } from '../../helpers/get-class-id-allowed-values';
+import { optionalTypedId, typedId } from '../../helpers/typed-id';
 
 const options = {
   customer: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksCustomerIdAllowedValues,
+    allowed_values_creatable: true,
   },
   lines: {
     required: true,
@@ -29,6 +31,7 @@ const options = {
             type: 'string',
             required: false,
             get_allowed_values: getQuickbooksItemIdAllowedValues,
+            allowed_values_creatable: true,
           },
           service_date: { type: 'date', required: false },
           tax_code_id: {
@@ -60,7 +63,12 @@ const createInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
+    const checkedCustomer = typedId(customer, 'customer');
     const lines = obj!.lines!;
+    const checkedLines = lines.map((line) => ({
+      ...line,
+      item_id: optionalTypedId(line.item_id, 'item_id'),
+    }));
 
     const client = createQuickbooksClient({
       token,
@@ -70,8 +78,8 @@ const createInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await client.createInvoice({
-        CustomerRef: { value: customer },
-        Line: lines.map((line) => ({
+        CustomerRef: { value: checkedCustomer },
+        Line: checkedLines.map((line) => ({
           DetailType: 'SalesItemLineDetail',
           Amount: line.amount,
           ...(line.description && { Description: line.description }),

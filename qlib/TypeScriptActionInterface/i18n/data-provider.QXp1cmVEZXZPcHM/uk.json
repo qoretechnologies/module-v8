@@ -360,8 +360,8 @@
           "message": "Проєкт Azure DevOps, у якому буде створено робочий елемент"
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the target project from your Azure DevOps organization where the new work item should be created.",
-          "message": "Виберіть цільовий проєкт у вашій організації Azure DevOps, де слід створити новий робочий елемент."
+          "source": "Select the target project from your Azure DevOps organization where the new work item should be created. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Виберіть цільовий проєкт у вашій організації Azure DevOps, де слід створити новий робочий елемент. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого проєкту."
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type",
@@ -480,8 +480,8 @@
           "message": "Проєкт Azure DevOps, що містить робочий елемент"
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be deleted is located.",
-          "message": "Виберіть проєкт, у якому розташований робочий елемент для видалення."
+          "source": "Select the project where the work item to be deleted is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Виберіть проєкт, у якому розташований робочий елемент для видалення. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого проєкту."
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -516,8 +516,8 @@
           "message": "Проєкт Azure DevOps, що містить робочий елемент"
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item is located to retrieve its details.",
-          "message": "Виберіть проєкт, у якому розташований робочий елемент, щоб отримати його деталі."
+          "source": "Select the project where the work item is located to retrieve its details. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, у якому розташований робочий елемент, щоб отримати його деталі. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID."
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -664,8 +664,8 @@
           "message": "Проєкт Azure DevOps для пошуку робочих елементів"
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.cHJvamVjdA.desc": {
-          "source": "Select the project from which you want to retrieve work items.",
-          "message": "Виберіть проєкт, з якого потрібно отримати робочі елементи."
+          "source": "Select the project from which you want to retrieve work items. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, з якого потрібно отримати робочі елементи. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID."
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -780,8 +780,8 @@
           "message": "Проєкт Azure DevOps, що містить робочий елемент"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be updated is located.",
-          "message": "Виберіть проєкт, у якому розташований робочий елемент для оновлення."
+          "source": "Select the project where the work item to be updated is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Виберіть проєкт, у якому розташований робочий елемент для оновлення. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого проєкту."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.aXRlbUlk.display_name": {
           "source": "Work item ID",
@@ -852,8 +852,8 @@
           "message": "Проєкт Azure DevOps для відстеження"
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for new work items being created.",
-          "message": "Виберіть проєкт, у якому потрібно відстежувати створення нових робочих елементів."
+          "source": "Select the project where you want to monitor for new work items being created. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, у якому потрібно відстежувати створення нових робочих елементів. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID."
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",
@@ -908,8 +908,8 @@
           "message": "Проєкт Azure DevOps для відстеження"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for work item updates.",
-          "message": "Виберіть проєкт, у якому потрібно відстежувати оновлення робочих елементів."
+          "source": "Select the project where you want to monitor for work item updates. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, у якому потрібно відстежувати оновлення робочих елементів. Для вибору доступні щонайбільше перші 200 проєктів; для іншого введіть його ID."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",

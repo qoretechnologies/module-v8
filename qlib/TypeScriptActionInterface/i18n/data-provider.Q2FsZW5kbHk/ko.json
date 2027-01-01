@@ -360,8 +360,8 @@
           "message": "이벤트의 ID"
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to list all invitees.",
-          "message": "모든 초대자 목록을 조회하려는 이벤트를 선택하세요."
+          "source": "Select the event for which you want to list all invitees. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "모든 초대자 목록을 조회하려는 이벤트를 선택하세요. 선택 항목에는 처음 200개까지의 이벤트만 표시됩니다. 다른 이벤트는 ID를 입력하세요."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF9pbnZpdGVlcw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -696,8 +696,8 @@
           "message": "이벤트의 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the event for which you want to retrieve invitee information.",
-          "message": "초대받은 사람 정보를 조회하려는 이벤트를 선택합니다."
+          "source": "Select the event for which you want to retrieve invitee information. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "초대받은 사람 정보를 조회하려는 이벤트를 선택합니다. 선택 항목에는 처음 200개까지의 이벤트만 표시됩니다. 다른 이벤트는 ID를 입력하세요."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.display_name": {
           "source": "Invitee",
@@ -708,8 +708,8 @@
           "message": "세부 정보를 조회할 초대받은 사람"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X2ludml0ZWU.option.aW52aXRlZQ.desc": {
-          "source": "Select the specific invitee whose information you want to retrieve.",
-          "message": "정보를 조회하려는 특정 초대받은 사람을 선택합니다."
+          "source": "Select the specific invitee whose information you want to retrieve. The list of choices has at most the first 200 invitees; for another one, type its ID.",
+          "message": "정보를 조회하려는 특정 초대받은 사람을 선택합니다. 선택 항목에는 처음 200개까지의 초대자만 표시됩니다. 다른 초대자는 ID를 입력하세요."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.display_name": {
           "source": "Get event",
@@ -732,8 +732,8 @@
           "message": "조회할 이벤트의 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event whose details you want to retrieve.",
-          "message": "세부 정보를 조회하려는 특정 이벤트를 선택합니다."
+          "source": "Select the specific event whose details you want to retrieve. The list of choices has at most the first 200 events; for another one, type its ID.",
+          "message": "세부 정보를 조회하려는 특정 이벤트를 선택합니다. 선택 항목에는 처음 200개까지의 이벤트만 표시됩니다. 다른 이벤트는 ID를 입력하세요."
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -756,8 +756,8 @@
           "message": "조회할 그룹의 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Select the specific group whose details you want to retrieve from your organization.",
-          "message": "조직에서 세부 정보를 조회하려는 특정 그룹을 선택합니다."
+          "source": "Select the specific group whose details you want to retrieve from your organization. The list of choices has at most the first 200 groups; for another one, type its ID.",
+          "message": "조직에서 세부 정보를 조회하려는 특정 그룹을 선택합니다. 선택 항목에는 처음 200개까지의 그룹만 표시됩니다. 다른 그룹은 ID를 입력하세요."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9ldmVudF90eXBlcw.display_name": {
           "source": "List event types",
@@ -936,8 +936,8 @@
           "message": "조회할 이벤트 유형의 ID"
         },
         "app.Q2FsZW5kbHk.action.Z2V0X2V2ZW50X3R5cGU.option.ZXZlbnRfdHlwZV9pZA.desc": {
-          "source": "Select the specific event type whose details you want to retrieve.",
-          "message": "세부 정보를 조회하려는 특정 이벤트 유형을 선택합니다."
+          "source": "Select the specific event type whose details you want to retrieve. The list of choices has at most the first 200 event types; for another one, type its ID.",
+          "message": "세부 정보를 조회하려는 특정 이벤트 유형을 선택합니다. 선택 항목에는 처음 200개까지의 이벤트 유형만 표시됩니다. 다른 이벤트 유형은 ID를 입력하세요."
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.display_name": {
           "source": "Create scheduling link",
@@ -972,8 +972,8 @@
           "message": "일정 예약 링크를 생성할 이벤트 유형"
         },
         "app.Q2FsZW5kbHk.action.Y3JlYXRlX3NjaGVkdWxpbmdfbGluaw.option.ZXZlbnRfdHlwZQ.desc": {
-          "source": "Select the event type that people will be able to book when using this scheduling link.",
-          "message": "이 일정 예약 링크를 사용할 때 사람들이 예약할 수 있는 이벤트 유형을 선택합니다."
+          "source": "Select the event type that people will be able to book when using this scheduling link. The list of choices has at most the first 200 event types; for another one, type its ID. Check it: a wrong ID can hit another event type.",
+          "message": "이 일정 예약 링크를 사용할 때 사람들이 예약할 수 있는 이벤트 유형을 선택합니다. 선택 항목에는 처음 200개까지의 이벤트 유형만 표시됩니다. 다른 이벤트 유형은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 이벤트 유형에 영향을 줄 수 있습니다."
         },
         "app.Q2FsZW5kbHk.action.bGlzdF9vcmdhbml6YXRpb25fbWVtYmVycw.display_name": {
           "source": "List organization members",
@@ -1056,8 +1056,8 @@
           "message": "취소할 일정의 ID"
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.ZXZlbnRfaWQ.desc": {
-          "source": "Select the specific event that you want to cancel from your scheduled events.",
-          "message": "예약된 일정 중에서 취소할 특정 일정을 선택합니다."
+          "source": "Select the specific event that you want to cancel from your scheduled events. The list of choices has at most the first 200 events; for another one, type its ID. Check it: a wrong ID can hit another event.",
+          "message": "예약된 일정 중에서 취소할 특정 일정을 선택합니다. 선택 항목에는 처음 200개까지의 이벤트만 표시됩니다. 다른 이벤트는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 이벤트에 영향을 줄 수 있습니다."
         },
         "app.Q2FsZW5kbHk.action.Y2FuY2VsX2V2ZW50.option.cmVhc29u.display_name": {
           "source": "Cancellation reason",

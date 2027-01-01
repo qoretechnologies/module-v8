@@ -5,9 +5,11 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { fetchHelpScoutPaginatedRecords } from '../helpers/constants';
 import { getHelpScoutMailboxAllowedValues } from '../helpers/get-mailbox-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_saved_replies';
 
@@ -16,6 +18,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutMailboxAllowedValues,
+    allowed_values_creatable: true,
   },
   limit: {
     type: 'integer',
@@ -56,9 +59,10 @@ const listHelpScoutSavedReplies = QoreAppCreator.createLocalizedAction<typeof op
     const { limit } = obj || {};
 
     try {
+      const checkedMailboxId = typedId(mailboxId, 'mailboxId');
       return await fetchHelpScoutPaginatedRecords({
         token,
-        path: `mailboxes/${mailboxId}/saved-replies`,
+        path: apiPath`mailboxes/${checkedMailboxId}/saved-replies`,
         method: 'GET',
         object: 'savedReplies',
         maxResults: limit || 50,

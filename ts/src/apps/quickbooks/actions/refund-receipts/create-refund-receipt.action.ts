@@ -6,12 +6,14 @@ import { getQuickbooksClassIdAllowedValues } from '../../helpers/get-class-id-al
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
 import { getQuickbooksItemIdAllowedValues } from '../../helpers/get-item-id-allowed-values';
 import { getQuickbooksTaxCodeIdAllowedValues } from '../../helpers/get-tax-code-id-allowed-values';
+import { optionalTypedId, typedId } from '../../helpers/typed-id';
 
 const options = {
   customer_id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksCustomerIdAllowedValues,
+    allowed_values_creatable: true,
   },
   lines: {
     required: true,
@@ -28,6 +30,7 @@ const options = {
             type: 'string',
             required: false,
             get_allowed_values: getQuickbooksItemIdAllowedValues,
+            allowed_values_creatable: true,
           },
           tax_code_id: {
             type: 'string',
@@ -62,7 +65,12 @@ const createRefundReceipt = QoreAppCreator.createLocalizedAction<typeof options>
       ErrorClass: QuickbooksError,
     });
 
+    const checkedCustomerId = typedId(customer_id, 'customer_id');
     const lines = obj!.lines!;
+    const checkedLines = lines.map((line) => ({
+      ...line,
+      item_id: optionalTypedId(line.item_id, 'item_id'),
+    }));
     const memo = obj?.memo;
 
     const client = createQuickbooksClient({
@@ -73,8 +81,8 @@ const createRefundReceipt = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       const response = await client.createRefundReceipt({
-        CustomerRef: { value: customer_id },
-        Line: lines.map((line) => ({
+        CustomerRef: { value: checkedCustomerId },
+        Line: checkedLines.map((line) => ({
           DetailType: 'SalesItemLineDetail',
           Amount: line.amount,
           ...(line.description && { Description: line.description }),

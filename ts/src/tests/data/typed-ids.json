@@ -66,7 +66,8 @@
     },
     "azure-devops": {
       "getAzureDevOpsProjectAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 projects; for another one, type its ID"
       }
     },
     "baserow": {
@@ -77,24 +78,30 @@
     },
     "bigml": {
       "getBigMlAnomalyDetectorAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 anomaly detectors; for another one, type its ID"
       },
       "getBigMlClusterAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 clusters; for another one, type its ID"
       },
       "getBigMlDatasetAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 datasets; for another one, type its ID"
       },
       "getBigMlTopicModelAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 topic models; for another one, type its ID"
       }
     },
     "brevo": {
       "getBrevoCompanyAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 companies; for another one, type its ID"
       },
       "getBrevoDealAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 deals; for another one, type its ID"
       }
     },
     "business-central": {
@@ -105,19 +112,24 @@
     },
     "calendly": {
       "getCalendlyEventIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 events; for another one, type its ID"
       },
       "getCalendlyEventInviteeIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 invitees; for another one, type its ID"
       },
       "getCalendlyEventTypeAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 event types; for another one, type its ID"
       },
       "getCalendlyEventTypeIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 event types; for another one, type its ID"
       },
       "getCalendlyGroupIdAllowedValues": {
-        "limit": 200
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 groups; for another one, type its ID"
       }
     },
     "canva": {
@@ -284,16 +296,20 @@
     },
     "helpscout": {
       "getHelpScoutConversationAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 conversations; for another one, type its ID"
       },
       "getHelpScoutCustomerAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 customers; for another one, type its ID"
       },
       "getHelpScoutMailboxAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 mailboxes; for another one, type its ID"
       },
       "getHelpScoutThreadAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 threads; for another one, type its ID"
       }
     },
     "hubspot": {
@@ -375,49 +391,64 @@
     },
     "quickbooks": {
       "getQuickbooksAccountIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent accounts; for another one, type its ID"
       },
       "getQuickbooksBillIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent bills; for another one, type its ID"
       },
       "getQuickbooksCreditMemoIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent credit memos; for another one, type its ID"
       },
       "getQuickbooksCustomerIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent customers; for another one, type its ID"
       },
       "getQuickbooksDepositIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent deposits; for another one, type its ID"
       },
       "getQuickbooksEstimateIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent estimates; for another one, type its ID"
       },
       "getQuickbooksInvoiceIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent invoices; for another one, type its ID"
       },
       "getQuickbooksItemIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent items; for another one, type its ID"
       },
       "getQuickbooksJournalEntryIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent journal entries; for another one, type its ID"
       },
       "getQuickbooksPaymentIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent payments; for another one, type its ID"
       },
       "getQuickbooksPurchaseIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent purchases; for another one, type its ID"
       },
       "getQuickbooksPurchaseOrderIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent purchase orders; for another one, type its ID"
       },
       "getQuickbooksRefundReceiptIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent refund receipts; for another one, type its ID"
       },
       "getQuickbooksSalesReceiptIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent sales receipts; for another one, type its ID"
       },
       "getQuickbooksVendorIdAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent vendors; for another one, type its ID"
       }
     },
     "sendgrid": {
@@ -490,7 +521,8 @@
     },
     "zendesk": {
       "getCustomObjectAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 custom objects; for another one, type its ID"
       }
     },
     "zohocrm": {
@@ -501,85 +533,7 @@
     }
   },
   "open": {
-    "azure-devops": [
-      "create_work_item/project",
-      "list_work_items/project",
-      "new_work_item/project",
-      "update_work_item/project",
-      "updated_work_item/project"
-    ],
-    "bigml": [
-      "create_anomaly_score/anomaly",
-      "create_batch_anomaly_score/anomaly",
-      "create_batch_anomaly_score/dataset",
-      "create_centroid/cluster",
-      "create_topic_distribution/topicmodel"
-    ],
-    "brevo": [
-      "delete_company/companyId",
-      "delete_deal/dealId",
-      "get_company/companyId",
-      "get_deal/dealId",
-      "update_company/companyId",
-      "update_deal/dealId"
-    ],
-    "calendly": [
-      "cancel_event/event_id",
-      "create_scheduling_link/event_type",
-      "get_event/event_id",
-      "get_event_invitee/event_id",
-      "get_event_invitee/invitee",
-      "get_event_type/event_type_id",
-      "get_group/group_id",
-      "list_event_invitees/event_id"
-    ],
-    "helpscout": [
-      "add_tags/conversationId",
-      "create_conversation/mailboxId",
-      "delete_conversation/conversationId",
-      "delete_customer/customerId",
-      "get_conversation/conversationId",
-      "get_customer/customerId",
-      "get_thread/conversationId",
-      "get_thread/threadId",
-      "list_saved_replies/mailboxId",
-      "list_threads/conversationId",
-      "send_reply/customerId",
-      "update_conversation/conversationId",
-      "update_customer/customerId"
-    ],
-    "hubspot": ["get_list_records/listId"],
-    "quickbooks": [
-      "create_bill/vendor_id",
-      "create_estimate/customer_id",
-      "create_invoice/customer",
-      "create_invoice_from_estimate/estimate_id",
-      "create_payment/customer",
-      "create_refund_receipt/customer_id",
-      "delete_bill/id",
-      "delete_estimate/id",
-      "delete_invoice/id",
-      "delete_payment/id",
-      "get_account/id",
-      "get_bill/id",
-      "get_credit_memo/id",
-      "get_customer/id",
-      "get_deposit/id",
-      "get_estimate/id",
-      "get_invoice/id",
-      "get_item/id",
-      "get_journal_entry/id",
-      "get_payment/id",
-      "get_purchase/id",
-      "get_purchase_order/id",
-      "get_refund_receipt/id",
-      "get_sales_receipt/id",
-      "get_vendor/id",
-      "update_bill/bill_id",
-      "update_customer/customer_id",
-      "update_invoice/invoice_id"
-    ],
-    "zendesk": ["new_custom_object_record/custom_object"]
+    "hubspot": ["get_list_records/listId"]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",

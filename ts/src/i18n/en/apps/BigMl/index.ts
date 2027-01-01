@@ -38,7 +38,7 @@ Your BigML API key that authenticates requests to the API. This key is unique to
           displayName: 'Anomaly detector',
           shortDesc: 'The anomaly detector to use for scoring',
           longDesc:
-            'Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.',
+            'Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.',
         },
         input_data: {
           displayName: 'Input data',
@@ -82,13 +82,13 @@ Your BigML API key that authenticates requests to the API. This key is unique to
           displayName: 'Anomaly detector',
           shortDesc: 'The anomaly detector to use for batch scoring',
           longDesc:
-            'Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.',
+            'Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.',
         },
         dataset: {
           displayName: 'Dataset',
           shortDesc: 'The dataset to analyze for anomalies',
           longDesc:
-            'Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.',
+            'Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID (dataset/abc123). Check it: a wrong ID can hit another dataset.',
         },
         name: {
           displayName: 'Name',
@@ -126,7 +126,7 @@ Your BigML API key that authenticates requests to the API. This key is unique to
           displayName: 'Cluster model',
           shortDesc: 'The cluster model to use for centroid calculation',
           longDesc:
-            'Select the trained cluster model that will be used to find the closest centroid for the input data.',
+            'Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID (cluster/abc123). Check it: a wrong ID can hit another cluster.',
         },
         input_data: {
           displayName: 'Input data',
@@ -226,7 +226,7 @@ Your BigML API key that authenticates requests to the API. This key is unique to
           displayName: 'Topic model',
           shortDesc: 'The topic model to use for distribution analysis',
           longDesc:
-            'Select the trained topic model that will be used to generate topic distributions for the input text data.',
+            'Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID (topicmodel/abc123). Check it: a wrong ID can hit another topic model.',
         },
         input_data: {
           displayName: 'Input data',

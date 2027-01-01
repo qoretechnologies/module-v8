@@ -16,6 +16,7 @@ import {
 } from '../helpers/get-company-attributes-allowed-values';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const action = 'list_companies';
 
@@ -84,6 +85,7 @@ const options = {
   },
   linkedDealsId: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoDealAllowedValues,
     required: false,
   },
@@ -124,6 +126,7 @@ const listCompanies = QoreAppCreator.createLocalizedAction<typeof options>({
       sortBy = 'created_at',
     } = obj || {};
 
+    const checkedLinkedDealsId = optionalTypedId(linkedDealsId, 'linkedDealsId');
     let filterString: string | undefined = undefined;
 
     if (filter) {
@@ -136,7 +139,7 @@ const listCompanies = QoreAppCreator.createLocalizedAction<typeof options>({
       const response = await client.companiesClient.companiesGet(
         filterString,
         linkedContactsId,
-        linkedDealsId,
+        checkedLinkedDealsId,
         page,
         limit,
         sort as 'desc' | 'asc',

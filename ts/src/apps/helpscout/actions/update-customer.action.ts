@@ -9,6 +9,7 @@ import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutCustomerAllowedValues } from '../helpers/get-customer-allowed-values';
 import { HelpScoutGenderAllowedValues } from './create-customer.action';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_customer';
@@ -18,6 +19,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutCustomerAllowedValues,
+    allowed_values_creatable: true,
   },
   firstName: {
     type: 'string',
@@ -80,6 +82,7 @@ const updateHelpScoutCustomer = QoreAppCreator.createLocalizedAction<typeof opti
       obj || {};
 
     try {
+      const checkedCustomerId = typedId(customerId, 'customerId');
       const operations: Array<{ op: string; path: string; value?: any }> = [];
 
       if (firstName !== undefined) {
@@ -113,14 +116,14 @@ const updateHelpScoutCustomer = QoreAppCreator.createLocalizedAction<typeof opti
 
       await helpScoutApiClient({
         token,
-        path: apiPath`customers/${customerId}`,
+        path: apiPath`customers/${checkedCustomerId}`,
         method: 'PATCH',
         body: operations,
       });
 
       return {
         success: true,
-        customerId,
+        customerId: checkedCustomerId,
       };
     } catch (error) {
       throw new HelpScoutError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);

@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { fetchHelpScoutPaginatedRecords } from '../helpers/constants';
 import { getHelpScoutMailboxAllowedValues } from '../helpers/get-mailbox-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 import { createHelpScoutWebhook, deleteHelpScoutWebhook } from '../helpers/webhook-helper';
 import { HelpScoutConversationResponseType } from '../response-types/conversation';
 
@@ -13,6 +14,7 @@ const options = {
     type: 'integer',
     required: false,
     get_allowed_values: getHelpScoutMailboxAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -29,14 +31,14 @@ const HelpScoutAssignedConversation = QoreAppCreator.createLocalizedTrigger<type
       ErrorClass: HelpScoutError,
     });
 
-    const mailboxId = context?.opts?.mailboxId;
+    const mailboxId = optionalTypedId(context?.opts?.mailboxId, 'mailboxId');
 
     const { webhookId } = await createHelpScoutWebhook({
       token,
       url,
       events: ['convo.assigned'],
       label: `Qorus Assigned Conversation Webhook`,
-      ...(mailboxId && { mailboxIds: [mailboxId] }),
+      ...(mailboxId !== undefined && { mailboxIds: [mailboxId] }),
     });
 
     return { webhook_id: webhookId };
@@ -65,6 +67,8 @@ const HelpScoutAssignedConversation = QoreAppCreator.createLocalizedTrigger<type
       connectionFields: ['token'],
       ErrorClass: HelpScoutError,
     });
+
+    optionalTypedId(context?.opts?.mailboxId, 'mailboxId');
 
     const conversations = await fetchHelpScoutPaginatedRecords({
       token,

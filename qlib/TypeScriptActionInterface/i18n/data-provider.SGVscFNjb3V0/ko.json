@@ -360,8 +360,8 @@
           "message": "메모를 추가할 대화"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "메모를 추가할 대화의 ID를 선택하거나 입력합니다. 번호 또는 제목으로 대화를 검색할 수 있습니다."
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "메모를 추가할 대화의 ID를 선택하거나 입력합니다. 번호 또는 제목으로 대화를 검색할 수 있습니다. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 대화에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "태그를 추가할 대화"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "태그를 추가할 대화의 ID를 선택하거나 입력합니다."
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "태그를 추가할 대화의 ID를 선택하거나 입력합니다. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 대화에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "대화를 생성할 사서함"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "이 대화를 생성할 Help Scout 사서함(받은편지함)을 선택합니다. 각 사서함은 일반적으로 서로 다른 지원 이메일 주소 또는 팀에 해당합니다."
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "이 대화를 생성할 Help Scout 사서함(받은편지함)을 선택합니다. 각 사서함은 일반적으로 서로 다른 지원 이메일 주소 또는 팀에 해당합니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 메일함에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "기존 고객의 ID"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "Help Scout에서 기존 고객을 선택합니다. 고객 ID 또는 고객 이메일 중 하나를 제공해야 합니다."
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Help Scout에서 기존 고객을 선택합니다. 고객 ID 또는 고객 이메일 중 하나를 제공해야 합니다. 선택 항목에는 처음 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "삭제할 대화"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "삭제할 대화의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "삭제할 대화의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 대화에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "가져올 대화"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "조회할 대화의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "조회할 대화의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "사서함별 필터링"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "이 사서함의 대화만 반환합니다."
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "이 사서함의 대화만 반환합니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "업데이트할 대화"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "업데이트할 대화의 ID를 선택하거나 입력합니다."
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "업데이트할 대화의 ID를 선택하거나 입력합니다. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 대화에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "조회할 고객"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "프로필을 조회할 고객의 ID를 선택하거나 입력합니다."
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "프로필을 조회할 고객의 ID를 선택하거나 입력합니다. 선택 항목에는 처음 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "삭제할 고객"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "삭제할 고객의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "삭제할 고객의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "사서함별 필터링"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "이 사서함의 대화와 연결된 고객만 반환합니다."
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "이 사서함의 대화와 연결된 고객만 반환합니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "업데이트할 고객"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "프로필을 업데이트할 고객을 선택합니다."
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "프로필을 업데이트할 고객을 선택합니다. 선택 항목에는 처음 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "스레드 목록을 가져올 대화"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "스레드를 조회할 대화의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "스레드를 조회할 대화의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "스레드가 포함된 대화"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "스레드가 포함된 대화의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "스레드가 포함된 대화의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "조회할 스레드"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "조회할 특정 스레드의 ID를 입력하세요."
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "조회할 특정 스레드의 ID를 입력하세요. 선택 항목에는 처음 500개까지의 스레드만 표시됩니다. 다른 스레드는 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "답장할 대화"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "답장하려는 대화의 ID를 선택하거나 입력하세요."
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "답장하려는 대화의 ID를 선택하거나 입력하세요. 선택 항목에는 처음 500개까지의 대화만 표시됩니다. 다른 대화는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 대화에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "답장을 받을 고객"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "이 답장을 받을 고객을 선택합니다. 대화와 연결된 고객과 일치해야 합니다."
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "이 답장을 받을 고객을 선택합니다. 대화와 연결된 고객과 일치해야 합니다. 선택 항목에는 처음 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "저장된 응답을 나열할 사서함"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "저장된 응답을 조회할 사서함을 선택합니다. 저장된 응답은 각 사서함에 고유합니다."
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "저장된 응답을 조회할 사서함을 선택합니다. 저장된 응답은 각 사서함에 고유합니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "사서함별 필터링"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "이 사서함과 연결된 사용자만 반환합니다."
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "이 사서함과 연결된 사용자만 반환합니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "사서함별 필터링"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "선택적으로 특정 사서함의 대화에 대해서만 트리거하도록 필터링합니다. 모든 사서함에 대해 트리거하려면 비워 둡니다."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "선택적으로 특정 사서함의 대화에 대해서만 트리거하도록 필터링합니다. 모든 사서함에 대해 트리거하려면 비워 둡니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요."
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "사서함별 필터링"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "선택적으로 특정 사서함의 대화에 대해서만 트리거하도록 필터링합니다. 모든 사서함에 대해 트리거하려면 비워 둡니다."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "선택적으로 특정 사서함의 대화에 대해서만 트리거하도록 필터링합니다. 모든 사서함에 대해 트리거하려면 비워 둡니다. 선택 항목에는 처음 500개까지의 메일함만 표시됩니다. 다른 메일함은 ID를 입력하세요."
         }
       }
     }

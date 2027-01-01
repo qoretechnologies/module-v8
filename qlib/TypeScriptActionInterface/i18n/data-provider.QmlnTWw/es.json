@@ -360,8 +360,8 @@
           "message": "El detector de anomalías a utilizar para la puntuación"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "Seleccione el modelo detector de anomalías entrenado que se utilizará para generar la puntuación de anomalía para los datos de entrada."
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Seleccione el modelo detector de anomalías entrenado que se utilizará para generar la puntuación de anomalía para los datos de entrada. Las opciones incluyen como máximo los primeros 500 detectores de anomalías; para otro, escriba su ID (anomaly/abc123). Compruébelo: un ID incorrecto puede afectar a otro detector de anomalías."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "El detector de anomalías a utilizar para la puntuación por lotes"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "Seleccione el modelo detector de anomalías entrenado que se utilizará para generar puntuaciones de anomalía para todos los puntos de datos del conjunto de datos."
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Seleccione el modelo detector de anomalías entrenado que se utilizará para generar puntuaciones de anomalía para todos los puntos de datos del conjunto de datos. Las opciones incluyen como máximo los primeros 500 detectores de anomalías; para otro, escriba su ID (anomaly/abc123). Compruébelo: un ID incorrecto puede afectar a otro detector de anomalías."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "El conjunto de datos a analizar en busca de anomalías"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "Seleccione el conjunto de datos que contiene múltiples puntos de datos que desea analizar en busca de anomalías utilizando el detector de anomalías seleccionado."
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID (dataset/abc123). Check it: a wrong ID can hit another dataset.",
+          "message": "Seleccione el conjunto de datos que contiene múltiples puntos de datos que desea analizar en busca de anomalías utilizando el detector de anomalías seleccionado. Las opciones incluyen como máximo los primeros 500 conjuntos de datos; para otro, escriba su ID (dataset/abc123). Compruébelo: un ID incorrecto puede afectar a otro conjunto de datos."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "El modelo de clúster a utilizar para el cálculo de centroides"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "Seleccione el modelo de clúster entrenado que se utilizará para encontrar el centroide más cercano para los datos de entrada."
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID (cluster/abc123). Check it: a wrong ID can hit another cluster.",
+          "message": "Seleccione el modelo de clúster entrenado que se utilizará para encontrar el centroide más cercano para los datos de entrada. Las opciones incluyen como máximo los primeros 500 clústeres; para otro, escriba su ID (cluster/abc123). Compruébelo: un ID incorrecto puede afectar a otro clúster."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "El modelo de temas a utilizar para el análisis de distribución"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "Seleccione el modelo de temas entrenado que se utilizará para generar distribuciones de temas para los datos de texto de entrada."
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID (topicmodel/abc123). Check it: a wrong ID can hit another topic model.",
+          "message": "Seleccione el modelo de temas entrenado que se utilizará para generar distribuciones de temas para los datos de texto de entrada. Las opciones incluyen como máximo los primeros 500 modelos temáticos; para otro, escriba su ID (topicmodel/abc123). Compruébelo: un ID incorrecto puede afectar a otro modelo temático."
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",

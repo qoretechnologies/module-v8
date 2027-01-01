@@ -360,8 +360,8 @@
           "message": "Projekt Azure DevOps, ve kterém bude pracovní položka vytvořena"
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the target project from your Azure DevOps organization where the new work item should be created.",
-          "message": "Vyberte cílový projekt z vaší organizace Azure DevOps, ve kterém má být nová pracovní položka vytvořena."
+          "source": "Select the target project from your Azure DevOps organization where the new work item should be created. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Vyberte cílový projekt z vaší organizace Azure DevOps, ve kterém má být nová pracovní položka vytvořena. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný projekt."
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type",
@@ -480,8 +480,8 @@
           "message": "Projekt Azure DevOps obsahující pracovní položku"
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be deleted is located.",
-          "message": "Vyberte projekt, ve kterém se nachází pracovní položka ke smazání."
+          "source": "Select the project where the work item to be deleted is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Vyberte projekt, ve kterém se nachází pracovní položka ke smazání. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný projekt."
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -516,8 +516,8 @@
           "message": "Projekt Azure DevOps obsahující pracovní položku"
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item is located to retrieve its details.",
-          "message": "Vyberte projekt, ve kterém se pracovní položka nachází, pro získání jejích podrobností."
+          "source": "Select the project where the work item is located to retrieve its details. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Vyberte projekt, ve kterém se pracovní položka nachází, pro získání jejích podrobností. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID."
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -664,8 +664,8 @@
           "message": "Projekt Azure DevOps pro vyhledávání pracovních položek"
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.cHJvamVjdA.desc": {
-          "source": "Select the project from which you want to retrieve work items.",
-          "message": "Vyberte projekt, ze kterého chcete získat pracovní položky."
+          "source": "Select the project from which you want to retrieve work items. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Vyberte projekt, ze kterého chcete získat pracovní položky. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID."
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -780,8 +780,8 @@
           "message": "Projekt Azure DevOps obsahující pracovní položku"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be updated is located.",
-          "message": "Vyberte projekt, ve kterém se nachází pracovní položka, jež má být aktualizována."
+          "source": "Select the project where the work item to be updated is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Vyberte projekt, ve kterém se nachází pracovní položka, jež má být aktualizována. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný projekt."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.aXRlbUlk.display_name": {
           "source": "Work item ID",
@@ -852,8 +852,8 @@
           "message": "Projekt Azure DevOps ke sledování"
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for new work items being created.",
-          "message": "Vyberte projekt, ve kterém chcete sledovat vytváření nových pracovních položek."
+          "source": "Select the project where you want to monitor for new work items being created. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Vyberte projekt, ve kterém chcete sledovat vytváření nových pracovních položek. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID."
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",
@@ -908,8 +908,8 @@
           "message": "Projekt Azure DevOps ke sledování"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for work item updates.",
-          "message": "Vyberte projekt, ve kterém chcete sledovat aktualizace pracovních položek."
+          "source": "Select the project where you want to monitor for work item updates. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "Vyberte projekt, ve kterém chcete sledovat aktualizace pracovních položek. Nabídka obsahuje nejvýše prvních 200 projektů; pro jiný zadejte jeho ID."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",

@@ -544,8 +544,8 @@
           "message": "アカウントの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "The QuickBooks account ID to retrieve detailed information for",
-          "message": "詳細情報を取得する QuickBooks アカウント ID"
+          "source": "The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID",
+          "message": "詳細情報を取得する QuickBooks アカウント ID。選択肢に表示されるのは最新の 500 件までのアカウントです。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -884,8 +884,8 @@
           "message": "請求書を発行するベンダー"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who is issuing this bill",
-          "message": "この請求書を発行するベンダーの一意識別子"
+          "source": "The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "この請求書を発行するベンダーの一意識別子。選択肢に表示されるのは最新の 500 件までの仕入先です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の仕入先に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -928,8 +928,8 @@
           "message": "削除する請求書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID that you want to permanently remove",
-          "message": "完全に削除するQuickBooks請求書のID"
+          "source": "The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "完全に削除するQuickBooks請求書のID。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の請求書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.display_name": {
           "source": "Get bill",
@@ -952,8 +952,8 @@
           "message": "請求書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID to retrieve detailed information for",
-          "message": "詳細情報を取得する QuickBooks 請求書 ID"
+          "source": "The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID",
+          "message": "詳細情報を取得する QuickBooks 請求書 ID。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9iaWxscw.display_name": {
           "source": "List bills",
@@ -1276,8 +1276,8 @@
           "message": "更新する請求書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.YmlsbF9pZA.desc": {
-          "source": "The QuickBooks bill ID that you want to update",
-          "message": "更新するQuickBooksの請求書ID"
+          "source": "The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "更新するQuickBooksの請求書ID。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の請求書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.display_name": {
           "source": "Vendor ID",
@@ -1288,8 +1288,8 @@
           "message": "請求書に関連付けられた仕入先"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who issued the bill",
-          "message": "請求書を発行した仕入先の一意の識別子"
+          "source": "The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "請求書を発行した仕入先の一意の識別子。選択肢に表示されるのは最新の 500 件までの仕入先です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の仕入先に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -1332,8 +1332,8 @@
           "message": "クレジットメモの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2NyZWRpdF9tZW1v.option.aWQ.desc": {
-          "source": "The QuickBooks credit memo ID to retrieve detailed information for",
-          "message": "詳細情報を取得する QuickBooks クレジットメモ ID"
+          "source": "The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID",
+          "message": "詳細情報を取得する QuickBooks クレジットメモ ID。選択肢に表示されるのは最新の 500 件までのクレジットメモです。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jcmVkaXRfbWVtb3M.display_name": {
           "source": "List credit memos",
@@ -1956,8 +1956,8 @@
           "message": "顧客の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2N1c3RvbWVy.option.aWQ.desc": {
-          "source": "The QuickBooks customer ID to retrieve detailed information for",
-          "message": "詳細情報を取得する QuickBooks 顧客 ID"
+          "source": "The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID",
+          "message": "詳細情報を取得する QuickBooks 顧客 ID。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -2352,8 +2352,8 @@
           "message": "更新する顧客の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The QuickBooks customer ID that you want to update",
-          "message": "更新するQuickBooksの顧客ID"
+          "source": "The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "更新するQuickBooksの顧客ID。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
@@ -2640,8 +2640,8 @@
           "message": "入金の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2RlcG9zaXQ.option.aWQ.desc": {
-          "source": "The QuickBooks deposit ID to retrieve detailed information for",
-          "message": "詳細情報を取得する QuickBooks 入金 ID"
+          "source": "The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID",
+          "message": "詳細情報を取得する QuickBooks 入金 ID。選択肢に表示されるのは最新の 500 件までの入金です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9kZXBvc2l0cw.display_name": {
           "source": "List deposits",
@@ -2924,8 +2924,8 @@
           "message": "この見積書の対象顧客"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this estimate",
-          "message": "この見積書を受け取る顧客の一意の識別子"
+          "source": "The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "この見積書を受け取る顧客の一意の識別子。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -2984,8 +2984,8 @@
           "message": "この行のアイテム"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being estimated",
-          "message": "見積もり対象のアイテムの固有識別子"
+          "source": "The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "見積もり対象のアイテムの固有識別子。選択肢に表示されるのは最新の 500 件までの品目です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の品目に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3056,8 +3056,8 @@
           "message": "削除する見積の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID that you want to permanently remove",
-          "message": "完全に削除するQuickBooks見積のID"
+          "source": "The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "完全に削除するQuickBooks見積のID。選択肢に表示されるのは最新の 500 件までの見積書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の見積書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.display_name": {
           "source": "Get estimate",
@@ -3080,8 +3080,8 @@
           "message": "見積もり固有の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID to retrieve detailed information for",
-          "message": "詳細情報を取得する QuickBooks 見積もり ID"
+          "source": "The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID",
+          "message": "詳細情報を取得する QuickBooks 見積もり ID。選択肢に表示されるのは最新の 500 件までの見積書です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9lc3RpbWF0ZXM.display_name": {
           "source": "List estimates",
@@ -3428,8 +3428,8 @@
           "message": "この請求書の対象顧客"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "この請求書を受け取る顧客の一意の識別子"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "この請求書を受け取る顧客の一意の識別子。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -3488,8 +3488,8 @@
           "message": "この行のアイテム"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "請求対象のアイテムの固有識別子"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "請求対象のアイテムの固有識別子。選択肢に表示されるのは最新の 500 件までの品目です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の品目に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3560,8 +3560,8 @@
           "message": "変換対象の見積書"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2VfZnJvbV9lc3RpbWF0ZQ.option.ZXN0aW1hdGVfaWQ.desc": {
-          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted",
-          "message": "請求書に変換する見積書の一意の識別子。Pending および Accepted の見積書のみ変換できます"
+          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "請求書に変換する見積書の一意の識別子。Pending および Accepted の見積書のみ変換できます。選択肢に表示されるのは最新の 500 件までの見積書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の見積書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.display_name": {
           "source": "Delete invoice",
@@ -3584,8 +3584,8 @@
           "message": "削除する請求書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID that you want to permanently remove",
-          "message": "完全に削除するQuickBooks請求書のID"
+          "source": "The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "完全に削除するQuickBooks請求書のID。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の請求書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.display_name": {
           "source": "Get invoice",
@@ -3608,8 +3608,8 @@
           "message": "請求書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks請求書のID"
+          "source": "The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks請求書のID。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pbnZvaWNlcw.display_name": {
           "source": "List invoices",
@@ -4028,8 +4028,8 @@
           "message": "更新する請求書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.aW52b2ljZV9pZA.desc": {
-          "source": "The QuickBooks invoice ID that you want to update",
-          "message": "更新するQuickBooksの請求書ID"
+          "source": "The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "更新するQuickBooksの請求書ID。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の請求書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.display_name": {
           "source": "Customer",
@@ -4040,8 +4040,8 @@
           "message": "この請求書の対象顧客"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "この請求書を受け取る顧客の一意の識別子"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "この請求書を受け取る顧客の一意の識別子。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -4100,8 +4100,8 @@
           "message": "この行のアイテム"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "請求対象のアイテムの固有識別子"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "請求対象のアイテムの固有識別子。選択肢に表示されるのは最新の 500 件までの品目です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の品目に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4208,8 +4208,8 @@
           "message": "この品目の収益勘定"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.aW5jb21lX2FjY291bnRfaWQ.desc": {
-          "source": "The unique identifier of the account that will be credited when this item is sold",
-          "message": "この品目が販売された際に入金される勘定科目の一意の識別子"
+          "source": "The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "この品目が販売された際に入金される勘定科目の一意の識別子。選択肢に表示されるのは最新の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.display_name": {
           "source": "Expense account ID",
@@ -4220,8 +4220,8 @@
           "message": "この品目の費用勘定"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.desc": {
-          "source": "The unique identifier of the account that will be debited when this item is purchased",
-          "message": "この品目が購入された際に引き落とされる勘定科目の一意の識別子"
+          "source": "The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "この品目が購入された際に引き落とされる勘定科目の一意の識別子。選択肢に表示されるのは最新の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.display_name": {
           "source": "Get item",
@@ -4244,8 +4244,8 @@
           "message": "アイテムの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.option.aWQ.desc": {
-          "source": "The QuickBooks item ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooksアイテムのID"
+          "source": "The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooksアイテムのID。選択肢に表示されるのは最新の 500 件までの品目です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pdGVtcw.display_name": {
           "source": "List items",
@@ -4576,8 +4576,8 @@
           "message": "仕訳エントリの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2pvdXJuYWxfZW50cnk.option.aWQ.desc": {
-          "source": "The QuickBooks journal entry ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks仕訳エントリのID"
+          "source": "The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks仕訳エントリのID。選択肢に表示されるのは最新の 500 件までの仕訳です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9qb3VybmFsX2VudHJpZXM.display_name": {
           "source": "List journal entries",
@@ -4892,8 +4892,8 @@
           "message": "支払いを行う顧客"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who is making this payment",
-          "message": "この支払いを行う顧客の一意の識別子"
+          "source": "The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "この支払いを行う顧客の一意の識別子。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.dG90YWxfYW1vdW50.display_name": {
           "source": "Total amount",
@@ -4916,8 +4916,8 @@
           "message": "支払いを適用する請求書"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.aW52b2ljZV9pZHM.desc": {
-          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices",
-          "message": "この支払いを関連付ける請求書 ID のリスト。支払い金額は指定された請求書に均等に分配されます"
+          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "この支払いを関連付ける請求書 ID のリスト。支払い金額は指定された請求書に均等に分配されます。選択肢に表示されるのは最新の 500 件までの請求書です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の請求書に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.cGF5bWVudF9kYXRl.display_name": {
           "source": "Payment date",
@@ -4964,8 +4964,8 @@
           "message": "支払いの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks支払いのID"
+          "source": "The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks支払いのID。選択肢に表示されるのは最新の 500 件までの支払いです。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wYXltZW50cw.display_name": {
           "source": "List payments",
@@ -5280,8 +5280,8 @@
           "message": "削除する支払いの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID that you want to permanently remove",
-          "message": "完全に削除するQuickBooks支払いID"
+          "source": "The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment",
+          "message": "完全に削除するQuickBooks支払いID。選択肢に表示されるのは最新の 500 件までの支払いです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の支払いに影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -5304,8 +5304,8 @@
           "message": "発注書の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.aWQ.desc": {
-          "source": "The QuickBooks purchase order ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks発注書のID"
+          "source": "The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks発注書のID。選択肢に表示されるのは最新の 500 件までの購買オーダです。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.display_name": {
           "source": "List purchase orders",
@@ -5612,8 +5612,8 @@
           "message": "購入の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNl.option.aWQ.desc": {
-          "source": "The QuickBooks purchase ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks購入のID"
+          "source": "The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks購入のID。選択肢に表示されるのは最新の 500 件までの仕入れです。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZXM.display_name": {
           "source": "List purchases",
@@ -5920,8 +5920,8 @@
           "message": "返金を受け取る顧客"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this refund",
-          "message": "この返金を受け取る顧客の一意の識別子"
+          "source": "The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "この返金を受け取る顧客の一意の識別子。選択肢に表示されるのは最新の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -5980,8 +5980,8 @@
           "message": "この行のアイテム"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being refunded",
-          "message": "返金対象のアイテムの固有識別子"
+          "source": "The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "返金対象のアイテムの固有識別子。選択肢に表示されるのは最新の 500 件までの品目です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の品目に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -6052,8 +6052,8 @@
           "message": "返金レシートの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3JlZnVuZF9yZWNlaXB0.option.aWQ.desc": {
-          "source": "The QuickBooks refund receipt ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks返金レシートのID"
+          "source": "The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks返金レシートのID。選択肢に表示されるのは最新の 500 件までの返金領収書です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9yZWZ1bmRfcmVjZWlwdHM.display_name": {
           "source": "List refund receipts",
@@ -6376,8 +6376,8 @@
           "message": "売上レシートの一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3NhbGVzX3JlY2VpcHQ.option.aWQ.desc": {
-          "source": "The QuickBooks sales receipt ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks売上レシートのID"
+          "source": "The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks売上レシートのID。選択肢に表示されるのは最新の 500 件までの売上領収書です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9zYWxlc19yZWNlaXB0cw.display_name": {
           "source": "List sales receipts",
@@ -6860,8 +6860,8 @@
           "message": "仕入先の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID to retrieve detailed information for",
-          "message": "詳細情報を取得するQuickBooks仕入先のID"
+          "source": "The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID",
+          "message": "詳細情報を取得するQuickBooks仕入先のID。選択肢に表示されるのは最新の 500 件までの仕入先です。それ以外は ID を入力してください"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF92ZW5kb3Jz.display_name": {
           "source": "List vendors",
@@ -7208,8 +7208,8 @@
           "message": "更新する仕入先の一意の識別子"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID that you want to update",
-          "message": "更新するQuickBooksの仕入先ID"
+          "source": "The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "更新するQuickBooksの仕入先ID。選択肢に表示されるのは最新の 500 件までの仕入先です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の仕入先に影響することがあります"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",

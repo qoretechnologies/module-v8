@@ -5,12 +5,14 @@ import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
 import { getQuickbooksInvoiceIdAllowedValues } from '../../helpers/get-invoice-id-allowed-values';
+import { typedId } from '../../helpers/typed-id';
 
 const options = {
   customer: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksCustomerIdAllowedValues,
+    allowed_values_creatable: true,
   },
   total_amount: {
     type: 'number',
@@ -23,6 +25,7 @@ const options = {
       element_type: 'string',
     },
     get_element_allowed_values: getQuickbooksInvoiceIdAllowedValues,
+    element_allowed_values_creatable: true,
   },
   payment_date: {
     type: 'date',
@@ -40,19 +43,23 @@ const createPayment = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, realm_id, instance_type, customer, total_amount } = getQoreContextRequiredValues({
-      context: { ...context, opts: obj },
-      connectionFields: ['token', 'realm_id', 'instance_type'],
-      optionFields: ['customer', 'total_amount'],
-      ErrorClass: QuickbooksError,
-    });
+    const { token, realm_id, instance_type, customer, total_amount } = getQoreContextRequiredValues(
+      {
+        context: { ...context, opts: obj },
+        connectionFields: ['token', 'realm_id', 'instance_type'],
+        optionFields: ['customer', 'total_amount'],
+        ErrorClass: QuickbooksError,
+      }
+    );
 
+    const checkedCustomer = typedId(customer, 'customer');
     const invoiceIds = getGivenOption(
       obj,
       'invoice_ids',
       'link the payment to no invoice',
       QuickbooksError
     );
+    const checkedInvoiceIds = invoiceIds?.map((id) => typedId(id, 'invoice_ids'));
     const paymentDate = obj?.payment_date;
     const memo = obj?.memo;
 
@@ -64,13 +71,13 @@ const createPayment = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const paymentData: Record<string, unknown> = {
-        CustomerRef: { value: customer },
+        CustomerRef: { value: checkedCustomer },
         TotalAmt: total_amount,
       };
 
-      if (invoiceIds) {
-        paymentData.Line = invoiceIds.map((invoiceId) => ({
-          Amount: total_amount / invoiceIds.length,
+      if (checkedInvoiceIds) {
+        paymentData.Line = checkedInvoiceIds.map((invoiceId) => ({
+          Amount: total_amount / checkedInvoiceIds.length,
           LinkedTxn: [
             {
               TxnId: invoiceId,

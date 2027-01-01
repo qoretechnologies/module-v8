@@ -544,8 +544,8 @@
           "message": "Jedinečný identifikátor účtu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "The QuickBooks account ID to retrieve detailed information for",
-          "message": "ID účtu v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID",
+          "message": "ID účtu v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších účtů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -884,8 +884,8 @@
           "message": "Dodavatel vystavující přijatý účet"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who is issuing this bill",
-          "message": "Jedinečný identifikátor dodavatele, který vystavuje tento přijatý účet"
+          "source": "The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "Jedinečný identifikátor dodavatele, který vystavuje tento přijatý účet. Nabídka obsahuje nejvýše 500 nejnovějších dodavatelů; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného dodavatele"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -928,8 +928,8 @@
           "message": "Jedinečný identifikátor přijaté faktury ke smazání"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID that you want to permanently remove",
-          "message": "ID přijaté faktury v QuickBooks, kterou chcete trvale odstranit"
+          "source": "The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "ID přijaté faktury v QuickBooks, kterou chcete trvale odstranit. Nabídka obsahuje nejvýše 500 nejnovějších účtů k úhradě; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný účet k úhradě"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.display_name": {
           "source": "Get bill",
@@ -952,8 +952,8 @@
           "message": "Jedinečný identifikátor faktury"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID to retrieve detailed information for",
-          "message": "ID faktury v QuickBooks, pro kterou se mají získat podrobné informace"
+          "source": "The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID",
+          "message": "ID faktury v QuickBooks, pro kterou se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších účtů k úhradě; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9iaWxscw.display_name": {
           "source": "List bills",
@@ -1276,8 +1276,8 @@
           "message": "Jedinečný identifikátor přijaté faktury k aktualizaci"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.YmlsbF9pZA.desc": {
-          "source": "The QuickBooks bill ID that you want to update",
-          "message": "ID přijaté faktury v QuickBooks, kterou chcete aktualizovat"
+          "source": "The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "ID přijaté faktury v QuickBooks, kterou chcete aktualizovat. Nabídka obsahuje nejvýše 500 nejnovějších účtů k úhradě; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný účet k úhradě"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.display_name": {
           "source": "Vendor ID",
@@ -1288,8 +1288,8 @@
           "message": "Dodavatel spojený s přijatou fakturou"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who issued the bill",
-          "message": "Jedinečný identifikátor dodavatele, který přijatou fakturu vystavil"
+          "source": "The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "Jedinečný identifikátor dodavatele, který přijatou fakturu vystavil. Nabídka obsahuje nejvýše 500 nejnovějších dodavatelů; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného dodavatele"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -1332,8 +1332,8 @@
           "message": "Jedinečný identifikátor dobropisu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2NyZWRpdF9tZW1v.option.aWQ.desc": {
-          "source": "The QuickBooks credit memo ID to retrieve detailed information for",
-          "message": "ID dobropisu v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID",
+          "message": "ID dobropisu v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších dobropisů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jcmVkaXRfbWVtb3M.display_name": {
           "source": "List credit memos",
@@ -1956,8 +1956,8 @@
           "message": "Jedinečný identifikátor zákazníka"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2N1c3RvbWVy.option.aWQ.desc": {
-          "source": "The QuickBooks customer ID to retrieve detailed information for",
-          "message": "ID zákazníka v QuickBooks, pro kterého se mají získat podrobné informace"
+          "source": "The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID",
+          "message": "ID zákazníka v QuickBooks, pro kterého se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -2352,8 +2352,8 @@
           "message": "Jedinečný identifikátor zákazníka k aktualizaci"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The QuickBooks customer ID that you want to update",
-          "message": "ID zákazníka QuickBooks, kterého chcete aktualizovat"
+          "source": "The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "ID zákazníka QuickBooks, kterého chcete aktualizovat. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného zákazníka"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
@@ -2640,8 +2640,8 @@
           "message": "Jedinečný identifikátor vkladu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2RlcG9zaXQ.option.aWQ.desc": {
-          "source": "The QuickBooks deposit ID to retrieve detailed information for",
-          "message": "ID vkladu v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID",
+          "message": "ID vkladu v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších vkladů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9kZXBvc2l0cw.display_name": {
           "source": "List deposits",
@@ -2924,8 +2924,8 @@
           "message": "Zákazník pro tuto cenovou nabídku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this estimate",
-          "message": "Jedinečný identifikátor zákazníka, který obdrží tuto cenovou nabídku"
+          "source": "The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Jedinečný identifikátor zákazníka, který obdrží tuto cenovou nabídku. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného zákazníka"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -2984,8 +2984,8 @@
           "message": "Položka pro tuto řádku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being estimated",
-          "message": "Jedinečný identifikátor položky, která se odhaduje"
+          "source": "The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Jedinečný identifikátor položky, která se odhaduje. Nabídka obsahuje nejvýše 500 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3056,8 +3056,8 @@
           "message": "Jedinečný identifikátor cenové nabídky ke smazání"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID that you want to permanently remove",
-          "message": "ID cenové nabídky v QuickBooks, kterou chcete trvale odstranit"
+          "source": "The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "ID cenové nabídky v QuickBooks, kterou chcete trvale odstranit. Nabídka obsahuje nejvýše 500 nejnovějších odhadů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný odhad"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.display_name": {
           "source": "Get estimate",
@@ -3080,8 +3080,8 @@
           "message": "Jedinečný identifikátor cenové nabídky"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID to retrieve detailed information for",
-          "message": "ID cenové nabídky v QuickBooks, pro kterou se mají získat podrobné informace"
+          "source": "The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID",
+          "message": "ID cenové nabídky v QuickBooks, pro kterou se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších odhadů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9lc3RpbWF0ZXM.display_name": {
           "source": "List estimates",
@@ -3428,8 +3428,8 @@
           "message": "Zákazník pro tuto fakturu"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "Jedinečný identifikátor zákazníka, který obdrží tuto fakturu"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Jedinečný identifikátor zákazníka, který obdrží tuto fakturu. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného zákazníka"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -3488,8 +3488,8 @@
           "message": "Položka pro tuto řádku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "Jedinečný identifikátor položky, která se fakturuje"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Jedinečný identifikátor položky, která se fakturuje. Nabídka obsahuje nejvýše 500 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3560,8 +3560,8 @@
           "message": "Cenová nabídka k převodu"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2VfZnJvbV9lc3RpbWF0ZQ.option.ZXN0aW1hdGVfaWQ.desc": {
-          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted",
-          "message": "Jedinečný identifikátor cenové nabídky, kterou chcete převést na fakturu. Převést lze pouze cenové nabídky ve stavu Pending a Accepted"
+          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "Jedinečný identifikátor cenové nabídky, kterou chcete převést na fakturu. Převést lze pouze cenové nabídky ve stavu Pending a Accepted. Nabídka obsahuje nejvýše 500 nejnovějších odhadů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný odhad"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.display_name": {
           "source": "Delete invoice",
@@ -3584,8 +3584,8 @@
           "message": "Jedinečný identifikátor faktury ke smazání"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID that you want to permanently remove",
-          "message": "ID faktury v QuickBooks, kterou chcete trvale odstranit"
+          "source": "The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "ID faktury v QuickBooks, kterou chcete trvale odstranit. Nabídka obsahuje nejvýše 500 nejnovějších faktur; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou fakturu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.display_name": {
           "source": "Get invoice",
@@ -3608,8 +3608,8 @@
           "message": "Jedinečný identifikátor faktury"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID to retrieve detailed information for",
-          "message": "ID faktury v QuickBooks, pro kterou se mají získat podrobné informace"
+          "source": "The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID",
+          "message": "ID faktury v QuickBooks, pro kterou se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších faktur; pro jinou zadejte její ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pbnZvaWNlcw.display_name": {
           "source": "List invoices",
@@ -4028,8 +4028,8 @@
           "message": "Jedinečný identifikátor faktury k aktualizaci"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.aW52b2ljZV9pZA.desc": {
-          "source": "The QuickBooks invoice ID that you want to update",
-          "message": "ID faktury QuickBooks, kterou chcete aktualizovat"
+          "source": "The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "ID faktury QuickBooks, kterou chcete aktualizovat. Nabídka obsahuje nejvýše 500 nejnovějších faktur; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou fakturu"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.display_name": {
           "source": "Customer",
@@ -4040,8 +4040,8 @@
           "message": "Zákazník pro tuto fakturu"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "Jedinečný identifikátor zákazníka, který obdrží tuto fakturu"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Jedinečný identifikátor zákazníka, který obdrží tuto fakturu. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného zákazníka"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -4100,8 +4100,8 @@
           "message": "Položka pro tuto řádku"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "Jedinečný identifikátor položky, která se fakturuje"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Jedinečný identifikátor položky, která se fakturuje. Nabídka obsahuje nejvýše 500 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4208,8 +4208,8 @@
           "message": "Výnosový účet pro tuto položku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.aW5jb21lX2FjY291bnRfaWQ.desc": {
-          "source": "The unique identifier of the account that will be credited when this item is sold",
-          "message": "Jedinečný identifikátor účtu, na který bude zaúčtována kreditní položka při prodeji této položky"
+          "source": "The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Jedinečný identifikátor účtu, na který bude zaúčtována kreditní položka při prodeji této položky. Nabídka obsahuje nejvýše 500 nejnovějších účtů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný účet"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.display_name": {
           "source": "Expense account ID",
@@ -4220,8 +4220,8 @@
           "message": "Nákladový účet pro tuto položku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.desc": {
-          "source": "The unique identifier of the account that will be debited when this item is purchased",
-          "message": "Jedinečný identifikátor účtu, na který bude zaúčtována debetní položka při nákupu této položky"
+          "source": "The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Jedinečný identifikátor účtu, na který bude zaúčtována debetní položka při nákupu této položky. Nabídka obsahuje nejvýše 500 nejnovějších účtů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný účet"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.display_name": {
           "source": "Get item",
@@ -4244,8 +4244,8 @@
           "message": "Jedinečný identifikátor položky"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.option.aWQ.desc": {
-          "source": "The QuickBooks item ID to retrieve detailed information for",
-          "message": "ID položky v QuickBooks, pro kterou se mají získat podrobné informace"
+          "source": "The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID",
+          "message": "ID položky v QuickBooks, pro kterou se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších položek; pro jinou zadejte její ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pdGVtcw.display_name": {
           "source": "List items",
@@ -4576,8 +4576,8 @@
           "message": "Jedinečný identifikátor účetního zápisu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2pvdXJuYWxfZW50cnk.option.aWQ.desc": {
-          "source": "The QuickBooks journal entry ID to retrieve detailed information for",
-          "message": "ID účetního zápisu v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID",
+          "message": "ID účetního zápisu v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších účetních zápisů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9qb3VybmFsX2VudHJpZXM.display_name": {
           "source": "List journal entries",
@@ -4892,8 +4892,8 @@
           "message": "Zákazník provádějící platbu"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who is making this payment",
-          "message": "Jedinečný identifikátor zákazníka, který provádí tuto platbu"
+          "source": "The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Jedinečný identifikátor zákazníka, který provádí tuto platbu. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného zákazníka"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.dG90YWxfYW1vdW50.display_name": {
           "source": "Total amount",
@@ -4916,8 +4916,8 @@
           "message": "Faktury, na které se má platba použít"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.aW52b2ljZV9pZHM.desc": {
-          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices",
-          "message": "Seznam ID faktur, se kterými má být tato platba propojena. Částka platby bude rovnoměrně rozdělena mezi zadané faktury"
+          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "Seznam ID faktur, se kterými má být tato platba propojena. Částka platby bude rovnoměrně rozdělena mezi zadané faktury. Nabídka obsahuje nejvýše 500 nejnovějších faktur; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou fakturu"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.cGF5bWVudF9kYXRl.display_name": {
           "source": "Payment date",
@@ -4964,8 +4964,8 @@
           "message": "Jedinečný identifikátor platby"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID to retrieve detailed information for",
-          "message": "ID platby v QuickBooks, pro kterou se mají získat podrobné informace"
+          "source": "The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID",
+          "message": "ID platby v QuickBooks, pro kterou se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších plateb; pro jinou zadejte její ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wYXltZW50cw.display_name": {
           "source": "List payments",
@@ -5280,8 +5280,8 @@
           "message": "Jedinečný identifikátor platby ke smazání"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID that you want to permanently remove",
-          "message": "ID platby v QuickBooks, kterou chcete trvale odstranit"
+          "source": "The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment",
+          "message": "ID platby v QuickBooks, kterou chcete trvale odstranit. Nabídka obsahuje nejvýše 500 nejnovějších plateb; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou platbu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -5304,8 +5304,8 @@
           "message": "Jedinečný identifikátor objednávky"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.aWQ.desc": {
-          "source": "The QuickBooks purchase order ID to retrieve detailed information for",
-          "message": "ID objednávky v QuickBooks, pro kterou se mají získat podrobné informace"
+          "source": "The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID",
+          "message": "ID objednávky v QuickBooks, pro kterou se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších nákupních objednávek; pro jinou zadejte její ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.display_name": {
           "source": "List purchase orders",
@@ -5612,8 +5612,8 @@
           "message": "Jedinečný identifikátor nákupu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNl.option.aWQ.desc": {
-          "source": "The QuickBooks purchase ID to retrieve detailed information for",
-          "message": "ID nákupu v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID",
+          "message": "ID nákupu v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších nákupů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZXM.display_name": {
           "source": "List purchases",
@@ -5920,8 +5920,8 @@
           "message": "Zákazník, který obdrží vrácení peněz"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this refund",
-          "message": "Jedinečný identifikátor zákazníka, který obdrží toto vrácení peněz"
+          "source": "The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Jedinečný identifikátor zákazníka, který obdrží toto vrácení peněz. Nabídka obsahuje nejvýše 500 nejnovějších zákazníků; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného zákazníka"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -5980,8 +5980,8 @@
           "message": "Položka pro tuto řádku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being refunded",
-          "message": "Jedinečný identifikátor položky, která se vrátí"
+          "source": "The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Jedinečný identifikátor položky, která se vrátí. Nabídka obsahuje nejvýše 500 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -6052,8 +6052,8 @@
           "message": "Jedinečný identifikátor dokladu o vrácení peněz"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3JlZnVuZF9yZWNlaXB0.option.aWQ.desc": {
-          "source": "The QuickBooks refund receipt ID to retrieve detailed information for",
-          "message": "ID dokladu o vrácení peněz v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID",
+          "message": "ID dokladu o vrácení peněz v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších dokladů o vrácení peněz; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9yZWZ1bmRfcmVjZWlwdHM.display_name": {
           "source": "List refund receipts",
@@ -6376,8 +6376,8 @@
           "message": "Jedinečný identifikátor prodejního dokladu"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3NhbGVzX3JlY2VpcHQ.option.aWQ.desc": {
-          "source": "The QuickBooks sales receipt ID to retrieve detailed information for",
-          "message": "ID prodejního dokladu v QuickBooks, pro který se mají získat podrobné informace"
+          "source": "The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID",
+          "message": "ID prodejního dokladu v QuickBooks, pro který se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších prodejních dokladů; pro jiný zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9zYWxlc19yZWNlaXB0cw.display_name": {
           "source": "List sales receipts",
@@ -6860,8 +6860,8 @@
           "message": "Jedinečný identifikátor dodavatele"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID to retrieve detailed information for",
-          "message": "ID dodavatele v QuickBooks, pro kterého se mají získat podrobné informace"
+          "source": "The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID",
+          "message": "ID dodavatele v QuickBooks, pro kterého se mají získat podrobné informace. Nabídka obsahuje nejvýše 500 nejnovějších dodavatelů; pro jiného zadejte jeho ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF92ZW5kb3Jz.display_name": {
           "source": "List vendors",
@@ -7208,8 +7208,8 @@
           "message": "Jedinečný identifikátor dodavatele k aktualizaci"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID that you want to update",
-          "message": "ID dodavatele QuickBooks, kterého chcete aktualizovat"
+          "source": "The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "ID dodavatele QuickBooks, kterého chcete aktualizovat. Nabídka obsahuje nejvýše 500 nejnovějších dodavatelů; pro jiného zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiného dodavatele"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",

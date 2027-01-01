@@ -224,7 +224,7 @@ export const fetchHelpScoutPaginatedRecords = async <
     }
   } while (items.length < maxResults && page <= totalPages);
 
-  return items;
+  return items.slice(0, maxResults);
 };
 
 export const fetchHelpScoutAllowedValues = async <ItemType = unknown>(

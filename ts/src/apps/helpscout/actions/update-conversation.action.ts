@@ -10,6 +10,7 @@ import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { HelpScoutConversationStatusAllowedValues } from './create-conversation.action';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_conversation';
@@ -19,6 +20,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   subject: {
     type: 'string',
@@ -61,6 +63,7 @@ const updateHelpScoutConversation = QoreAppCreator.createLocalizedAction<typeof 
     const { subject, status, assignTo } = obj || {};
 
     try {
+      const checkedConversationId = typedId(conversationId, 'conversationId');
       const operations: Array<{ op: string; path: string; value?: any }> = [];
 
       if (subject !== undefined) {
@@ -79,14 +82,14 @@ const updateHelpScoutConversation = QoreAppCreator.createLocalizedAction<typeof 
 
       await helpScoutApiClient({
         token,
-        path: apiPath`conversations/${conversationId}`,
+        path: apiPath`conversations/${checkedConversationId}`,
         method: 'PATCH',
         body: operations?.length > 1 ? operations : operations[0],
       });
 
       return {
         success: true,
-        conversationId,
+        conversationId: checkedConversationId,
       };
     } catch (error) {
       throw new HelpScoutError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);

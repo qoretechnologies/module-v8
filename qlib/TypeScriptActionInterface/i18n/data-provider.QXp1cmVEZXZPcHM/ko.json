@@ -360,8 +360,8 @@
           "message": "작업 항목이 생성될 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the target project from your Azure DevOps organization where the new work item should be created.",
-          "message": "새 작업 항목을 생성할 Azure DevOps 조직의 대상 프로젝트를 선택합니다."
+          "source": "Select the target project from your Azure DevOps organization where the new work item should be created. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "새 작업 항목을 생성할 Azure DevOps 조직의 대상 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 프로젝트에 영향을 줄 수 있습니다."
         },
         "app.QXp1cmVEZXZPcHM.action.Y3JlYXRlX3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type",
@@ -480,8 +480,8 @@
           "message": "작업 항목이 포함된 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be deleted is located.",
-          "message": "삭제할 작업 항목이 있는 프로젝트를 선택합니다."
+          "source": "Select the project where the work item to be deleted is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "삭제할 작업 항목이 있는 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 프로젝트에 영향을 줄 수 있습니다."
         },
         "app.QXp1cmVEZXZPcHM.action.ZGVsZXRlX3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -516,8 +516,8 @@
           "message": "작업 항목이 포함된 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item is located to retrieve its details.",
-          "message": "세부 정보를 가져올 작업 항목이 있는 프로젝트를 선택합니다."
+          "source": "Select the project where the work item is located to retrieve its details. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "세부 정보를 가져올 작업 항목이 있는 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.QXp1cmVEZXZPcHM.action.Z2V0X3dvcmtfaXRlbQ.option.aWQ.display_name": {
           "source": "Work item ID",
@@ -664,8 +664,8 @@
           "message": "작업 항목을 검색할 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.cHJvamVjdA.desc": {
-          "source": "Select the project from which you want to retrieve work items.",
-          "message": "작업 항목을 가져올 프로젝트를 선택합니다."
+          "source": "Select the project from which you want to retrieve work items. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "작업 항목을 가져올 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.QXp1cmVEZXZPcHM.action.bGlzdF93b3JrX2l0ZW1z.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -780,8 +780,8 @@
           "message": "작업 항목이 포함된 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where the work item to be updated is located.",
-          "message": "업데이트할 작업 항목이 위치한 프로젝트를 선택합니다."
+          "source": "Select the project where the work item to be updated is located. The list of choices has at most the first 200 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "업데이트할 작업 항목이 위치한 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 프로젝트에 영향을 줄 수 있습니다."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlX3dvcmtfaXRlbQ.option.aXRlbUlk.display_name": {
           "source": "Work item ID",
@@ -852,8 +852,8 @@
           "message": "모니터링할 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for new work items being created.",
-          "message": "새 작업 항목이 생성되는지 모니터링할 프로젝트를 선택합니다."
+          "source": "Select the project where you want to monitor for new work items being created. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "새 작업 항목이 생성되는지 모니터링할 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.QXp1cmVEZXZPcHM.action.bmV3X3dvcmtfaXRlbQ.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",
@@ -908,8 +908,8 @@
           "message": "모니터링할 Azure DevOps 프로젝트"
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.cHJvamVjdA.desc": {
-          "source": "Select the project where you want to monitor for work item updates.",
-          "message": "작업 항목 업데이트를 모니터링할 프로젝트를 선택합니다."
+          "source": "Select the project where you want to monitor for work item updates. The list of choices has at most the first 200 projects; for another one, type its ID.",
+          "message": "작업 항목 업데이트를 모니터링할 프로젝트를 선택합니다. 선택 항목에는 처음 200개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.QXp1cmVEZXZPcHM.action.dXBkYXRlZF93b3JrX2l0ZW0.option.aXRlbVR5cGU.display_name": {
           "source": "Work item type filter",

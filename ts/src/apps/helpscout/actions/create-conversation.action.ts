@@ -11,6 +11,7 @@ import { getHelpScoutCustomerAllowedValues } from '../helpers/get-customer-allow
 import { getHelpScoutMailboxAllowedValues } from '../helpers/get-mailbox-allowed-values';
 import { getHelpScoutTagNameAllowedValues } from '../helpers/get-tag-name-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
+import { optionalTypedId, typedId } from '../helpers/typed-id';
 
 const action = 'create_conversation';
 
@@ -43,6 +44,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutMailboxAllowedValues,
+    allowed_values_creatable: true,
   },
   type: {
     type: 'string',
@@ -60,6 +62,7 @@ const options = {
     type: 'integer',
     required: false,
     get_allowed_values: getHelpScoutCustomerAllowedValues,
+    allowed_values_creatable: true,
     required_groups: ['customer'],
   },
   customerEmail: {
@@ -122,21 +125,24 @@ const createHelpScoutConversation = QoreAppCreator.createLocalizedAction<typeof 
 
     const { customerId, customerEmail, assignTo, tags, autoReply } = obj || {};
 
-    if (!customerId && !customerEmail) {
+    const checkedMailboxId = typedId(mailboxId, 'mailboxId');
+    const checkedCustomerId = optionalTypedId(customerId, 'customerId');
+
+    if (!checkedCustomerId && !customerEmail) {
       throw new HelpScoutError('Either customerId or customerEmail must be provided');
     }
 
     try {
       const customer: Record<string, any> = {};
-      if (customerId) {
-        customer.id = customerId;
+      if (checkedCustomerId) {
+        customer.id = checkedCustomerId;
       } else if (customerEmail) {
         customer.email = customerEmail;
       }
 
       const body: Record<string, any> = {
         subject,
-        mailboxId,
+        mailboxId: checkedMailboxId,
         type,
         status,
         customer,

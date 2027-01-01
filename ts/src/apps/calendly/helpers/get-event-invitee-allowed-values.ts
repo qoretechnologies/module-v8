@@ -5,6 +5,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { last } from 'lodash';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CalendlyError } from '../constants';
 import { fetchCalendlyAllowedValues } from './constants';
 
@@ -37,7 +38,7 @@ export const getCalendlyEventInviteeIdAllowedValues: TQoreGetAllowedValuesFuncti
 
   return await fetchCalendlyAllowedValues<TCalendlyItem>({
     token,
-    path: `scheduled_events/${event_id}/invitees`,
+    path: `scheduled_events/${encodePathId(event_id, 'event_id', CalendlyError)}/invitees`,
     object: 'collection',
     mapItemToAllowedValue: mapCalendlyItemToAllowedValue,
   });

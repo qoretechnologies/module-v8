@@ -149,7 +149,7 @@ const TOTAL = 100000;
 
 interface IService {
   /** the answer to a request for a page of a list; "number" counts the pages, for a service that gets it in the body */
-  page: (url: URL, number: number) => unknown;
+  page: (url: URL, number: number, method?: string) => unknown;
   headers?: (number: number) => Record<string, string>;
   /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
   answer?: (url: URL, method?: string) => unknown;
@@ -284,12 +284,173 @@ const SERVICES: Record<string, IService> = {
     },
     extraOpts: { attributes: { name: 'n' } },
   },
+  'azure-devops': {
+    page: ({ pathname, searchParams }, _number, method?: string) => {
+      if (method === 'OPTIONS') {
+        const place = (id: string, area: string, resourceName: string, routeTemplate: string) => ({
+          id,
+          area,
+          resourceName,
+          routeTemplate,
+          resourceVersion: 3,
+          minVersion: '1.0',
+          maxVersion: '7.2',
+          releasedVersion: '7.1',
+        });
+        return {
+          count: 5,
+          value: [
+            place(
+              'e81700f7-3be2-46de-8624-2eb35882fcaa',
+              'Location',
+              'ResourceAreas',
+              '_apis/{resource}'
+            ),
+            place(
+              '603fe2ac-9723-48b9-88ad-09305aa6c6e1',
+              'core',
+              'projects',
+              '_apis/{area}/{resource}/{projectId}'
+            ),
+            place(
+              '1a9c53f7-f243-4447-b110-35ef023636e4',
+              'wit',
+              'wiql',
+              '{project}/{team}/_apis/{area}/{resource}'
+            ),
+            place(
+              '62d3d110-0047-428c-ad3c-4fe872c91c74',
+              'wit',
+              'workItems',
+              '{project}/_apis/{area}/{resource}/${type}'
+            ),
+            place(
+              '72c7ddf8-2cdc-4f60-90cd-ab71c14a399b',
+              'wit',
+              'workItems',
+              '{project}/_apis/{area}/{resource}/{id}'
+            ),
+          ],
+        };
+      }
+      if (pathname.endsWith('/ResourceAreas')) {
+        return { count: 0, value: [] };
+      }
+      const top = Number(searchParams.get('$top') ?? 200);
+      return {
+        count: top,
+        value: page(0, top).map((item) => ({
+          id: `p${item.id}`,
+          name: item.name,
+          state: 'wellFormed',
+          visibility: 'private',
+        })),
+      };
+    },
+    answer: ({ pathname }, method) => {
+      if (method === 'OPTIONS') {
+        const place = (id: string, area: string, resourceName: string, routeTemplate: string) => ({
+          id,
+          area,
+          resourceName,
+          routeTemplate,
+          resourceVersion: 3,
+          minVersion: '1.0',
+          maxVersion: '7.2',
+          releasedVersion: '7.1',
+        });
+        return {
+          count: 5,
+          value: [
+            place(
+              'e81700f7-3be2-46de-8624-2eb35882fcaa',
+              'Location',
+              'ResourceAreas',
+              '_apis/{resource}'
+            ),
+            place(
+              '603fe2ac-9723-48b9-88ad-09305aa6c6e1',
+              'core',
+              'projects',
+              '_apis/{area}/{resource}/{projectId}'
+            ),
+            place(
+              '1a9c53f7-f243-4447-b110-35ef023636e4',
+              'wit',
+              'wiql',
+              '{project}/{team}/_apis/{area}/{resource}'
+            ),
+            place(
+              '62d3d110-0047-428c-ad3c-4fe872c91c74',
+              'wit',
+              'workItems',
+              '{project}/_apis/{area}/{resource}/${type}'
+            ),
+            place(
+              '72c7ddf8-2cdc-4f60-90cd-ab71c14a399b',
+              'wit',
+              'workItems',
+              '{project}/_apis/{area}/{resource}/{id}'
+            ),
+          ],
+        };
+      }
+      if (pathname.endsWith('/ResourceAreas')) {
+        return { count: 0, value: [] };
+      }
+      if (pathname.endsWith('/wiql')) {
+        return { workItems: [{ id: 1 }] };
+      }
+      return { id: '1', fields: { 'System.Title': 't' }, count: 1, value: [{ id: 1, fields: {} }] };
+    },
+    reads: /\/_apis\/wit\/wiql\b/,
+  },
   baserow: {
     page: ({ searchParams }) => {
       const size = Number(searchParams.get('size'));
 
       return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
     },
+  },
+  bigml: {
+    page: ({ pathname, searchParams }) => {
+      const offset = Number(searchParams.get('offset') ?? 0);
+      const limit = Number(searchParams.get('limit') ?? 100);
+      const kind = pathname.split('/').pop()!;
+      const objects = page(offset, limit).map((item) => ({
+        resource: `${kind}/${item.id}`,
+        name: item.name,
+        description: '',
+        creator: 'u1',
+      }));
+      return {
+        objects,
+        meta: {
+          offset,
+          limit,
+          total_count: TOTAL,
+          next:
+            offset + limit < TOTAL
+              ? `/andromeda/${kind}?offset=${offset + limit}&limit=${limit}`
+              : undefined,
+        },
+      };
+    },
+    answer: () => ({ resource: 'res/1', code: 201 }),
+    // the kind of the resource is a part of its ID
+    typed: ({ path: [name] }) => nameId(`${name}/typed-1`),
+  },
+  brevo: {
+    page: ({ searchParams }) => {
+      const limit = Number(searchParams.get('limit') ?? 1000);
+      return {
+        items: page(0, limit).map((item) => ({
+          id: `b${item.id}`,
+          attributes: { name: item.name, deal_name: item.name, amount: 1 },
+        })),
+      };
+    },
+    answer: () => ({ id: '1', items: [{ id: '1', attributes: {} }], count: 1 }),
   },
   'business-central': {
     page: ({ searchParams }) => ({
@@ -303,6 +464,42 @@ const SERVICES: Record<string, IService> = {
       id: 'companies(d?1#x)/customers',
       sent: /\/companies\(d%3F1%23x\)\/customers/,
       raw: 'd?1',
+    }),
+  },
+  calendly: {
+    page: ({ pathname, searchParams }) => {
+      if (pathname === '/users/me') {
+        return {
+          resource: {
+            uri: 'https://api.calendly.com/users/1',
+            current_organization: 'https://api.calendly.com/organizations/1',
+          },
+        };
+      }
+      const start = Number(searchParams.get('page_token') ?? 0);
+      const size = Number(searchParams.get('count') ?? 100);
+      const next = start + size;
+      const collection = page(start, size).map((item) => ({
+        uri: `https://api.calendly.com${pathname}/${item.id}`,
+        name: item.name,
+        start_time: '2026-01-01T00:00:00Z',
+        event_memberships: [{ user_name: 'U', user_email: 'u@example.com' }],
+        email: `u${item.id}@example.com`,
+        kind: 'solo',
+        member_count: 1,
+      }));
+      return {
+        collection,
+        pagination: {
+          count: collection.length,
+          ...(next < TOTAL ? { next_page_token: String(next) } : {}),
+        },
+      };
+    },
+    answer: () => ({
+      resource: { uri: 'https://api.calendly.com/scheduled_events/1', name: 'E' },
+      collection: [],
+      pagination: { count: 0 },
     }),
   },
   canva: {
@@ -544,6 +741,52 @@ const SERVICES: Record<string, IService> = {
     }),
     answer: () => ({ id: '1', title: 't', items: [] }),
   },
+  helpscout: {
+    page: ({ pathname, searchParams }) => {
+      const p = Number(searchParams.get('page') ?? 1);
+      const size = Number(searchParams.get('size') ?? 200);
+      const kind = pathname.split('/').pop()!;
+      const items = page((p - 1) * size, size).map((item) => ({
+        id: item.id,
+        number: item.id,
+        subject: item.name,
+        status: 'active',
+        state: 'published',
+        mailboxId: 1,
+        createdAt: '2026-01-01T00:00:00Z',
+        preview: 'p',
+        firstName: item.name,
+        lastName: 'L',
+        gender: 'unknown',
+        age: 30,
+        name: item.name,
+        slug: `s${item.id}`,
+        email: `u${item.id}@example.com`,
+        type: 'customer',
+        body: 'b',
+        createdBy: { first: 'F', last: 'L', email: 'u@example.com' },
+      }));
+      return {
+        _embedded: { [kind]: items },
+        page: { size, total_elements: TOTAL, total_pages: Math.ceil(TOTAL / size), number: p },
+      };
+    },
+    answer: () => ({
+      id: 1,
+      tags: [{ tag: 'existing' }],
+      _embedded: {
+        conversations: [{ id: 1 }],
+        customers: [{ id: 1 }],
+        mailboxes: [{ id: 1 }],
+        threads: [{ id: 1 }],
+        savedReplies: [{ id: 1 }],
+        users: [{ id: 1 }],
+      },
+      page: { size: 1, total_elements: 1, total_pages: 1, number: 1 },
+    }),
+    numbers: true,
+    opts: { customerEmail: 'u@example.com', subject: 's', firstName: 'f' },
+  },
   mautic: {
     page: ({ searchParams }) => {
       const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
@@ -593,6 +836,50 @@ const SERVICES: Record<string, IService> = {
     },
     opts: { name: 'n' },
     reads: /\/(search_read|read|fields_get|default_get) /,
+  },
+  quickbooks: {
+    page: ({ searchParams }) => {
+      const query = searchParams.get('query') ?? '';
+      const entity = query.match(/from\s+(\w+)/i)?.[1] ?? 'Account';
+      const start = Number(query.match(/startposition\s+(\d+)/i)?.[1] ?? 1) - 1;
+      const max = Number(query.match(/maxresults\s+(\d+)/i)?.[1] ?? 100);
+      const rows = page(start, max).map((item) => ({
+        Id: String(item.id),
+        Name: item.name,
+        DisplayName: item.name,
+        DocNumber: String(item.id),
+        TotalAmt: 10,
+        TxnDate: '2026-01-01',
+        CustomerRef: { value: '1', name: 'C' },
+        VendorRef: { value: '1', name: 'V' },
+        AccountType: 'Expense',
+        Type: 'Service',
+        Active: true,
+      }));
+      return { QueryResponse: { [entity]: rows, maxResults: rows.length } };
+    },
+    answer: () => {
+      const record = { Id: '1', SyncToken: '0', CustomerRef: { value: '1' }, Line: [] };
+      const entities = [
+        'Account',
+        'Bill',
+        'CreditMemo',
+        'Customer',
+        'Deposit',
+        'Estimate',
+        'Invoice',
+        'Item',
+        'JournalEntry',
+        'Payment',
+        'Purchase',
+        'PurchaseOrder',
+        'RefundReceipt',
+        'SalesReceipt',
+        'Vendor',
+      ];
+      return Object.fromEntries(entities.map((name) => [name, record]));
+    },
+    extraOpts: { line_items: [{ amount: 1, account_id: '1', item_id: '1' }] },
   },
   sendgrid: {
     page: ({ pathname }) =>
@@ -687,6 +974,24 @@ const SERVICES: Record<string, IService> = {
       locked_count: '0',
     }),
   },
+  zendesk: {
+    page: ({ searchParams }) => {
+      const p = Number(searchParams.get('page') ?? 1);
+      const size = Number(searchParams.get('per_page') ?? 100);
+      const items = page((p - 1) * size, size).map((item) => ({
+        key: `obj_${item.id}`,
+        title: item.name,
+      }));
+      return {
+        custom_objects: items,
+        next_page:
+          p * size < TOTAL
+            ? `https://example.zendesk.com/api/v2/custom_objects?page=${p + 1}`
+            : null,
+      };
+    },
+    answer: () => ({ custom_object_records: [{ id: '1', name: 'n', custom_object_fields: {} }] }),
+  },
 };
 const urlOf = (path: string) => new URL(path, 'http://localhost');
 
@@ -776,10 +1081,10 @@ const longList = (app: string) => {
 
   return {
     headers,
-    answer: (_method: string, url: string) => {
+    answer: (method: string, url: string) => {
       const number = url.endsWith('/fields_get') ? count : count++;
       Object.assign(headers, headersOf?.(number));
-      return pageOf(urlOf(url), number);
+      return pageOf(urlOf(url), number, method);
     },
   };
 };
@@ -961,6 +1266,8 @@ describe('A typed ID', () => {
 const OPTIONAL_DONE = [
   'active-campaign',
   'attio',
+  'azure-devops',
+  'brevo',
   'clickup',
   'coppercrm',
   'front',
@@ -968,7 +1275,9 @@ const OPTIONAL_DONE = [
   'google-chat',
   'google-contacts',
   'google-sheets',
+  'helpscout',
   'odoo',
+  'quickbooks',
   'sendgrid',
   'sentry',
   'todoist',
@@ -998,6 +1307,12 @@ const OPTIONAL_NOT_SENT = new Set([
   // the action reads all contacts and leaves out the ones of other groups
   'google-contacts/search_contacts/group',
   'sentry/update_issue/projectId',
+]);
+
+/** Optional fields that intentionally refuse an empty value on develop (e.g. getGivenOption or runtime-required) */
+const EMPTY_REFUSED = new Set([
+  'quickbooks/create_payment/invoice_ids',
+  'quickbooks/update_vendor/id',
 ]);
 
 /** What an update sends for an empty value that takes the item off */
@@ -1139,6 +1454,11 @@ describe('An optional field with a list of choices that is not complete', () => 
     'of %s accepts an empty value without error, as on develop',
     async (_name, field) => {
       const emptyCalls = await runEmpty(field);
+      if (EMPTY_REFUSED.has(nameOf(field))) {
+        expect(emptyCalls.flatMap(({ requests }) => requests)).toEqual([]);
+        expect(emptyCalls.some(({ error }) => error)).toBe(true);
+        return;
+      }
       expect(emptyCalls.map(({ error }) => error)).toEqual(emptyCalls.map(() => undefined));
       expect(emptyCalls.flatMap(({ requests }) => requests).length).toBeGreaterThan(0);
       const sent = EMPTY_SENT[nameOf(field)];
@@ -1159,7 +1479,9 @@ describe('An optional field with a list of choices that is not complete', () => 
       requests.some((request) => typed.sent.test(request))
     );
     expect(sends).toContain(true);
-    const calls = await run(field, id);
+    // Help Scout optional IDs treat numeric 0 as unset (tested below) while refusing the text "0"
+    const calls =
+      field.app === 'helpscout' && id === '0' ? await runWith(field, id) : await run(field, id);
     expect(
       calls.filter((_call, index) => sends[index]).flatMap(({ requests }) => requests)
     ).toEqual([]);
@@ -1170,6 +1492,63 @@ describe('An optional field with a list of choices that is not complete', () => 
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
+
+  if (mine.has('calendly')) {
+    it('Calendly create_scheduling_link builds an event_type URI from a bare ID and keeps a full URI', async () => {
+      const field = typedFields.find(
+        (f) => nameOf(f) === 'calendly/create_scheduling_link/event_type'
+      );
+      expect(field).toBeDefined();
+
+      const bareCalls = await run(field!, 'abc-123');
+      const bareReqs = bareCalls.flatMap(({ requests }) => requests);
+      expect(bareReqs.length).toBeGreaterThan(0);
+      expect(bareReqs.join('\n')).toContain('https://api.calendly.com/event_types/abc-123');
+
+      const uri = 'https://api.calendly.com/event_types/full-uri-456';
+      const uriCalls = await run(field!, uri);
+      const uriReqs = uriCalls.flatMap(({ requests }) => requests);
+      expect(uriReqs.length).toBeGreaterThan(0);
+      expect(uriReqs.join('\n')).toContain(uri);
+      expect(uriReqs.join('\n')).not.toContain('event_types/https');
+    });
+  }
+
+  eachOf(
+    it,
+    (mine.has('helpscout')
+      ? [
+          'helpscout/list_conversations/mailbox',
+          'helpscout/list_customers/mailbox',
+          'helpscout/list_users/mailbox',
+          'helpscout/assigned_conversation/mailboxId',
+          'helpscout/new_conversation/mailboxId',
+        ]
+      : []) as string[]
+  )('Help Scout %s treats 0 as no filter', async (target) => {
+    const field = optionalSentFields.find((f) => nameOf(f) === target);
+    expect(field).toBeDefined();
+    const calls = await runWith(field!, 0);
+    expect(calls.every(({ error }) => !error)).toBe(true);
+    const reqs = calls.flatMap(({ requests }) => requests);
+    expect(reqs.length).toBeGreaterThan(0);
+    expect(reqs.join('\n')).not.toMatch(/mailbox=0|"mailboxIds":\[0\]/);
+  });
+
+  if (mine.has('helpscout')) {
+    it('Help Scout create_conversation falls through to customerEmail when customerId is 0', async () => {
+      const field = optionalSentFields.find(
+        (f) => nameOf(f) === 'helpscout/create_conversation/customerId'
+      );
+      expect(field).toBeDefined();
+      const calls = await runWith(field!, 0);
+      expect(calls.every(({ error }) => !error)).toBe(true);
+      const reqs = calls.flatMap(({ requests }) => requests);
+      expect(reqs.length).toBeGreaterThan(0);
+      expect(reqs.join('\n')).not.toContain('"id":0');
+      expect(reqs.join('\n')).toContain('"email":');
+    });
+  }
 });
 
 // A list of choices, the fields of a record and the type of an answer are read with the values of other fields
@@ -1183,8 +1562,10 @@ describe('A typed ID of another field', () => {
   ];
   /** The apps in which such a function sends a typed ID */
   const WITH_LOOKUPS = [
-    ...'active-campaign attio facebook-pages firestore google-ads google-docs'.split(' '),
-    ...'google-forms google-sheets google-tasks survey-monkey'.split(' '),
+    ...'active-campaign attio azure-devops bigml calendly facebook-pages firestore'.split(' '),
+    ...'google-ads google-docs google-forms google-sheets google-tasks helpscout survey-monkey zendesk'.split(
+      ' '
+    ),
   ];
   /** The functions of an action that ask the service for something while the user fills in the form */
   const lookupsOf = (item: any) => {

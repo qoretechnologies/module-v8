@@ -9,6 +9,7 @@ import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getHelpScoutTagNameAllowedValues } from '../helpers/get-tag-name-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'add_tags';
@@ -18,6 +19,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   tags: {
     type: {
@@ -68,10 +70,11 @@ const addHelpScoutTags = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
+      const checkedConversationId = typedId(conversationId, 'conversationId');
       const added = checkTags(tags);
       const conversation = await helpScoutApiClient<{ tags?: { tag?: string }[] }>({
         token,
-        path: apiPath`conversations/${conversationId}`,
+        path: apiPath`conversations/${checkedConversationId}`,
         method: 'GET',
       });
       if (!Array.isArray(conversation?.tags)) {
@@ -95,14 +98,14 @@ const addHelpScoutTags = QoreAppCreator.createLocalizedAction<typeof options>({
       if (all.length > current) {
         await helpScoutApiClient({
           token,
-          path: apiPath`conversations/${conversationId}/tags`,
+          path: apiPath`conversations/${checkedConversationId}/tags`,
           method: 'PUT',
           body: { tags: all },
         });
       }
 
       return {
-        conversationId,
+        conversationId: checkedConversationId,
         tags: all,
       };
     } catch (error) {

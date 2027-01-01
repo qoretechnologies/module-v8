@@ -3,12 +3,14 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient } from '../../helpers/constants';
 import { getQuickbooksBillIdAllowedValues } from '../../helpers/get-bill-id-allowed-values';
+import { typedId, typedPathId } from '../../helpers/typed-id';
 
 const options = {
   id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksBillIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -25,6 +27,8 @@ const deleteBill = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
+    const checkedId = typedId(id, 'id');
+    const pathId = typedPathId(id, 'id');
     const client = createQuickbooksClient({
       token,
       realm_id,
@@ -32,10 +36,10 @@ const deleteBill = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const bill = await client.getBill(id);
+      const bill = await client.getBill(pathId);
 
       const response = await client.deleteBill({
-        Id: id,
+        Id: checkedId,
         SyncToken: bill.Bill.SyncToken,
       });
 

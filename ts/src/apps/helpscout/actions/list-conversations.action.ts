@@ -11,6 +11,7 @@ import { formatHelpScoutResponse } from '../helpers/format-response';
 import { getHelpScoutMailboxAllowedValues } from '../helpers/get-mailbox-allowed-values';
 import { getHelpScoutTagNameAllowedValues } from '../helpers/get-tag-name-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 import { HelpScoutConversationResponseType } from '../response-types/conversation';
 
 const action = 'list_conversations';
@@ -45,6 +46,7 @@ const options = {
     type: 'integer',
     required: false,
     get_allowed_values: getHelpScoutMailboxAllowedValues,
+    allowed_values_creatable: true,
   },
   status: {
     type: 'string',
@@ -110,9 +112,10 @@ const listHelpScoutConversations = QoreAppCreator.createLocalizedAction<typeof o
       obj || {};
 
     try {
+      const checkedMailbox = optionalTypedId(mailbox, 'mailbox');
       const params: Record<string, string> = {};
 
-      if (mailbox) params.mailbox = String(mailbox);
+      if (checkedMailbox !== undefined) params.mailbox = String(checkedMailbox);
       if (status) params.status = status;
       if (assignedTo) params.assigned_to = String(assignedTo);
       if (tag) params.tag = tag;

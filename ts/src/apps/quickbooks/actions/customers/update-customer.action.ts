@@ -3,12 +3,14 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
+import { typedId, typedPathId } from '../../helpers/typed-id';
 
 const options = {
   customer_id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksCustomerIdAllowedValues,
+    allowed_values_creatable: true,
   },
   display_name: {
     type: 'string',
@@ -83,6 +85,8 @@ const updateCustomer = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
+    const checkedCustomerId = typedId(customer_id, 'customer_id');
+    const customerPathId = typedPathId(customer_id, 'customer_id');
     const DisplayName = obj?.display_name;
     const GivenName = obj?.given_name;
     const MiddleName = obj?.middle_name;
@@ -101,11 +105,11 @@ const updateCustomer = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const customer = await client.getCustomer(customer_id);
+      const customer = await client.getCustomer(customerPathId);
 
       const response = await client.updateCustomer({
         SyncToken: customer.Customer.SyncToken,
-        Id: customer_id,
+        Id: checkedCustomerId,
         // without it, QuickBooks empties every field that is not in the request
         sparse: true,
         ...(DisplayName && { DisplayName }),

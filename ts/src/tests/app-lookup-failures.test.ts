@@ -451,15 +451,21 @@ describe('nested lookup failures and successful results', () => {
   });
 
   it.each([
-    'create-anomaly-score',
-    'create-centroid',
-    'create-prediction',
-    'create-topic-distribution',
-  ])('BigML %s rejects a failed dynamic input schema lookup', async (action) => {
+    ['create-anomaly-score', 'anomaly'],
+    ['create-centroid', 'cluster'],
+    ['create-prediction', 'model'],
+    ['create-prediction', 'ensemble'],
+    ['create-prediction', 'deepnet'],
+    ['create-topic-distribution', 'topicmodel'],
+  ])('BigML %s rejects a failed dynamic input schema lookup of a %s', async (action, kind) => {
     const definition = require(`../apps/bigml/actions/${action}.action`).default;
-    await expect(definition.options.input_data.get_dynamic_type(context)).rejects.toThrow(
-      failure.message
-    );
+    const ask = (id: string) =>
+      definition.options.input_data.get_dynamic_type({ conn_opts: fields, opts: { [kind]: id } });
+    // a name of another kind, or of none, is no address of it
+    await expect(ask('fixture')).rejects.toThrow(`"${kind}/<ID>"`);
+    await expect(ask('source/fixture')).rejects.toThrow(`"${kind}/<ID>"`);
+    expect(request).not.toHaveBeenCalled();
+    await expect(ask(`${kind}/fixture`)).rejects.toThrow(failure.message);
     expect(request).toHaveBeenCalledTimes(1);
   });
 });

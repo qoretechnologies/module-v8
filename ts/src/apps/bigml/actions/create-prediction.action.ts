@@ -10,6 +10,7 @@ import { getBigMlDeepnetAllowedValues } from '../helpers/get-deepnet-allowed-val
 import { getBigMlEnsembleAllowedValues } from '../helpers/get-ensemble-allowed-values';
 import { getBigMlModelAllowedValues } from '../helpers/get-model-allowed-values';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
+import { resourcePath } from '../helpers/typed-id';
 
 const action = 'create_prediction';
 
@@ -39,7 +40,9 @@ const options = {
         ErrorClass: BigMlError,
       });
 
-      const resource = context?.opts?.model || context?.opts?.ensemble || context?.opts?.deepnet;
+      const { model, ensemble, deepnet } = context?.opts || {};
+      const kind = model ? 'model' : ensemble ? 'ensemble' : deepnet ? 'deepnet' : 'model';
+      const resource = resourcePath(model || ensemble || deepnet, kind, kind);
 
       const response = await bigMlApiClient<{
         dataset: string;

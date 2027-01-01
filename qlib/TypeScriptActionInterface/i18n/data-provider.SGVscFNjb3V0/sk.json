@@ -360,8 +360,8 @@
           "message": "Konverzácia, do ktorej sa má pridať poznámka"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "Vyberte alebo zadajte ID konverzácie, do ktorej chcete pridať poznámku. Konverzácie môžete vyhľadávať podľa čísla alebo predmetu."
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Vyberte alebo zadajte ID konverzácie, do ktorej chcete pridať poznámku. Konverzácie môžete vyhľadávať podľa čísla alebo predmetu. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú konverzáciu."
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "Konverzácia, do ktorej sa majú pridať značky"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "Vyberte alebo zadajte ID konverzácie, ku ktorej chcete pridať značky."
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Vyberte alebo zadajte ID konverzácie, ku ktorej chcete pridať značky. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú konverzáciu."
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "Schránka, v ktorej sa má vytvoriť konverzácia"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "Vyberte schránku (inbox) Help Scout, v ktorej sa má táto konverzácia vytvoriť. Každá schránka zvyčajne zodpovedá inej e-mailovej adrese podpory alebo tímu."
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "Vyberte schránku (inbox) Help Scout, v ktorej sa má táto konverzácia vytvoriť. Každá schránka zvyčajne zodpovedá inej e-mailovej adrese podpory alebo tímu. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú schránku."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "ID existujúceho zákazníka"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "Vyberte existujúceho zákazníka z aplikácie Help Scout. Musí byť zadané buď Customer ID, alebo Customer Email."
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Vyberte existujúceho zákazníka z aplikácie Help Scout. Musí byť zadané buď Customer ID, alebo Customer Email. Ponuka obsahuje najviac prvých 500 zákazníkov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného zákazníka."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "Konverzácia na odstránenie"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "Vyberte alebo zadajte ID konverzácie, ktorú chcete odstrániť."
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Vyberte alebo zadajte ID konverzácie, ktorú chcete odstrániť. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú konverzáciu."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "Konverzácia na získanie"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "Vyberte alebo zadajte ID konverzácie, ktorú chcete načítať."
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Vyberte alebo zadajte ID konverzácie, ktorú chcete načítať. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "Filtrovať podľa poštovej schránky"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "Vrátiť iba konverzácie z tejto schránky."
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Vrátiť iba konverzácie z tejto schránky. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "Konverzácia na aktualizáciu"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "Vyberte alebo zadajte ID konverzácie, ktorú chcete aktualizovať."
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Vyberte alebo zadajte ID konverzácie, ktorú chcete aktualizovať. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú konverzáciu."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "Zákazník na získanie"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "Vyberte alebo zadajte ID zákazníka, ktorého profil chcete získať."
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "Vyberte alebo zadajte ID zákazníka, ktorého profil chcete získať. Ponuka obsahuje najviac prvých 500 zákazníkov; pre iného zadajte jeho ID."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "Zákazník na odstránenie"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "Vyberte alebo zadajte ID zákazníka, ktorého chcete odstrániť."
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Vyberte alebo zadajte ID zákazníka, ktorého chcete odstrániť. Ponuka obsahuje najviac prvých 500 zákazníkov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného zákazníka."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "Filtrovať podľa poštovej schránky"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "Vrátiť iba zákazníkov priradených ku konverzáciám v tejto e-mailovej schránke."
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Vrátiť iba zákazníkov priradených ku konverzáciám v tejto e-mailovej schránke. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "Zákazník na aktualizáciu"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "Vyberte zákazníka, ktorého profil chcete aktualizovať."
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Vyberte zákazníka, ktorého profil chcete aktualizovať. Ponuka obsahuje najviac prvých 500 zákazníkov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného zákazníka."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "Konverzácia, z ktorej sa majú získať vlákna"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "Vyberte alebo zadajte ID konverzácie, ktorej vlákna chcete získať."
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Vyberte alebo zadajte ID konverzácie, ktorej vlákna chcete získať. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "Konverzácia obsahujúca vlákno"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "Vyberte alebo zadajte ID konverzácie, ktorá obsahuje toto vlákno."
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Vyberte alebo zadajte ID konverzácie, ktorá obsahuje toto vlákno. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "Vlákno na načítanie"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "Zadajte ID konkrétneho vlákna, ktoré chcete načítať."
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "Zadajte ID konkrétneho vlákna, ktoré chcete načítať. Ponuka obsahuje najviac prvých 500 vlákien; pre iné zadajte jeho ID."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "Konverzácia, na ktorú sa má odpovedať"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "Vyberte alebo zadajte ID konverzácie, na ktorú chcete odpovedať."
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Vyberte alebo zadajte ID konverzácie, na ktorú chcete odpovedať. Ponuka obsahuje najviac prvých 500 konverzácií; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú konverzáciu."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "Zákazník, ktorému sa odpovedá"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "Vyberte zákazníka, ktorý dostane túto odpoveď. Mal by sa zhodovať so zákazníkom priradeným ku konverzácii."
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Vyberte zákazníka, ktorý dostane túto odpoveď. Mal by sa zhodovať so zákazníkom priradeným ku konverzácii. Ponuka obsahuje najviac prvých 500 zákazníkov; pre iného zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iného zákazníka."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "E-mailová schránka, z ktorej sa majú vypísať uložené odpovede"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "Vyberte e-mailovú schránku, ktorej uložené odpovede chcete získať. Uložené odpovede sú špecifické pre každú schránku."
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Vyberte e-mailovú schránku, ktorej uložené odpovede chcete získať. Uložené odpovede sú špecifické pre každú schránku. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "Filtrovať podľa poštovej schránky"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "Vrátiť iba používateľov priradených k tejto schránke."
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Vrátiť iba používateľov priradených k tejto schránke. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "Filtrovať podľa poštovej schránky"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "Voliteľne filtrujte, aby sa spúšťalo iba pre konverzácie v konkrétnej poštovej schránke. Nechajte prázdne, ak sa má spúšťať pre všetky poštové schránky."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Voliteľne filtrujte, aby sa spúšťalo iba pre konverzácie v konkrétnej poštovej schránke. Nechajte prázdne, ak sa má spúšťať pre všetky poštové schránky. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID."
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "Filtrovať podľa poštovej schránky"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "Voliteľne filtrujte, aby sa spúšťalo iba pre konverzácie v konkrétnej poštovej schránke. Nechajte prázdne, ak sa má spúšťať pre všetky poštové schránky."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Voliteľne filtrujte, aby sa spúšťalo iba pre konverzácie v konkrétnej poštovej schránke. Nechajte prázdne, ak sa má spúšťať pre všetky poštové schránky. Ponuka obsahuje najviac prvých 500 schránok; pre inú zadajte jej ID."
         }
       }
     }

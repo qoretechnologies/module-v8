@@ -423,18 +423,6 @@ const ROWS: TRow[] = [
     (id) => `DELETE /conversations/${id}/tags`
   ),
   row(
-    'helpscout',
-    'delete_conversation',
-    (id) => ({ conversationId: id }),
-    (id) => `DELETE /v2/conversations/${id}`
-  ),
-  row(
-    'helpscout',
-    'delete_customer',
-    (id) => ({ customerId: id }),
-    (id) => `DELETE /v2/customers/${id}`
-  ),
-  row(
     'outlook',
     'delete-contact',
     (id) => ({ contactId: id }),
@@ -665,6 +653,18 @@ const NUMBER_ROWS: TRow[] = [
     'delete_row',
     (id) => ({ table: 1, row: id }),
     (id) => `DELETE /api/database/rows/table/1/${id}/`
+  ),
+  row(
+    'helpscout',
+    'delete_conversation',
+    (id) => ({ conversationId: id }),
+    (id) => `DELETE /v2/conversations/${id}`
+  ),
+  row(
+    'helpscout',
+    'delete_customer',
+    (id) => ({ customerId: id }),
+    (id) => `DELETE /v2/customers/${id}`
   ),
   row(
     'coppercrm',

@@ -6,6 +6,7 @@ import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
 import { getBrevoDealAttributeOptionsTypeWithAllowedValues } from '../helpers/get-deal-attributes-allowed-values';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoCompanyAllowedValues } from '../helpers/get-company-allowed-values';
+import { optionalTypedIds, typedId } from '../helpers/typed-id';
 
 const action = 'update_deal';
 
@@ -13,6 +14,7 @@ const options = {
   dealId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoDealAllowedValues,
   },
   name: {
@@ -38,6 +40,7 @@ const options = {
       type: 'list',
       element_type: 'string',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoCompanyAllowedValues,
     required: false,
   },
@@ -57,19 +60,48 @@ const updateDeal = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const { name, attributes, linkedContactsIds, linkedCompaniesIds } = obj || {};
+    const checkedDealId = typedId(dealId, 'dealId');
+    const checkedLinkedCompaniesIds = optionalTypedIds(linkedCompaniesIds, 'linkedCompaniesIds');
 
     const client = createBrevoClient(token);
 
     try {
-      await client.dealsClient.crmDealsIdPatch(dealId, {
+      const updateBody = {
         ...(name && { name }),
         ...(attributes && Object.keys(attributes).length > 0 && { attributes }),
-        ...(linkedContactsIds?.length && { linkedContactsIds }),
-        ...(linkedCompaniesIds?.length && { linkedCompaniesIds }),
-      });
+      };
+      const linkBody = {
+        ...(linkedContactsIds?.length && { linkContactIds: linkedContactsIds }),
+        ...(checkedLinkedCompaniesIds?.length && {
+          linkCompanyIds: checkedLinkedCompaniesIds,
+        }),
+      };
+      const hasUpdate = Object.keys(updateBody).length > 0;
+      const hasLinks = Object.keys(linkBody).length > 0;
+
+      let fieldsSaved = false;
+      if (hasUpdate || !hasLinks) {
+        await client.dealsClient.crmDealsIdPatch(checkedDealId, updateBody);
+        fieldsSaved = hasUpdate;
+      }
+      if (hasLinks) {
+        try {
+          await client.dealsClient.crmDealsLinkUnlinkIdPatch(checkedDealId, linkBody);
+        } catch (linkError) {
+          if (fieldsSaved) {
+            throw new BrevoError(
+              `Failed to ${humanizeNameTitle(action)}: deal fields were saved, but links were not updated: ${extractBrevoError(linkError)}`
+            );
+          }
+          throw linkError;
+        }
+      }
 
       return { success: true };
     } catch (error) {
+      if (error instanceof BrevoError) {
+        throw error;
+      }
       throw new BrevoError(`Failed to ${humanizeNameTitle(action)}: ${extractBrevoError(error)}`);
     }
   },

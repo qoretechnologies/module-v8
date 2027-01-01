@@ -5,11 +5,12 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
-import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_note';
 
@@ -79,6 +80,7 @@ const addHelpScoutNote = QoreAppCreator.createLocalizedAction<typeof options>({
     const { user, status } = obj || {};
 
     try {
+      const checkedConversationId = typedId(conversationId, 'conversationId');
       const body: Record<string, any> = {
         text,
         ...(user && { user }),
@@ -89,14 +91,14 @@ const addHelpScoutNote = QoreAppCreator.createLocalizedAction<typeof options>({
         headers: { 'resource-id': string };
       }>({
         token,
-        path: apiPath`conversations/${conversationId}/notes`,
+        path: apiPath`conversations/${checkedConversationId}/notes`,
         getHeaderValues: true,
         method: 'POST',
         body,
       });
 
       return {
-        conversationId,
+        conversationId: checkedConversationId,
         note: { ...body, noteId: parseInt(headers['resource-id'], 10) },
       };
     } catch (error) {

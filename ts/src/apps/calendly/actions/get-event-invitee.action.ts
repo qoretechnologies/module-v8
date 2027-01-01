@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
 import { fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyEventIdAllowedValues } from '../helpers/get-event-id-allowed-values';
@@ -10,11 +11,13 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getCalendlyEventIdAllowedValues,
+    allowed_values_creatable: true,
   },
   invitee: {
     type: 'string',
     required: true,
     get_allowed_values: getCalendlyEventInviteeIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -34,7 +37,7 @@ const getEventInvitee = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await fetchCalendlyData<{ resource: Record<string, any> }>({
         token,
-        path: `scheduled_events/${event_id}/invitees/${invitee}`,
+        path: `scheduled_events/${encodePathId(event_id, 'event_id', CalendlyError)}/invitees/${encodePathId(invitee, 'invitee', CalendlyError)}`,
       });
 
       return response.resource;
