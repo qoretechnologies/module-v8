@@ -526,18 +526,26 @@ async function runWithTimeout(promise, delay) {
         handler.reset(NOTHING, 2);
         hash<string, AbstractDataProviderBulkRecordInterface> searches = map {$1: search($1)}, keys Limits;
         Queue results();
-        # at the same time, as each one lasts until the time limit
-        foreach string kind in (keys Limits) {
-            AbstractDataProviderBulkRecordInterface i = searches{kind};
-            assertEq((1, 2), i.getValue().id, kind);
-            background sub (string k, AbstractDataProviderBulkRecordInterface s) {
-                results.push({k: SearchEndsWithErrorTest::getError(\s.getValue())});
-            }(kind, i);
-        }
         hash<auto> errors;
         {
             on_exit handler.release();
-            map errors += results.get(HangGuard), keys Limits;
+            # with the process server at the same time, as each call lasts until its time limit; otherwise one after the
+            # other, as a call that waits for the program of another one ends with JAVASCRIPT-PROGRAM-BUSY at its limit
+            bool at_once = TypeScriptActionInterface::checkServer();
+            foreach string kind in (keys Limits) {
+                AbstractDataProviderBulkRecordInterface i = searches{kind};
+                assertEq((1, 2), i.getValue().id, kind);
+                if (at_once) {
+                    background sub (string k, AbstractDataProviderBulkRecordInterface s) {
+                        results.push({k: SearchEndsWithErrorTest::getError(\s.getValue())});
+                    }(kind, i);
+                } else {
+                    errors{kind} = SearchEndsWithErrorTest::getError(\i.getValue());
+                }
+            }
+            if (at_once) {
+                map errors += results.get(HangGuard), keys Limits;
+            }
             # while the request is still open; an app's own limit applies also if it is greater than the general one
             map checkEnded($1.key, searches{$1.key}, errors{$1.key}.err, SearchEndsWithErrorTest::limitText($1.value)),
                 Limits.pairIterator();

@@ -333,8 +333,9 @@ auto sub raw(object conn, string app, string form, string type, softlist<auto> a
     private static TypeScriptAppRestConnection getConnection(string app, string name, int port) {
         string scheme = "tsrest-" + app.lwr();
         # the options that the app adds to those of any REST connection
+        # post_auth_due is set by the module, not by the user
         hash<auto> own = ConnectionSchemeCache::getSchemeEx(scheme).options
-            - keys ConnectionSchemeCache::getSchemeEx("rest").options;
+            - keys ConnectionSchemeCache::getSchemeEx("rest").options - "post_auth_due";
         string url = sprintf("http://127.0.0.1:%d", port);
         hash<auto> opts = map {$1.key: $1.value.allowed_values[0].value ?? ($1.key =~ /url/ ? url : "made-up")},
             own.pairIterator();

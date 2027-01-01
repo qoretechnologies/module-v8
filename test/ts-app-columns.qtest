@@ -263,8 +263,9 @@ exports.default = (locale) => {
     #! a connection with a value for each option that the app declares
     private AbstractDataProvider getProvider(string app, string connection) {
         string scheme = "tsrest-" + TsAppColumnsTest::getName(app).lwr();
+        # post_auth_due is set by the module, not by the user
         hash<auto> own = ConnectionSchemeCache::getSchemeEx(scheme).options
-            - keys ConnectionSchemeCache::getSchemeEx("rest").options;
+            - keys ConnectionSchemeCache::getSchemeEx("rest").options - "post_auth_due";
         hash<auto> opts = map {$1.key: $1.value.allowed_values[0].value ?? ($1.key =~ /url/
             ? sprintf("http://127.0.0.1:%d", port) : "made-up")}, own.pairIterator();
         TypeScriptAppRestConnection conn({"name": connection, "url": sprintf("%s://127.0.0.1:%d", scheme, port),
