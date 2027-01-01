@@ -1005,6 +1005,24 @@ rest_modifiers: {
     - a quote in a value is part of the value in the searches of Google Docs and Google Sheets by name or folder, and in
       the filters of Business Central
     - Shopify: the choice of a line item sends the ID of the fulfillment order as a variable of the query
+    - Azure DevOps: project fields (required and optional; choices list at most 200 projects) take a typed ID,
+      checked before any request, including field lookups; work item choices now pass the project in the request
+      address so choices are scoped to that project (not tried against the service)
+    - BigML: anomaly detector, cluster, dataset and topic model fields (choices list at most 500 entries) take a
+      typed ID; lookups for input fields and predictions check the ID's kind prefix (such as \c anomaly/ID) before
+      any request
+    - Brevo: company and deal fields (required and optional; choices list at most 1000 entries) take a typed ID;
+      updating a company or deal now applies company, deal and contact links through Brevo's link and unlink endpoints
+    - Calendly: event, invitee, event type and group fields (choices list at most 200 entries) take a typed ID
+      encoded as one path segment; creating a scheduling link accepts either a bare event type ID or a full URI
+    - Help Scout: conversation, customer, mailbox and thread fields (required and optional; choices list at most 500
+      entries) take a typed ID; optional fields keep an empty value or numeric \c 0 unset as before, while refusing
+      text \c "0" and other invalid IDs before any request
+    - QuickBooks: account, bill, credit memo, customer, deposit, estimate, invoice, item, journal entry, payment,
+      purchase, purchase order, refund receipt, sales receipt and vendor fields (required and optional; choices list
+      at most the 500 most recent entries) take a typed ID
+    - Zendesk: the custom object field of the new custom object record trigger (choices list at most 500 custom
+      objects) takes a typed ID encoded as one path segment, and paginated reads return at most \c maxResults entries
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71
