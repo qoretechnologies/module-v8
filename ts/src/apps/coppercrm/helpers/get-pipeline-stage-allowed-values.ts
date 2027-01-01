@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { CopperCrmError } from '../constants';
 import { fetchCopperCrmAllowedValues } from './constants';
 
@@ -38,7 +39,7 @@ export const getCopperCrmPipelineStageAllowedValues: TQoreGetAllowedValuesFuncti
       token,
       method: 'GET',
       mapItemToAllowedValue: mapPipelineStageToAllowedValue,
-      path: `pipeline_stages/pipeline/${pipeline_id}`,
+      path: apiPath`pipeline_stages/pipeline/${pipeline_id}`,
     });
   } catch (error) {
     if (error instanceof CopperCrmError) {

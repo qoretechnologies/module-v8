@@ -564,8 +564,8 @@
           "message": "프로젝트 내의 섹션"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Organize the task within a specific section of the project for better categorization.",
-          "message": "더 나은 분류를 위해 프로젝트의 특정 섹션 내에 작업을 구성합니다."
+          "source": "Organize the task within a specific section of the project for better categorization. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "더 나은 분류를 위해 프로젝트의 특정 섹션 내에 작업을 구성합니다. 선택 항목에는 처음 500개까지의 섹션만 표시됩니다. 다른 섹션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 섹션에 영향을 줄 수 있습니다."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -968,8 +968,8 @@
           "message": "섹션별 필터링"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Retrieve only tasks from a specific section within a project.",
-          "message": "프로젝트 내 특정 섹션의 작업만 조회합니다."
+          "source": "Retrieve only tasks from a specific section within a project. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "프로젝트 내 특정 섹션의 작업만 조회합니다. 선택 항목에는 처음 500개까지의 섹션만 표시됩니다. 다른 섹션은 ID를 입력하세요."
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.bGFiZWw.display_name": {
           "source": "Label",
@@ -1052,8 +1052,8 @@
           "message": "다른 섹션으로 이동"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Move the task to a different section within the project.",
-          "message": "프로젝트 내의 다른 섹션으로 작업을 이동합니다."
+          "source": "Move the task to a different section within the project. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "프로젝트 내의 다른 섹션으로 작업을 이동합니다. 선택 항목에는 처음 500개까지의 섹션만 표시됩니다. 다른 섹션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 섹션에 영향을 줄 수 있습니다."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -1204,8 +1204,8 @@
           "message": "대상 섹션"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.desc": {
-          "source": "The section where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "작업을 이동할 대상 섹션입니다. section_id 또는 project_id 중 하나를 지정해야 합니다."
+          "source": "The section where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "작업을 이동할 대상 섹션입니다. section_id 또는 project_id 중 하나를 지정해야 합니다. 선택 항목에는 처음 500개까지의 섹션만 표시됩니다. 다른 섹션은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 섹션에 영향을 줄 수 있습니다."
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -1324,8 +1324,8 @@
           "message": "특정 섹션별 필터링"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow.",
-          "message": "선택 사항으로 프로젝트 내 특정 섹션의 완료된 작업만 모니터링합니다. 이를 통해 워크플로의 특정 영역에서 완료된 작업을 추적할 수 있습니다."
+          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "선택 사항으로 프로젝트 내 특정 섹션의 완료된 작업만 모니터링합니다. 이를 통해 워크플로의 특정 영역에서 완료된 작업을 추적할 수 있습니다. 선택 항목에는 처음 500개까지의 섹션만 표시됩니다. 다른 섹션은 ID를 입력하세요."
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.display_name": {
           "source": "Filter query",

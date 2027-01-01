@@ -127,7 +127,7 @@ const SendGridAppEn = {
           displayName: 'Emails',
           shortDesc: 'List of email addresses to delete',
           longDesc:
-            'An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.',
+            'An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.',
         },
       },
     },

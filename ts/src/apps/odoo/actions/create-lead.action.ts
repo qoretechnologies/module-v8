@@ -22,7 +22,7 @@ import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-val
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
-import { getOptionalOdooId } from '../helpers/supply-chain';
+import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   name: {
@@ -85,6 +85,7 @@ const options = {
         },
         state_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooStateIdAllowedValues,
         },
       },
@@ -136,6 +137,7 @@ const options = {
       fields: {
         campaign_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooUtmCampaignIdAllowedValues,
         },
         medium_id: {
@@ -144,6 +146,7 @@ const options = {
         },
         source_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooMarketingSourceAllowedValues,
         },
         referred: {
@@ -191,6 +194,7 @@ const options = {
       type: 'list',
       element_type: 'integer',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getOdooLeadTagAllowedValues,
     required: false,
   },
@@ -248,6 +252,13 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
     });
     const partnerId = getOptionalOdooId(obj?.partner_id, 'partner_id');
     const userId = getOptionalOdooId(obj?.sales_info?.user_id, 'sales_info.user_id');
+    const stateId = getOptionalOdooId(obj?.address_info?.state_id, 'address_info.state_id');
+    const campaignId = getOptionalOdooId(
+      obj?.marketing_info?.campaign_id,
+      'marketing_info.campaign_id'
+    );
+    const sourceId = getOptionalOdooId(obj?.marketing_info?.source_id, 'marketing_info.source_id');
+    const tagIds = obj?.tag_ids?.map((id) => getOdooId(id, 'tag_ids'));
     const connection = getOdooConnection(context);
 
     try {
@@ -267,7 +278,7 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
       if (obj?.company_id) leadData.company_id = obj.company_id;
       if (obj?.email_bounce != null) leadData.email_bounce = obj.email_bounce;
       if (obj?.lost_reason) leadData.lost_reason_id = obj.lost_reason;
-      if (obj?.tag_ids) leadData.tag_ids = [[6, 0, obj.tag_ids]];
+      if (tagIds) leadData.tag_ids = [[6, 0, tagIds]];
       if (obj?.lang_code) leadData.lang_code = obj.lang_code;
 
       if (obj?.contact_info) {
@@ -280,13 +291,13 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (obj?.address_info) {
-        const { street, street2, city, zip, country_id, state_id } = obj.address_info;
+        const { street, street2, city, zip, country_id } = obj.address_info;
         if (street) leadData.street = street;
         if (street2) leadData.street2 = street2;
         if (city) leadData.city = city;
         if (zip) leadData.zip = zip;
         if (country_id) leadData.country_id = country_id;
-        if (state_id) leadData.state_id = state_id;
+        if (stateId) leadData.state_id = stateId;
       }
 
       if (obj?.sales_info) {
@@ -300,10 +311,10 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (obj?.marketing_info) {
-        const { campaign_id, medium_id, source_id, referred } = obj.marketing_info;
-        if (campaign_id) leadData.campaign_id = campaign_id;
+        const { medium_id, referred } = obj.marketing_info;
+        if (campaignId) leadData.campaign_id = campaignId;
         if (medium_id) leadData.medium_id = medium_id;
-        if (source_id) leadData.source_id = source_id;
+        if (sourceId) leadData.source_id = sourceId;
         if (referred) leadData.referred = referred;
       }
 

@@ -672,8 +672,8 @@
           "message": "タグで絞り込み"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "指定したタグのいずれかを持つリードに対してのみトリガーします。タグに関係なくすべてのリードを監視する場合は空のままにします。"
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "指定したタグのいずれかを持つリードに対してのみトリガーします。タグに関係なくすべてのリードを監視する場合は空のままにします。選択肢に表示されるのは最初の 1000 件までのタグです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.bmV3X3RyYW5zZmVy.display_name": {
           "source": "New transfer",
@@ -876,8 +876,8 @@
           "message": "タグで絞り込み"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "指定したタグのいずれかを持つリードに対してのみトリガーします。タグに関係なくすべてのリードを監視する場合は空のままにします。"
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "指定したタグのいずれかを持つリードに対してのみトリガーします。タグに関係なくすべてのリードを監視する場合は空のままにします。選択肢に表示されるのは最初の 1000 件までのタグです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.display_name": {
           "source": "Validate transfer",
@@ -1144,8 +1144,8 @@
           "message": "都道府県または州"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "国内の州・都道府県・地域"
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "国内の州・都道府県・地域。選択肢に表示されるのは最初の 1000 件までの州です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の州に影響することがあります"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1276,8 +1276,8 @@
           "message": "取引先のカテゴリまたはタグ"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "取引先を分類および整理するためのカテゴリまたはタグ。"
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "取引先を分類および整理するためのカテゴリまたはタグ。選択肢に表示されるのは最初の 1000 件までのカテゴリです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のカテゴリに影響することがあります。"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -1560,8 +1560,8 @@
           "message": "州/都道府県の選択"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The state or province of the contact address.",
-          "message": "連絡先住所の州または都道府県。"
+          "source": "The state or province of the contact address. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "連絡先住所の州または都道府県。選択肢に表示されるのは最初の 1000 件までの州です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の州に影響することがあります。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1720,8 +1720,8 @@
           "message": "マーケティングキャンペーン"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The marketing campaign that generated this lead.",
-          "message": "このリードを生成したマーケティングキャンペーン"
+          "source": "The marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "このリードを生成したマーケティングキャンペーン。選択肢に表示されるのは最初の 1000 件までのキャンペーンです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のキャンペーンに影響することがあります"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -1756,8 +1756,8 @@
           "message": "マーケティングソース"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The specific source that generated this lead.",
-          "message": "このリードを生成した特定のソース。"
+          "source": "The specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "このリードを生成した特定のソース。選択肢に表示されるのは最初の 1000 件までのソースです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のソースに影響することがあります。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -1840,8 +1840,8 @@
           "message": "リードを分類するタグ"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "List of tags to help categorize and organize this lead.",
-          "message": "このリードの分類と整理に役立つタグのリスト。"
+          "source": "List of tags to help categorize and organize this lead. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "このリードの分類と整理に役立つタグのリスト。選択肢に表示されるのは最初の 1000 件までのタグです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタグに影響することがあります。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Partner",
@@ -3216,8 +3216,8 @@
           "message": "このロケーションの在庫のみ"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.bG9jYXRpb25faWQ.desc": {
-          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations.",
-          "message": "このロケーションの在庫のみを返します（「WH/Stock」など）。すべての内部ロケーションを対象にする場合は空のままにします。"
+          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations. The list of choices has at most the first 1000 locations; for another one, type its ID.",
+          "message": "このロケーションの在庫のみを返します（「WH/Stock」など）。すべての内部ロケーションを対象にする場合は空のままにします。選択肢に表示されるのは最初の 1000 件までのロケーションです。それ以外は ID を入力してください。"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.aW5jbHVkZV9zdWJsb2NhdGlvbnM.display_name": {
           "source": "Include sublocations",
@@ -4120,8 +4120,8 @@
           "message": "都道府県または州"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "国内の州・都道府県・地域"
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "国内の州・都道府県・地域。選択肢に表示されるのは最初の 1000 件までの州です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の州に影響することがあります"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4252,8 +4252,8 @@
           "message": "取引先のカテゴリまたはタグ"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "取引先を分類および整理するためのカテゴリまたはタグ。"
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "取引先を分類および整理するためのカテゴリまたはタグ。選択肢に表示されるのは最初の 1000 件までのカテゴリです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のカテゴリに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -4524,8 +4524,8 @@
           "message": "州/都道府県ID（州レコードIDを使用）"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance.",
-          "message": "Odooの都道府県レコードのID。お使いのOdooインスタンスの適切な都道府県IDを使用してください。"
+          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Odooの都道府県レコードのID。お使いのOdooインスタンスの適切な都道府県IDを使用してください。選択肢に表示されるのは最初の 1000 件までの州です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の州に影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4684,8 +4684,8 @@
           "message": "マーケティングキャンペーンのID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The ID of the marketing campaign that generated this lead.",
-          "message": "このリードを生成したマーケティングキャンペーンのID。"
+          "source": "The ID of the marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "このリードを生成したマーケティングキャンペーンのID。選択肢に表示されるのは最初の 1000 件までのキャンペーンです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のキャンペーンに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -4720,8 +4720,8 @@
           "message": "リードソースのID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The ID of the specific source that generated this lead.",
-          "message": "このリードを生成した特定のソースのID。"
+          "source": "The ID of the specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "このリードを生成した特定のソースのID。選択肢に表示されるのは最初の 1000 件までのソースです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のソースに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -4804,8 +4804,8 @@
           "message": "リードに関連付けるタグIDのリスト"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads.",
-          "message": "このリードを分類および整理するためのタグIDのリスト。タグはリードのフィルタリングやグループ化に役立ちます。"
+          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "このリードを分類および整理するためのタグIDのリスト。タグはリードのフィルタリングやグループ化に役立ちます。選択肢に表示されるのは最初の 1000 件までのタグです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタグに影響することがあります。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Customer",

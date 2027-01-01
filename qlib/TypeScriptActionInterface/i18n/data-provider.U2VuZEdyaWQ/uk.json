@@ -552,8 +552,8 @@
           "message": "Список адрес електронної пошти для видалення"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "Масив адрес електронної пошти для видалення зі списку повернень. Обов'язково, якщо Delete All не встановлено у true."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.",
+          "message": "Масив адрес електронної пошти для видалення зі списку повернень. Обов'язково, якщо Delete All не встановлено у true. Для вибору доступні щонайбільше перші 500 адрес; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої адреси."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",

@@ -17,12 +17,14 @@ import { appsOfThisFile, eachOf } from './helpers/test-parts';
 // - "not_sent": fields whose value is in no request, and why
 // - "first_page": functions that read only the first page of the service: to be repaired
 // - "one_answer": functions that use the client for pages with a service that gives all entries in one answer
-// - "others": every other function of a required field that takes only an entry of its list.  Before a new function
-//   comes here, look whether it stops at a number of entries: then it belongs to "incomplete"
+// - "others": every other function of a required field that takes only an entry of its list.  Before a new function comes
+//   here, look whether it stops at a number of entries: then it belongs to "incomplete"
+// - "optional_others": the same for the functions that only optional fields have, in the apps of OPTIONAL_DONE.  They
+//   list the few settings of an account (stages, pipelines, kinds), or what the service limits itself
+// - "optional_open": functions that only optional fields have, whose list is not complete: to be repaired
 // A function without a name stands with the name of its field in brackets.  Optional fields are looked at only in the
-// apps of OPTIONAL_DONE, and only if their function is known here; fields that appear only after another choice
-// (get_dependent_options) are not looked at.
-// A typed ID is checked for its form before any request, and is one name in an address.
+// apps of OPTIONAL_DONE; fields that appear only after another choice (get_dependent_options) are not looked at.
+// A typed ID is checked for its form before any request, and is one name in an address
 // The files typed-ids-<number>.test.ts run these tests, each for its share of the apps (see helpers/test-parts.ts)
 
 interface IIncomplete {
@@ -183,7 +185,9 @@ const ODOO_FIELDS = Object.fromEntries(
   [
     ...Object.keys(ODOO_RECORD),
     ...['active', 'is_company', 'parent_id', 'partner_id', 'user_id', 'team_id', 'stage_id'],
-    ...['priority', 'probability', 'date_deadline'],
+    ...['priority', 'probability', 'date_deadline', 'tag_ids', 'category_id'],
+    ...['street', 'street2', 'city', 'zip', 'country_id', 'state_id'],
+    ...['campaign_id', 'medium_id', 'source_id', 'referred'],
   ].map((name) => [
     name,
     name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
@@ -1469,6 +1473,42 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
       limit: 1000,
       says: 'The list of choices has at most the first 1000 users; for another one, type its ID',
     },
+    getOdooLocationAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 locations; for another one, type its ID',
+    },
+    getOdooLeadTagAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 tags; for another one, type its ID',
+    },
+    getOdooMarketingSourceAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 sources; for another one, type its ID',
+    },
+    getOdooPartnerCategoryAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 categories; for another one, type its ID',
+    },
+    getOdooStateIdAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 states; for another one, type its ID',
+    },
+    getOdooUtmCampaignIdAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 campaigns; for another one, type its ID',
+    },
+  },
+  sendgrid: {
+    getSendGridBounceAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 addresses; for another one, type its ID',
+    },
+  },
+  todoist: {
+    getTodoistSectionAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 sections; for another one, type its ID',
+    },
   },
   youtube: {
     getYouTubeChannelAllowedValues: {
@@ -1509,6 +1549,7 @@ const EMPTY_SENT: Record<string, string> = {
   'coppercrm/update_person/company_id': '"company_id":null',
   'coppercrm/update_task/assignee_id': '"assignee_id":null',
   'front/update_conversation_assignee/assigneeId': '"assignee_id":null',
+  'odoo/update_partner/address_info.state_id': '"state_id":false',
   'odoo/update_partner/relationship_info.parent_id': '"parent_id":false',
   'odoo/update_partner/relationship_info.user_id': '"user_id":false',
   'sentry/update_issue/assignedTo': '"assignedTo":""',
@@ -1540,7 +1581,8 @@ const CONTENTFUL_CHANGES = new Set([
 const refusesEmpty = ({ app, item, path }: IField) =>
   app === 'contentful' && path[0] === 'environment_id' && CONTENTFUL_CHANGES.has(item.action);
 
-const optionalFieldsOf = (app: string): IField[] => {
+/** The optional fields with a list of choices of an app */
+const optionalChoicesOf = (app: string): IField[] => {
   const found: IField[] = [];
   const walk = (item: any, options: any, path: string[]) => {
     for (const [name, option] of Object.entries<any>(options ?? {})) {
@@ -1556,18 +1598,16 @@ const optionalFieldsOf = (app: string): IField[] => {
         if (get && !option.required) {
           const named = get.name && !/^get_(element_)?allowed_values$/.test(get.name);
           const getter = named ? get.name : `(${name})`;
-          if (incomplete[app]?.[getter] || OPTIONAL_EXTRA[app]?.[getter]) {
-            found.push({
-              app,
-              item,
-              path: at,
-              option,
-              get,
-              getter,
-              several,
-              typed: Boolean(typed),
-            });
-          }
+          found.push({
+            app,
+            item,
+            path: at,
+            option,
+            get,
+            getter,
+            several,
+            typed: Boolean(typed),
+          });
         }
       }
       if (option.type && typeof option.type === 'object') {
@@ -1582,7 +1622,8 @@ const optionalFieldsOf = (app: string): IField[] => {
   return found;
 };
 
-const optionalTypedFields = OPTIONAL_DONE.flatMap(optionalFieldsOf);
+const optionalChoices = OPTIONAL_DONE.flatMap(optionalChoicesOf);
+const optionalTypedFields = optionalChoices.filter((field) => Boolean(optionalLimitOf(field)));
 const optionalSentFields = optionalTypedFields.filter(
   (field) => !OPTIONAL_NOT_SENT.has(nameOf(field))
 );
@@ -1591,6 +1632,22 @@ const optionalNotSentFields = optionalTypedFields.filter((field) =>
 );
 
 describe('An optional field with a list of choices that is not complete', () => {
+  it('is known: each function of a field that takes only an entry of its list is in the data', () => {
+    const others: Record<string, string[]>[] = [known.optional_others, known.optional_open];
+    const unknown = optionalChoices.filter(
+      (field) =>
+        !field.typed &&
+        !optionalLimitOf(field) &&
+        !complete.some((functions) => functions[field.app]?.includes(field.getter))
+    );
+    const found = [...new Set(unknown.map(({ app, getter }) => `${app} ${getter}`))].sort();
+    const listed = others
+      .flatMap((functions) => Object.entries<string[]>(functions))
+      .filter(([app]) => mine.has(app))
+      .flatMap(([app, getters]) => getters.map((getter) => `${app} ${getter}`));
+    expect(found).toEqual(listed.sort());
+  });
+
   eachOf(it, OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
     const appFields = optionalTypedFields.filter((field) => field.app === app);
     expect(appFields.length).toBeGreaterThan(0);

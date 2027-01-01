@@ -22,7 +22,7 @@ import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
 import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-values';
 import { getOdooIndustryAllowedValues } from '../helpers/get-industry-allowed-values';
 import { getOdooPartnerCategoryAllowedValues } from '../helpers/get-partner-category-allowed-values';
-import { getOptionalOdooId } from '../helpers/supply-chain';
+import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   name: {
@@ -89,6 +89,7 @@ const options = {
         },
         state_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooStateIdAllowedValues,
         },
       },
@@ -139,6 +140,7 @@ const options = {
       type: 'list',
       element_type: 'integer',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getOdooPartnerCategoryAllowedValues,
     required: false,
   },
@@ -201,6 +203,8 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       'relationship_info.parent_id'
     );
     const userId = getOptionalOdooId(obj?.relationship_info?.user_id, 'relationship_info.user_id');
+    const stateId = getOptionalOdooId(obj?.address_info?.state_id, 'address_info.state_id');
+    const categoryIds = obj?.category_ids?.map((id) => getOdooId(id, 'category_ids'));
     const connection = getOdooConnection(context);
 
     try {
@@ -216,7 +220,7 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       if (obj?.lang) partnerData.lang = obj.lang;
       if (obj?.tz) partnerData.tz = obj.tz;
       if (obj?.image_1920) partnerData.image_1920 = obj.image_1920;
-      if (obj?.category_ids) partnerData.category_id = [[6, 0, obj.category_ids]];
+      if (categoryIds) partnerData.category_id = [[6, 0, categoryIds]];
 
       if (obj?.contact_info) {
         const { email, phone, website, function: jobFunction, title } = obj.contact_info;
@@ -228,13 +232,13 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (obj?.address_info) {
-        const { street, street2, city, zip, country_id, state_id } = obj.address_info;
+        const { street, street2, city, zip, country_id } = obj.address_info;
         if (street) partnerData.street = street;
         if (street2) partnerData.street2 = street2;
         if (city) partnerData.city = city;
         if (zip) partnerData.zip = zip;
         if (country_id) partnerData.country_id = country_id;
-        if (state_id) partnerData.state_id = state_id;
+        if (stateId) partnerData.state_id = stateId;
       }
 
       if (obj?.business_info) {

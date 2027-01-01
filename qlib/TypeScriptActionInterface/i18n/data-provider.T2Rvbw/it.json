@@ -672,8 +672,8 @@
           "message": "Filtra per tag"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "Attiva solo per i lead che hanno uno qualsiasi dei tag specificati. Lascia vuoto per monitorare tutti i lead indipendentemente dai tag."
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "Attiva solo per i lead che hanno uno qualsiasi dei tag specificati. Lascia vuoto per monitorare tutti i lead indipendentemente dai tag. Le opzioni comprendono al massimo i primi 1000 tag; per un altro, digita il suo ID."
         },
         "app.T2Rvbw.action.bmV3X3RyYW5zZmVy.display_name": {
           "source": "New transfer",
@@ -876,8 +876,8 @@
           "message": "Filtra per tag"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "Attiva solo per i lead che hanno uno qualsiasi dei tag specificati. Lascia vuoto per monitorare tutti i lead indipendentemente dai tag."
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "Attiva solo per i lead che hanno uno qualsiasi dei tag specificati. Lascia vuoto per monitorare tutti i lead indipendentemente dai tag. Le opzioni comprendono al massimo i primi 1000 tag; per un altro, digita il suo ID."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.display_name": {
           "source": "Validate transfer",
@@ -1144,8 +1144,8 @@
           "message": "Stato o provincia"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "Stato, provincia o regione all'interno del paese."
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Stato, provincia o regione all'interno del paese. Le opzioni comprendono al massimo i primi 1000 stati; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro stato."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1276,8 +1276,8 @@
           "message": "Categorie o tag del partner"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "Categorie o tag per classificare e organizzare i partner."
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "Categorie o tag per classificare e organizzare i partner. Le opzioni comprendono al massimo le prime 1000 categorie; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra categoria."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -1560,8 +1560,8 @@
           "message": "Selezione stato/provincia"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The state or province of the contact address.",
-          "message": "Lo stato o la provincia dell'indirizzo del contatto."
+          "source": "The state or province of the contact address. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Lo stato o la provincia dell'indirizzo del contatto. Le opzioni comprendono al massimo i primi 1000 stati; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro stato."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1720,8 +1720,8 @@
           "message": "Campagna marketing"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The marketing campaign that generated this lead.",
-          "message": "La campagna di marketing che ha generato questo lead."
+          "source": "The marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "La campagna di marketing che ha generato questo lead. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra campagna."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -1756,8 +1756,8 @@
           "message": "Fonte marketing"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The specific source that generated this lead.",
-          "message": "La fonte specifica che ha generato questo lead."
+          "source": "The specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "La fonte specifica che ha generato questo lead. Le opzioni comprendono al massimo le prime 1000 fonti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fonte."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -1840,8 +1840,8 @@
           "message": "Tag per categorizzare il lead"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "List of tags to help categorize and organize this lead.",
-          "message": "Elenco di tag per aiutare a categorizzare e organizzare questo lead."
+          "source": "List of tags to help categorize and organize this lead. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "Elenco di tag per aiutare a categorizzare e organizzare questo lead. Le opzioni comprendono al massimo i primi 1000 tag; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro tag."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Partner",
@@ -3216,8 +3216,8 @@
           "message": "Solo la giacenza in questa ubicazione"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.bG9jYXRpb25faWQ.desc": {
-          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations.",
-          "message": "Restituisce solo la giacenza in questa ubicazione, ad esempio \"WH/Stock\". Lascia vuoto per tutte le ubicazioni interne."
+          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations. The list of choices has at most the first 1000 locations; for another one, type its ID.",
+          "message": "Restituisce solo la giacenza in questa ubicazione, ad esempio \"WH/Stock\". Lascia vuoto per tutte le ubicazioni interne. Le opzioni comprendono al massimo le prime 1000 ubicazioni; per un'altra, digita il suo ID."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.aW5jbHVkZV9zdWJsb2NhdGlvbnM.display_name": {
           "source": "Include sublocations",
@@ -4120,8 +4120,8 @@
           "message": "Stato o provincia"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "Stato, provincia o regione all'interno del paese."
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Stato, provincia o regione all'interno del paese. Le opzioni comprendono al massimo i primi 1000 stati; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro stato."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4252,8 +4252,8 @@
           "message": "Categorie o tag del partner"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "Categorie o tag per classificare e organizzare i partner."
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "Categorie o tag per classificare e organizzare i partner. Le opzioni comprendono al massimo le prime 1000 categorie; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra categoria."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -4524,8 +4524,8 @@
           "message": "ID Stato/Provincia (usa l'ID del record stato)"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance.",
-          "message": "ID del record stato o provincia in Odoo. Utilizza l'ID dello stato appropriato dalla tua istanza Odoo."
+          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "ID del record stato o provincia in Odoo. Utilizza l'ID dello stato appropriato dalla tua istanza Odoo. Le opzioni comprendono al massimo i primi 1000 stati; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro stato."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4684,8 +4684,8 @@
           "message": "ID della campagna di marketing"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The ID of the marketing campaign that generated this lead.",
-          "message": "ID della campagna marketing che ha generato questo lead."
+          "source": "The ID of the marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "ID della campagna marketing che ha generato questo lead. Le opzioni comprendono al massimo le prime 1000 campagne; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra campagna."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -4720,8 +4720,8 @@
           "message": "ID della fonte del lead"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The ID of the specific source that generated this lead.",
-          "message": "ID della fonte specifica che ha generato questo lead."
+          "source": "The ID of the specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "ID della fonte specifica che ha generato questo lead. Le opzioni comprendono al massimo le prime 1000 fonti; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra fonte."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -4804,8 +4804,8 @@
           "message": "Elenco di ID tag da associare al lead"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads.",
-          "message": "Un elenco di ID tag per categorizzare e organizzare questo lead. I tag aiutano a filtrare e raggruppare i lead."
+          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "Un elenco di ID tag per categorizzare e organizzare questo lead. I tag aiutano a filtrare e raggruppare i lead. Le opzioni comprendono al massimo i primi 1000 tag; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro tag."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Customer",

@@ -552,8 +552,8 @@
           "message": "Seznam e-mailových adres ke smazání"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "Pole e-mailových adres k odebrání ze seznamu odmítnutých. Povinné, pokud není parametr Delete All nastaven na true."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.",
+          "message": "Pole e-mailových adres k odebrání ze seznamu odmítnutých. Povinné, pokud není parametr Delete All nastaven na true. Nabídka obsahuje nejvýše prvních 500 adres; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou adresu."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",

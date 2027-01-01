@@ -672,8 +672,8 @@
           "message": "依標籤篩選"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "僅針對具有任何指定標籤的潛在客戶觸發。保留為空以監視所有潛在客戶（無論標籤為何）。"
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "僅針對具有任何指定標籤的潛在客戶觸發。保留為空以監視所有潛在客戶（無論標籤為何）。選項最多包含前 1000 個標籤；如需其他標籤，請輸入其 ID。"
         },
         "app.T2Rvbw.action.bmV3X3RyYW5zZmVy.display_name": {
           "source": "New transfer",
@@ -876,8 +876,8 @@
           "message": "依標籤篩選"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "僅針對具有任何指定標籤的潛在客戶觸發。保留為空以監視所有潛在客戶（無論標籤為何）。"
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "僅針對具有任何指定標籤的潛在客戶觸發。保留為空以監視所有潛在客戶（無論標籤為何）。選項最多包含前 1000 個標籤；如需其他標籤，請輸入其 ID。"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.display_name": {
           "source": "Validate transfer",
@@ -1144,8 +1144,8 @@
           "message": "州或省"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "國家內的州、省或地區"
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "國家內的州、省或地區。選項最多包含前 1000 個州；如需其他州，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他州"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1276,8 +1276,8 @@
           "message": "合作夥伴類別或標籤"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "用於分類和組織合作夥伴的類別或標籤。"
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "用於分類和組織合作夥伴的類別或標籤。選項最多包含前 1000 個類別；如需其他類別，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他類別。"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -1560,8 +1560,8 @@
           "message": "州/省選擇"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The state or province of the contact address.",
-          "message": "聯絡人地址的狀態或省份。"
+          "source": "The state or province of the contact address. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "聯絡人地址的狀態或省份。選項最多包含前 1000 個州；如需其他州，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他州。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1720,8 +1720,8 @@
           "message": "行銷活動"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The marketing campaign that generated this lead.",
-          "message": "產生此潛在客戶的行銷活動。"
+          "source": "The marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "產生此潛在客戶的行銷活動。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -1756,8 +1756,8 @@
           "message": "行銷來源"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The specific source that generated this lead.",
-          "message": "產生此潛在客戶的特定來源。"
+          "source": "The specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "產生此潛在客戶的特定來源。選項最多包含前 1000 個來源；如需其他來源，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他來源。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -1840,8 +1840,8 @@
           "message": "用於分類潛在客戶的標籤"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "List of tags to help categorize and organize this lead.",
-          "message": "有助於分類和組織此潛在客戶的標籤清單。"
+          "source": "List of tags to help categorize and organize this lead. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "有助於分類和組織此潛在客戶的標籤清單。選項最多包含前 1000 個標籤；如需其他標籤，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他標籤。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Partner",
@@ -3216,8 +3216,8 @@
           "message": "僅限此位置的庫存"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.bG9jYXRpb25faWQ.desc": {
-          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations.",
-          "message": "僅傳回此位置的庫存，例如 \"WH/Stock\"。留空則傳回所有內部位置。"
+          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations. The list of choices has at most the first 1000 locations; for another one, type its ID.",
+          "message": "僅傳回此位置的庫存，例如 \"WH/Stock\"。留空則傳回所有內部位置。選項最多包含前 1000 個位置；如需其他位置，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.aW5jbHVkZV9zdWJsb2NhdGlvbnM.display_name": {
           "source": "Include sublocations",
@@ -4120,8 +4120,8 @@
           "message": "州或省"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "國家內的州、省或地區"
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "國家內的州、省或地區。選項最多包含前 1000 個州；如需其他州，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他州"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4252,8 +4252,8 @@
           "message": "合作夥伴類別或標籤"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "用於分類和組織合作夥伴的類別或標籤。"
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "用於分類和組織合作夥伴的類別或標籤。選項最多包含前 1000 個類別；如需其他類別，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他類別。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -4524,8 +4524,8 @@
           "message": "州/省 ID（使用州記錄 ID）"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance.",
-          "message": "Odoo 中州或省記錄的 ID。請使用您 Odoo 實例中的適當州 ID。"
+          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Odoo 中州或省記錄的 ID。請使用您 Odoo 實例中的適當州 ID。選項最多包含前 1000 個州；如需其他州，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他州。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4684,8 +4684,8 @@
           "message": "行銷活動的 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The ID of the marketing campaign that generated this lead.",
-          "message": "產生此潛在客戶的行銷活動 ID。"
+          "source": "The ID of the marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "產生此潛在客戶的行銷活動 ID。選項最多包含前 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他行銷活動。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -4720,8 +4720,8 @@
           "message": "潛在客戶來源的 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The ID of the specific source that generated this lead.",
-          "message": "產生此潛在客戶的特定來源 ID。"
+          "source": "The ID of the specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "產生此潛在客戶的特定來源 ID。選項最多包含前 1000 個來源；如需其他來源，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他來源。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -4804,8 +4804,8 @@
           "message": "要與潛在客戶關聯的標籤 ID 清單"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads.",
-          "message": "用於分類和組織此潛在客戶的標籤 ID 清單。標籤有助於篩選和分組潛在客戶。"
+          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "用於分類和組織此潛在客戶的標籤 ID 清單。標籤有助於篩選和分組潛在客戶。選項最多包含前 1000 個標籤；如需其他標籤，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他標籤。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Customer",

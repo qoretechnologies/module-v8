@@ -552,8 +552,8 @@
           "message": "Liste der zu löschenden E-Mail-Adressen"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "Ein Array von E-Mail-Adressen, die aus der Bounce-Liste entfernt werden sollen. Erforderlich, wenn Delete All nicht auf true gesetzt ist."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.",
+          "message": "Ein Array von E-Mail-Adressen, die aus der Bounce-Liste entfernt werden sollen. Erforderlich, wenn Delete All nicht auf true gesetzt ist. Zur Auswahl stehen höchstens die ersten 500 Adressen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Adresse treffen."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",

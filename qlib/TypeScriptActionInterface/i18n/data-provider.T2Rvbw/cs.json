@@ -672,8 +672,8 @@
           "message": "Filtrovat podle štítků"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "Spustit pouze pro potenciální zákazníky, kteří mají jakýkoli ze zadaných štítků. Ponechte prázdné pro sledování všech potenciálních zákazníků bez ohledu na štítky."
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "Spustit pouze pro potenciální zákazníky, kteří mají jakýkoli ze zadaných štítků. Ponechte prázdné pro sledování všech potenciálních zákazníků bez ohledu na štítky. Nabídka obsahuje nejvýše prvních 1000 štítků; pro jiný zadejte jeho ID."
         },
         "app.T2Rvbw.action.bmV3X3RyYW5zZmVy.display_name": {
           "source": "New transfer",
@@ -876,8 +876,8 @@
           "message": "Filtrovat podle štítků"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "Spustit pouze pro potenciální zákazníky, kteří mají jakýkoli ze zadaných štítků. Ponechte prázdné pro sledování všech potenciálních zákazníků bez ohledu na štítky."
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "Spustit pouze pro potenciální zákazníky, kteří mají jakýkoli ze zadaných štítků. Ponechte prázdné pro sledování všech potenciálních zákazníků bez ohledu na štítky. Nabídka obsahuje nejvýše prvních 1000 štítků; pro jiný zadejte jeho ID."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.display_name": {
           "source": "Validate transfer",
@@ -1144,8 +1144,8 @@
           "message": "Stát nebo provincie"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "Stát, provincie nebo region v rámci země."
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Stát, provincie nebo region v rámci země. Nabídka obsahuje nejvýše prvních 1000 států; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný stát."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1276,8 +1276,8 @@
           "message": "Kategorie nebo štítky partnera"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "Kategorie nebo štítky pro klasifikaci a uspořádání partnerů."
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "Kategorie nebo štítky pro klasifikaci a uspořádání partnerů. Nabídka obsahuje nejvýše prvních 1000 kategorií; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kategorii."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -1560,8 +1560,8 @@
           "message": "Výběr státu/provincie"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The state or province of the contact address.",
-          "message": "Stát nebo provincie adresy kontaktu."
+          "source": "The state or province of the contact address. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Stát nebo provincie adresy kontaktu. Nabídka obsahuje nejvýše prvních 1000 států; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný stát."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1720,8 +1720,8 @@
           "message": "Marketingová kampaně"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The marketing campaign that generated this lead.",
-          "message": "Marketingová kampaně, která vygenerovala tento závazek."
+          "source": "The marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Marketingová kampaně, která vygenerovala tento závazek. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -1756,8 +1756,8 @@
           "message": "Marketingový zdroj"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The specific source that generated this lead.",
-          "message": "Konkrétní zdroj, který vytvořil tento zákazníka."
+          "source": "The specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "Konkrétní zdroj, který vytvořil tento zákazníka. Nabídka obsahuje nejvýše prvních 1000 zdrojů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný zdroj."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -1840,8 +1840,8 @@
           "message": "Štítky ke kategorizaci potenciálního zákazníka"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "List of tags to help categorize and organize this lead.",
-          "message": "Seznam štítků, které pomáhají kategorizovat a organizovat tohoto potenciálního zákazníka."
+          "source": "List of tags to help categorize and organize this lead. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "Seznam štítků, které pomáhají kategorizovat a organizovat tohoto potenciálního zákazníka. Nabídka obsahuje nejvýše prvních 1000 štítků; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný štítek."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Partner",
@@ -3216,8 +3216,8 @@
           "message": "Pouze sklad v tomto umístění"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.bG9jYXRpb25faWQ.desc": {
-          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations.",
-          "message": "Vrací pouze sklad v tomto umístění, například \"WH/Stock\". Ponechte prázdné pro všechna interní umístění."
+          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations. The list of choices has at most the first 1000 locations; for another one, type its ID.",
+          "message": "Vrací pouze sklad v tomto umístění, například \"WH/Stock\". Ponechte prázdné pro všechna interní umístění. Nabídka obsahuje nejvýše prvních 1000 umístění; pro jiné zadejte jeho ID."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.aW5jbHVkZV9zdWJsb2NhdGlvbnM.display_name": {
           "source": "Include sublocations",
@@ -4120,8 +4120,8 @@
           "message": "Stát nebo provincie"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "Stát, provincie nebo region v rámci země."
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Stát, provincie nebo region v rámci země. Nabídka obsahuje nejvýše prvních 1000 států; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný stát."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4252,8 +4252,8 @@
           "message": "Kategorie nebo štítky partnera"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "Kategorie nebo štítky pro klasifikaci a uspořádání partnerů."
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "Kategorie nebo štítky pro klasifikaci a uspořádání partnerů. Nabídka obsahuje nejvýše prvních 1000 kategorií; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kategorii."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -4524,8 +4524,8 @@
           "message": "ID státu/provincie (použijte ID záznamu státu)"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance.",
-          "message": "ID záznamu státu nebo provincie v Odoo. Použijte příslušné ID státu z vaší instance Odoo."
+          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "ID záznamu státu nebo provincie v Odoo. Použijte příslušné ID státu z vaší instance Odoo. Nabídka obsahuje nejvýše prvních 1000 států; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný stát."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4684,8 +4684,8 @@
           "message": "ID marketingové kampaně"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The ID of the marketing campaign that generated this lead.",
-          "message": "ID marketingové kampaně, která vygenerovala tento zájemce."
+          "source": "The ID of the marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "ID marketingové kampaně, která vygenerovala tento zájemce. Nabídka obsahuje nejvýše prvních 1000 kampaní; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou kampaň."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -4720,8 +4720,8 @@
           "message": "ID zdroje zákazníka"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The ID of the specific source that generated this lead.",
-          "message": "ID konkrétního zdroje, který vygeneroval tento zájemce."
+          "source": "The ID of the specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "ID konkrétního zdroje, který vygeneroval tento zájemce. Nabídka obsahuje nejvýše prvních 1000 zdrojů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný zdroj."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -4804,8 +4804,8 @@
           "message": "Seznam ID štítků k přiřazení k potenciálnímu zákazníkovi"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads.",
-          "message": "Seznam ID štítků pro kategorizaci a uspořádání tohoto potenciálního zákazníka. Štítky pomáhají při filtrování a seskupování."
+          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "Seznam ID štítků pro kategorizaci a uspořádání tohoto potenciálního zákazníka. Štítky pomáhají při filtrování a seskupování. Nabídka obsahuje nejvýše prvních 1000 štítků; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný štítek."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Customer",

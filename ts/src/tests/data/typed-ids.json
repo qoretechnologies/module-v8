@@ -721,5 +721,49 @@
     "webflow": ["getWebflowCollectionAllowedValues", "getWebflowSiteIdAllowedValues"],
     "youtube": ["getYouTubeCategoryAllowedValues"],
     "zohocrm": ["(module)"]
+  },
+  "optional_others": {
+    "active-campaign": [
+      "getActiveCampaignDealStageAllowedValues",
+      "getActiveCampaignGroupAllowedValues"
+    ],
+    "clickup": [
+      "getClickUpGroupIdAllowedValues",
+      "getClickUpTaskTypeAllowedValues",
+      "getClickUpWorkspaceMemberIdAllowedValues"
+    ],
+    "coppercrm": [
+      "getCopperCrmContactTypeAllowedValues",
+      "getCopperCrmCustomerSourceAllowedValues",
+      "getCopperCrmLeadStatusAllowedValues",
+      "getCopperCrmLossReasonAllowedValues",
+      "getCopperCrmPipelineAllowedValues",
+      "getCopperCrmPipelineStageAllowedValues"
+    ],
+    "helpscout": ["getHelpScoutFolderAllowedValues", "getHelpScoutUserAllowedValues"],
+    "odoo": [
+      "(fields)",
+      "getOdooActivityIdAllowedValues",
+      "getOdooCompanyAllowedValues",
+      "getOdooCountryIdAllowedValues",
+      "getOdooIndustryAllowedValues",
+      "getOdooLangIdAllowedValues",
+      "getOdooLostReasonIdAllowedValues",
+      "getOdooMarketingMediumAllowedValues",
+      "getOdooReceiptPickingTypeAllowedValues",
+      "getOdooStageIdAllowedValues",
+      "getOdooTeamIdAllowedValues"
+    ],
+    "quickbooks": ["getQuickbooksClassIdAllowedValues", "getQuickbooksTaxCodeIdAllowedValues"],
+    "todoist": ["getTodoistCollaboratorAllowedValues", "getTodoistLabelAllowedValues"],
+    "zohocrm": ["getZohoCRMTagsAllowedValues"]
+  },
+  "optional_open": {
+    "brevo": ["getBrevoContactAllowedValues", "getBrevoListAllowedValues"],
+    "helpscout": [
+      "getHelpScoutOrganizationAllowedValues",
+      "getHelpScoutTagAllowedValues",
+      "getHelpScoutTagNameAllowedValues"
+    ]
   }
 }

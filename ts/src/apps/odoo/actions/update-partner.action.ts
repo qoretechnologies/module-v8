@@ -92,6 +92,7 @@ const options = {
         },
         state_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooStateIdAllowedValues,
         },
       },
@@ -139,6 +140,7 @@ const options = {
       type: 'list',
       element_type: 'integer',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getOdooPartnerCategoryAllowedValues,
     required: false,
   },
@@ -209,7 +211,8 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
         partnerData.image_1920 = obj.image_1920 === null ? false : obj.image_1920;
       }
       if (obj?.category_ids !== undefined) {
-        partnerData.category_id = [[6, 0, obj.category_ids ?? []]];
+        const ids = (obj.category_ids ?? []).map((id) => getOdooId(id, 'category_ids'));
+        partnerData.category_id = [[6, 0, ids]];
       }
 
       const rawTitle = obj?.contact_info?.title;
@@ -231,7 +234,10 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
         if (city !== undefined) partnerData.city = city === null ? false : city;
         if (zip !== undefined) partnerData.zip = zip === null ? false : zip;
         if (country_id !== undefined) partnerData.country_id = normalizeRelational(country_id);
-        if (state_id !== undefined) partnerData.state_id = normalizeRelational(state_id);
+        if (state_id !== undefined) {
+          partnerData.state_id =
+            getOptionalOdooId(state_id, 'address_info.state_id') ?? normalizeRelational(state_id);
+        }
       }
 
       if (obj?.business_info) {

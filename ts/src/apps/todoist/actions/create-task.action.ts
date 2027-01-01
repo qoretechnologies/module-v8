@@ -35,6 +35,7 @@ const options = {
   section_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistSectionAllowedValues,
   },
   order: {
@@ -93,6 +94,7 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
       obj || {};
 
     const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
+    const checkedSectionId = section_id ? typedId(section_id, 'section_id') : undefined;
 
     let duration_unit: string | undefined;
     let duration_amount: number | undefined;
@@ -116,7 +118,7 @@ const createTask = QoreAppCreator.createLocalizedAction<typeof options>({
           ...(order !== undefined && { order }),
           ...(priority !== undefined && { priority }),
           ...(checkedProjectId && { project_id: checkedProjectId }),
-          ...(section_id && { section_id }),
+          ...(checkedSectionId && { section_id: checkedSectionId }),
         },
         token,
       });

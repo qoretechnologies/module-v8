@@ -564,8 +564,8 @@
           "message": "Der Abschnitt innerhalb des Projekts"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Organize the task within a specific section of the project for better categorization.",
-          "message": "Organisieren Sie die Aufgabe in einem bestimmten Abschnitt des Projekts zur besseren Kategorisierung."
+          "source": "Organize the task within a specific section of the project for better categorization. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "Organisieren Sie die Aufgabe in einem bestimmten Abschnitt des Projekts zur besseren Kategorisierung. Zur Auswahl stehen höchstens die ersten 500 Abschnitte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Abschnitt treffen."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -968,8 +968,8 @@
           "message": "Nach Abschnitt filtern"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Retrieve only tasks from a specific section within a project.",
-          "message": "Nur Aufgaben aus einem bestimmten Abschnitt innerhalb eines Projekts abrufen."
+          "source": "Retrieve only tasks from a specific section within a project. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "Nur Aufgaben aus einem bestimmten Abschnitt innerhalb eines Projekts abrufen. Zur Auswahl stehen höchstens die ersten 500 Abschnitte; geben Sie für einen anderen dessen ID ein."
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.bGFiZWw.display_name": {
           "source": "Label",
@@ -1052,8 +1052,8 @@
           "message": "In anderen Abschnitt verschieben"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Move the task to a different section within the project.",
-          "message": "Aufgabe in einen anderen Abschnitt innerhalb des Projekts verschieben."
+          "source": "Move the task to a different section within the project. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "Aufgabe in einen anderen Abschnitt innerhalb des Projekts verschieben. Zur Auswahl stehen höchstens die ersten 500 Abschnitte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Abschnitt treffen."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -1204,8 +1204,8 @@
           "message": "Zielabschnitt"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.desc": {
-          "source": "The section where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "Der Abschnitt, in den Sie die Aufgabe verschieben möchten. Es muss entweder section_id oder project_id angegeben werden."
+          "source": "The section where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "Der Abschnitt, in den Sie die Aufgabe verschieben möchten. Es muss entweder section_id oder project_id angegeben werden. Zur Auswahl stehen höchstens die ersten 500 Abschnitte; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Abschnitt treffen."
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -1324,8 +1324,8 @@
           "message": "Nach bestimmtem Abschnitt filtern"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow.",
-          "message": "Überwachen Sie optional nur erledigte Aufgaben aus einem bestimmten Abschnitt innerhalb eines Projekts. Dadurch können Sie Erledigungen in bestimmten Bereichen Ihres Workflows verfolgen."
+          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "Überwachen Sie optional nur erledigte Aufgaben aus einem bestimmten Abschnitt innerhalb eines Projekts. Dadurch können Sie Erledigungen in bestimmten Bereichen Ihres Workflows verfolgen. Zur Auswahl stehen höchstens die ersten 500 Abschnitte; geben Sie für einen anderen dessen ID ein."
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.display_name": {
           "source": "Filter query",

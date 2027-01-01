@@ -564,8 +564,8 @@
           "message": "專案內的區段"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Organize the task within a specific section of the project for better categorization.",
-          "message": "將任務整理至專案的特定區段內，以便進行更好的分類。"
+          "source": "Organize the task within a specific section of the project for better categorization. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "將任務整理至專案的特定區段內，以便進行更好的分類。選項最多包含前 500 個區段；如需其他區段，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他區段。"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -968,8 +968,8 @@
           "message": "依區段篩選"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Retrieve only tasks from a specific section within a project.",
-          "message": "僅擷取專案中特定區段的任務。"
+          "source": "Retrieve only tasks from a specific section within a project. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "僅擷取專案中特定區段的任務。選項最多包含前 500 個區段；如需其他區段，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.bGFiZWw.display_name": {
           "source": "Label",
@@ -1052,8 +1052,8 @@
           "message": "移至不同區段"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Move the task to a different section within the project.",
-          "message": "將任務移至專案內的不同區段。"
+          "source": "Move the task to a different section within the project. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "將任務移至專案內的不同區段。選項最多包含前 500 個區段；如需其他區段，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他區段。"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -1204,8 +1204,8 @@
           "message": "目的地區段"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.desc": {
-          "source": "The section where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "您要將任務移至的區段。必須指定 section_id 或 project_id 其中之一。"
+          "source": "The section where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "您要將任務移至的區段。必須指定 section_id 或 project_id 其中之一。選項最多包含前 500 個區段；如需其他區段，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他區段。"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -1324,8 +1324,8 @@
           "message": "依特定區段篩選"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow.",
-          "message": "可選擇僅監控專案中特定區段已完成的任務。這可讓您追蹤工作流程特定領域的完成情況。"
+          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "可選擇僅監控專案中特定區段已完成的任務。這可讓您追蹤工作流程特定領域的完成情況。選項最多包含前 500 個區段；如需其他區段，請輸入其 ID。"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.display_name": {
           "source": "Filter query",

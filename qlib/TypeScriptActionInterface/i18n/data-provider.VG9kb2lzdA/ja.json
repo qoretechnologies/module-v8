@@ -564,8 +564,8 @@
           "message": "プロジェクト内のセクション"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Organize the task within a specific section of the project for better categorization.",
-          "message": "より適切に分類するために、プロジェクト内の特定のセクションでタスクを整理します。"
+          "source": "Organize the task within a specific section of the project for better categorization. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "より適切に分類するために、プロジェクト内の特定のセクションでタスクを整理します。選択肢に表示されるのは最初の 500 件までのセクションです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のセクションに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -968,8 +968,8 @@
           "message": "セクションで絞り込み"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Retrieve only tasks from a specific section within a project.",
-          "message": "プロジェクト内の特定のセクションからのみタスクを取得します。"
+          "source": "Retrieve only tasks from a specific section within a project. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "プロジェクト内の特定のセクションからのみタスクを取得します。選択肢に表示されるのは最初の 500 件までのセクションです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.bGFiZWw.display_name": {
           "source": "Label",
@@ -1052,8 +1052,8 @@
           "message": "別のセクションへ移動"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Move the task to a different section within the project.",
-          "message": "タスクをプロジェクト内の別のセクションに移動します。"
+          "source": "Move the task to a different section within the project. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "タスクをプロジェクト内の別のセクションに移動します。選択肢に表示されるのは最初の 500 件までのセクションです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のセクションに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -1204,8 +1204,8 @@
           "message": "移動先セクション"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.desc": {
-          "source": "The section where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "タスクの移動先となるセクションです。section_idまたはproject_idのいずれかを指定する必要があります。"
+          "source": "The section where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "タスクの移動先となるセクションです。section_idまたはproject_idのいずれかを指定する必要があります。選択肢に表示されるのは最初の 500 件までのセクションです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のセクションに影響することがあります。"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -1324,8 +1324,8 @@
           "message": "特定のセクションで絞り込み"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow.",
-          "message": "必要に応じて、プロジェクト内の特定のセクションから完了したタスクのみを監視します。これにより、ワークフローの特定の領域での完了を追跡できます。"
+          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "必要に応じて、プロジェクト内の特定のセクションから完了したタスクのみを監視します。これにより、ワークフローの特定の領域での完了を追跡できます。選択肢に表示されるのは最初の 500 件までのセクションです。それ以外は ID を入力してください。"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.display_name": {
           "source": "Filter query",

@@ -9,7 +9,7 @@ import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooConnection } from '../helpers/constants';
-import { getOptionalOdooId } from '../helpers/supply-chain';
+import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
 
 const OdooNewLeadTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ODOO_APP_NAME,
@@ -53,14 +53,16 @@ const OdooNewLeadTrigger = QoreAppCreator.createLocalizedTrigger({
         element_type: 'integer',
       },
       required: false,
+      element_allowed_values_creatable: true,
       get_element_allowed_values: getOdooLeadTagAllowedValues,
     },
   },
   event_function: async (context, update, should_stop) => {
     const connection = getOdooConnection(context);
 
-    const { company_id, team_id, stage_id, lead_type, tag_ids } = context?.opts || {};
+    const { company_id, team_id, stage_id, lead_type } = context?.opts || {};
     const user_id = getOptionalOdooId(context?.opts?.user_id, 'user_id');
+    const tag_ids = context?.opts?.tag_ids?.map((id) => getOdooId(id, 'tag_ids'));
 
     const getItems = () => {
       return fetchLatestOdooLeadsForTriggers({
@@ -86,6 +88,7 @@ const OdooNewLeadTrigger = QoreAppCreator.createLocalizedTrigger({
   },
   get_example_event_data: async (context) => {
     getOptionalOdooId(context?.opts?.user_id, 'user_id');
+    context?.opts?.tag_ids?.forEach((id) => getOdooId(id, 'tag_ids'));
     const connection = getOdooConnection(context);
 
     const leads = await fetchLatestOdooLeadsForTriggers({
