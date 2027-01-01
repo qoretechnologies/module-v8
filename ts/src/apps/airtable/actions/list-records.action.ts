@@ -9,6 +9,7 @@ import { getAirtableTableFieldsAllowedValues } from '../helpers/get-table-fields
 import { getAirtableTableIdAllowedValues } from '../helpers/get-table-id-allowed-values';
 import { AirtableTimezoneAllowedValues } from '../helpers/get-timezone-allowed-values';
 import { getAirtableViewsAllowedValues } from '../helpers/get-view-id-allowed-values';
+import { escapeFormulaValue } from '../helpers/record-based/apply-where-condition';
 
 const options = {
   base_id: {
@@ -145,9 +146,9 @@ const listRecords = QoreAppCreator.createLocalizedAction<typeof options>({
       const filterType = filter.type || 'equals';
 
       if (filterType === 'contains') {
-        filterByFormula = `FIND('${filter.value}', {${filter.field}})`;
+        filterByFormula = `FIND(${escapeFormulaValue(`${filter.value}`)}, {${filter.field}})`;
       } else if (filterType === 'equals') {
-        filterByFormula = `{${filter.field}} = '${filter.value}'`;
+        filterByFormula = `{${filter.field}} = ${escapeFormulaValue(`${filter.value}`)}`;
       }
     }
 

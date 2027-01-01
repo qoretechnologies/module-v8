@@ -161,6 +161,15 @@ const limited = (
 const MEETING = { conference: 'conferenceRecords/1' };
 const lists: IList[] = [
   {
+    name: 'Airtable, bases',
+    label: 'Airtable, bases',
+    read: () =>
+      require('../apps/airtable/helpers/record-based/constants').getAirtableBasesMap({
+        token: 'made-up',
+      }),
+    page: (ids, position) => ({ bases: objects(ids), offset: position }),
+  },
+  {
     name: 'Airtable, list records',
     label: 'Airtable, records',
     read: action('airtable/actions/list-records.action', { base_id: 'b', table_id: 't' }),
@@ -323,14 +332,6 @@ const lists: IList[] = [
     path: /\/(RE1\/Transcriptions|things)\.json/,
     other: () => ({ recordings: [{ sid: 'RE1' }], next_page_uri: null }),
   },
-  limited(
-    'Airtable, bases',
-    () =>
-      require('../apps/airtable/helpers/record-based/constants').getAirtableBasesMap({
-        token: 'made-up',
-      }),
-    (ids, position) => ({ bases: objects(ids), offset: position })
-  ),
   limited(
     'Zendesk, custom_objects',
     choice('zendesk/helpers/get-custom-object-allowed-values', 'getCustomObjectAllowedValues'),

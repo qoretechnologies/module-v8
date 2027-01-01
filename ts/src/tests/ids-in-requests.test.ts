@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // IDs and texts that stand in an address, a filter or a query, beside the fields of typed-ids.test.ts
+import { getAirtableBaseIdByName } from '../apps/airtable/helpers/record-based/constants';
 import { fetchBusinessCentralRecords } from '../apps/business-central/helpers/constants';
 import { inventedConnection, inventedOptions } from './helpers/invented-values';
 import { StandInService } from './helpers/stand-in-service';
@@ -155,4 +156,49 @@ it('writes a quote twice in a filter of Business Central', async () => {
   expect(requests).toHaveLength(1);
   const url = new URL(requests[0].split(' ')[1], 'https://example.com');
   expect(url.searchParams.get('$filter')).toBe("displayName eq 'Anna''s'");
+});
+
+describe('A request of Airtable', () => {
+  const call = (name: string, opts: Record<string, unknown>, answer: unknown) =>
+    run(
+      () =>
+        itemOf('airtable', name).api_function(opts, {}, { conn_opts: inventedConnection, opts }),
+      answer
+    );
+  const queryOf = (request: string) =>
+    new URL(request.split(' ')[1], 'https://example.com').searchParams;
+
+  it.each([
+    ['equals', "{Name} = 'Anna\\'s \\\\'"],
+    ['contains', "FIND('Anna\\'s \\\\', {Name})"],
+  ])('has a filter of type "%s" whose text ends only at its own quote', async (type, formula) => {
+    const filter = { field: 'Name', value: "Anna's \\", type };
+    const opts = { base_id: 'app1', table_id: 'tbl1', filter };
+    const { requests, error } = await call('list_records', opts, { records: [] });
+    expect(error).toBeUndefined();
+    expect(requests).toHaveLength(1);
+    expect(queryOf(requests[0]).get('filterByFormula')).toBe(formula);
+  });
+
+  it('for the bases starts at the given offset', async () => {
+    const given = await call('list_bases', { offset: 'itr1/app1' }, { bases: [] });
+    expect(given.requests.map((request) => queryOf(request).get('offset'))).toEqual(['itr1/app1']);
+    const none = await call('list_bases', {}, { bases: [] });
+    expect(none.requests.map((request) => queryOf(request).has('offset'))).toEqual([false]);
+  });
+
+  it('finds a base by its name also on a later page', async () => {
+    const pages = [
+      {
+        bases: Array.from({ length: 1000 }, (_, i) => ({ id: `app${i}`, name: `b${i}` })),
+        offset: 'o1',
+      },
+      { bases: [{ id: 'appLast', name: 'last' }] },
+    ];
+    const { result, error } = await service.run({ answer: () => pages.shift() }, () =>
+      getAirtableBaseIdByName({ token: 't', baseName: 'last' })
+    );
+    expect(error).toBeUndefined();
+    expect(result).toBe('appLast');
+  });
 });

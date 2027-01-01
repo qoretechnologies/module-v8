@@ -56,7 +56,8 @@ export const buildAirtableFilterFormula = (
   }
 };
 
-const escapeFormulaValue = (value: any): string => {
+/** Writes a value as a part of a formula; a text ends only at its own quote */
+export const escapeFormulaValue = (value: any): string => {
   if (value === null || value === undefined) {
     return 'BLANK()';
   }
@@ -69,7 +70,7 @@ const escapeFormulaValue = (value: any): string => {
     return String(value);
   }
 
-  const stringValue = String(value).replace(/'/g, "\\'");
+  const stringValue = String(value).replace(/[\\']/g, '\\$&');
   return `'${stringValue}'`;
 };
 
