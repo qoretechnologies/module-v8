@@ -2977,6 +2977,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
+    #! Calls reapUnreapedProcs(); in a thread that was stopped, children that cannot be reaped are kept without an error
+    static private:internal reapOlderProcs() {
+        try {
+            reapUnreapedProcs();
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
+    }
+
     #! Closes the command socket if it still belongs to the given child generation (strictly OUTSIDE @ref m)
     /** @param target the child process
         @param no_wait if @ref True, nothing is done if another thread holds the lock
@@ -3027,6 +3038,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
         proceeding must wait on the pinned handle here with a finite guard.
 
+        Older children that are retained in @ref unreaped_procs are reaped after that.
+
         @param target the pinned Process handle to terminate and reap (defaults to @ref proc)
 
         @return True if the child is confirmed exited and reaped; False if termination failed while
@@ -3034,15 +3047,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @a target is retained in @ref unreaped_procs for later reaping)
     */
     private:internal bool terminateAndWait(*Process target = proc) {
-        try {
-            reapUnreapedProcs();
-        } catch () {
-            # in a thread that was stopped they are kept, and the steps below run
-            if (!TSAI::isStopped()) {
-                rethrow;
-            }
-        }
         if (!target) {
+            reapOlderProcs();
             return True;
         }
         int pid = target.id();
@@ -3093,6 +3099,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 error("Error waiting for terminated child PID %d: %s", pid, TSAI::getExceptionText(ex));
                 wait_err = sprintf("%s: %s", ex.err, ex.desc);
             }
+        }
+        {
+            # only after the steps for this child, so that an error here does not leave it running
+            on_error {
+                if (!reaped) {
+                    defer_thread_cancel(\retainUnreapedProc(), target);
+                }
+            }
+            reapOlderProcs();
         }
         if (!reaped) {
             if (!wait_err) {
