@@ -288,12 +288,27 @@ describe.each(lists)('the choices of $name', (list) => {
 });
 
 describe.each(lists.filter(({ app }) => app.offset))('the choices of $name', (list) => {
-  it('end at a page without entries', async () => {
-    const pages = [list.app.answer([1, 2], undefined, 9), list.app.answer([], undefined, 9)];
-    const { values, error, positions } = await read(list, () => pages.shift()!);
+  it.each([
+    ['after other entries', [1, 2]],
+    ['at the start', []],
+  ])(
+    'end with an error at a page without entries %s if the service counts more',
+    async (_name, first) => {
+      const pages = [list.app.answer(first, undefined, 9), list.app.answer([], undefined, 9)];
+      const { values, error, positions } = await read(list, () => pages.shift()!);
+      expect(values).toBeUndefined();
+      expect(String(error)).toContain(
+        `The list is incomplete: the service counts 9 entries, but gives only ${first.length}`
+      );
+      expect(positions).toHaveLength(first.length ? 2 : 1);
+    }
+  );
+
+  it('end at a page without entries if the service counts no more now', async () => {
+    const pages = [list.app.answer([1, 2], undefined, 9), list.app.answer([], undefined, 2)];
+    const { values, error } = await read(list, () => pages.shift()!);
     expect(error).toBeUndefined();
     expect(values).toEqual([1, 2]);
-    expect(positions).toHaveLength(2);
   });
 });
 
@@ -372,10 +387,22 @@ describe('the position after a page', () => {
     [50, 50, 120, '100'],
     [100, 20, 120, undefined],
     [50, 50, 100, undefined],
-    [50, 0, 120, undefined],
+    [120, 0, 120, undefined],
+    [0, 0, 0, undefined],
     [0, 50, undefined, '50'],
     [50, 0, undefined, undefined],
   ])('at %p with %p of %p entries is %p', (offset, count, total, expected) => {
-    expect(nextOffset(offset, range(0, count), total)).toBe(expected);
+    expect(nextOffset(offset, range(0, count), total, 'App, list')).toBe(expected);
+  });
+
+  it.each([
+    [0, 1],
+    [50, 120],
+  ])('at %p with no entries of %p is an error', (offset, total) => {
+    for (const items of [[], null, undefined]) {
+      expect(() => nextOffset(offset, items, total, 'App, list')).toThrow(
+        `App, list: The list is incomplete: the service counts ${total} entries, but gives only ${offset}`
+      );
+    }
   });
 });

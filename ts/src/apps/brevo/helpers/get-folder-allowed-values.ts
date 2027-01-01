@@ -17,12 +17,14 @@ export const getBrevoFolderAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createBrevoClient(token);
 
   try {
+    const name = 'Brevo, folders';
+
     return await readChoices(
-      'Brevo, folders',
+      name,
       async (position) => {
         const offset = Number(position ?? 0);
         const { body } = await client.contactsClient.getFolders(50, offset);
-        return { items: body.folders, next: nextOffset(offset, body.folders, body.count) };
+        return { items: body.folders, next: nextOffset(offset, body.folders, body.count, name) };
       },
       (folder) => ({
         value: folder.id,

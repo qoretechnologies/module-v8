@@ -1074,6 +1074,8 @@ rest_modifiers: {
       again
     - Attio, Canva, Figma, HubSpot (lists, forms), Notion (items of a data source), Sentry, Todoist and Zoho CRM: such a
       choice ends with the same error
+    - Brevo and Contentful: a choice ends with an error that says that it is incomplete if the service counts more
+      entries than it gives
     - Airtable (bases), Attio, Canva, Figma, HubSpot (lists, forms), Outlook, Sentry, Teams, Todoist, Zendesk (custom
       objects, fields) and Zoho CRM: a page without entries does not end a list or a choice if the service says that
       more pages follow

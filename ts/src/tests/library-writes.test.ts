@@ -277,6 +277,52 @@ it.each<TCall>([
   expect(error?.message).toContain(`${TEXT} (the answer can't be read)`);
 });
 
+describe.each<TCall>([
+  ['quickbooks', 'create_customer', { display_name: 'n' }],
+  ['airtable', 'create_record', { ...RECORD, name: 'n' }],
+  ['typeform', 'create_form', { title: 't' }],
+  ['typeform', 'delete_form', { form_id: 'f' }],
+])('%s %s, answered with a text that is not JSON', (...call) => {
+  const PAGE = '<html><body>the page of a proxy</body></html>';
+  const get = async (status: number, body: string | null) => {
+    const send = jest
+      .spyOn(global, 'fetch')
+      .mockImplementation(
+        async () => new Response(body, { status, headers: { 'content-type': 'text/html' } })
+      );
+    const { result, error } = await run(...call, {});
+    expect(send).toHaveBeenCalledTimes(1);
+
+    return { result, error };
+  };
+
+  it.each([200, 201, 202])('a success is unconfirmed: %i', async (status) => {
+    const { error } = await get(status, PAGE);
+    expect(error?.message).toContain(`${TEXT} (the answer can't be read)`);
+    expect(error?.message).not.toContain('proxy');
+  });
+
+  it.each([400, 403])('a refusal is one: %i', async (status) => {
+    const { error } = await get(status, PAGE);
+    expect(error).toBeDefined();
+    expect(error?.message).not.toContain(TEXT);
+  });
+});
+
+it.each<[string, Record<string, any>, number, string | null]>([
+  ['create_form', { title: 't' }, 200, ''],
+  ['create_form', { title: 't' }, 200, ' \n'],
+  ['delete_form', { form_id: 'f' }, 200, ''],
+  ['delete_form', { form_id: 'f' }, 204, null],
+])(
+  'Typeform %s %j: the status %i with the text %j is a success',
+  async (action, opts, status, body) => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => new Response(body, { status }));
+    const { error } = await run('typeform', action, opts, {});
+    expect(error).toBeUndefined();
+  }
+);
+
 it('QuickBooks: the choice to allow a document number twice is sent in the address, as by the library', async () => {
   const send = jest
     .spyOn(global, 'fetch')

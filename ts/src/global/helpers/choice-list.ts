@@ -47,15 +47,23 @@ export const readChoices = async <Item, Value>(
 };
 
 /**
- * The position of the next page for a service that takes the number of entries to skip: none after a page without
- * entries, or when all entries are read
+ * The position of the next page for a service that takes the number of entries to skip: none when all entries are
+ * read, or after a page without entries if the service doesn't count them.  A page without entries before the counted
+ * end is an error, as the list is incomplete
+ * @param list the app and the list, for the error
  */
 export const nextOffset = (
   offset: number,
   items: unknown[] | null | undefined,
-  total: number | undefined
+  total: number | undefined,
+  list: string
 ): string | undefined => {
   const next = offset + (items?.length ?? 0);
+  if (next === offset && total !== undefined && offset < total) {
+    throw new Error(
+      `${list}: The list is incomplete: the service counts ${total} entries, but gives only ${offset}`
+    );
+  }
 
   return next > offset && (total === undefined || next < total) ? String(next) : undefined;
 };

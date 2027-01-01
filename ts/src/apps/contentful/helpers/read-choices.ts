@@ -13,14 +13,17 @@ export const readContentfulChoices = <Item>(
   readPage: (page: { skip: number; limit: number }) => Promise<{ items: Item[]; total?: number }>,
   toChoice: (item: Item) => IQoreAllowedValue<string>,
   limit = 100
-) =>
-  readChoices(
-    `Contentful, ${list}`,
+) => {
+  const name = `Contentful, ${list}`;
+
+  return readChoices(
+    name,
     async (position) => {
       const skip = Number(position ?? 0);
       const { items, total } = await readPage({ skip, limit });
 
-      return { items, next: nextOffset(skip, items, total) };
+      return { items, next: nextOffset(skip, items, total, name) };
     },
     toChoice
   );
+};

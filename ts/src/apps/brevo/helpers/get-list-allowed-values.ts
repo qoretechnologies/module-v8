@@ -17,12 +17,14 @@ export const getBrevoListAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createBrevoClient(token);
 
   try {
+    const name = 'Brevo, lists';
+
     return await readChoices(
-      'Brevo, lists',
+      name,
       async (position) => {
         const offset = Number(position ?? 0);
         const { body } = await client.contactsClient.getLists(50, offset);
-        return { items: body.lists, next: nextOffset(offset, body.lists, body.count) };
+        return { items: body.lists, next: nextOffset(offset, body.lists, body.count, name) };
       },
       (list) => ({
         value: list.id,
