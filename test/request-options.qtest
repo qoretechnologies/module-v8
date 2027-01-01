@@ -636,8 +636,8 @@ class RequestOptionsTest inherits QUnit::Test {
             assertThrows("RUNTIME-TYPE-ERROR", sub () {
                 type(provider(token, "promise"), {"kind": "k", "other": "p" + ++serial});
             });
-            # the options are refused while the request is made; the next row checks the requests
-            values.waitFor(sprintf("promised-%s-%s", token, values.version));
+            # the function made its request before it returned the refused value
+            assertEq((sprintf("promised-%s-%s", token, values.version),), values.take());
         }
     }
 
