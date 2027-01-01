@@ -100,6 +100,12 @@ const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   },
   'Notion.new_database_item': { opts: { filter_properties: {} } },
   'Notion.updated_database_item': { opts: { filter_properties: {} } },
+  'Odoo.new_purchase_order': { opts: { partner_id: 7 } },
+  'Odoo.new_sale_order': { opts: { partner_id: 7 } },
+  'Odoo.new_transfer': { opts: { partner_id: 7 } },
+  'Odoo.updated_purchase_order': { opts: { partner_id: 7 } },
+  'Odoo.updated_sale_order': { opts: { partner_id: 7 } },
+  'Odoo.updated_transfer': { opts: { partner_id: 7 } },
   'Slack.new_reaction': { conn_opts: { authed_user: { access_token: 'fixture' } } },
 };
 
