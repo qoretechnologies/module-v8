@@ -55,12 +55,17 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         #! the logger of a test case that is kept longer than the test case; see checkReleased()
         *LoggerInterface last_logger;
 
+        #! the log files of the children
+        TmpDir child_logs();
+
         #! releases the event source of releasedSetupTest(); the logger that calls it does not hold it
         static *code release_call;
     }
 
     constructor() : Test("TsEventCheckpointProxyTest", "1.0") {
         DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        # each child writes its messages to a file there; see getChildMessages()
+        setenv("TS_PROXY_LOGDIR", child_logs.path);
         addTestCase("poll warnings reach the host", sub () {
             PollWarningCapture capture();
             assertEq(PollWarningCapture::expected(), capture.run(getConnection(), new WaitingObserver()));
@@ -1134,24 +1139,58 @@ public class TsEventCheckpointProxyTest inherits QUnit::Test {
         if (!JavaScriptProgramProxy::testHooksActive()) {
             testSkip("the test hooks of the proxies need the module with debugging enabled (--enable-debug)");
         }
-        # the listener has handled all that the function sent when it handles the end of the function
-        Counter ended(1);
-        JavaScriptProgramProxy::setTestEventTerminatedHook(sub () {
-            if (ended.getCount()) {
-                ended.dec();
-            }
-        });
+        RunLogger logger("js-event-checkpoint");
+        # the hook is called for the end of each event source of the process: only noted
+        JavaScriptProgramProxy::setTestEventTerminatedHook(\logger.noteEnd());
         on_exit JavaScriptProgramProxy::setTestEventTerminatedHook();
+        *LoggerInterface previous = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(previous);
+        hash<string, int> offsets = getChildLogSizes();
+
         TypeScriptActionEventDataProvider p = cast<TypeScriptActionEventDataProvider>(
             TypeScriptActionInterface::getDataProvider("js-openapi-test", getConnection())
                 .getChildProviderEx("js-event-checkpoint"));
+        p.setLogger(logger);
         Saver s();
         p.setCheckpointPersistence({"version": 1, "seq": 1, "state": {"cursor": 1, "more_arg": True}}, \s.save());
         p.registerObserver(new WaitingObserver());
         p.observersReady();
         on_exit p.stopEvents();
-        assertEq(0, ended.waitForZero(DeadlockGuard), "the event function ended in the child");
-        assertEq(({"version": 1, "seq": 2, "state": {"cursor": 2}},), s.get());
+        # the listener of this provider has handled all that the function sent, and has ended
+        {
+            on_error rethrow $1.err, sprintf("%s\n%s\n%s", $1.desc, logger.getText(), getChildMessages(offsets));
+            waitForValue(logger.ended, "the end of the listener of the provider");
+        }
+        list<hash<auto>> saved = s.get();
+        list<hash<auto>> expected = ({"version": 1, "seq": 2, "state": {"cursor": 2}},);
+        string label = "the position of the event function is stored; " + logger.getEnds();
+        if (saved != expected || p.isActive()) {
+            label += sprintf("\nmessages of this process:\n%s\nmessages of the children:\n%s", logger.getText(),
+                getChildMessages(offsets));
+        }
+        assertFalse(p.isActive(), label);
+        assertEq(expected, saved, label);
+    }
+
+    #! Returns the sizes of the log files of the children
+    private hash<string, int> getChildLogSizes() {
+        Dir d();
+        d.chdir(child_logs.path);
+        return map {$1: hstat(child_logs.path + DirSep + $1).size}, d.listFiles();
+    }
+
+    #! Returns the messages that the children have written since the given sizes of their log files
+    private string getChildMessages(hash<string, int> offsets) {
+        string rv = "";
+        foreach string name in (keys getChildLogSizes()) {
+            ReadOnlyFile f(child_logs.path + DirSep + name);
+            f.setPos(offsets{name} ?? 0);
+            if (*string text = f.read(-1)) {
+                rv += sprintf("%s:\n%s", name, text);
+            }
+        }
+        return rv;
     }
 
     #! Stopping a provider while the event listener stores its checkpoints returns
@@ -1782,6 +1821,61 @@ class ConnectionLogger inherits Logger {
     end() {
         ended = True;
         release.push(True);
+    }
+}
+
+#! Keeps the messages of this process with their threads, and tells when the event listener of an action has ended
+/** The listener is the one that starts while the object is the global logger: only its own thread counts
+*/
+class RunLogger inherits Logger {
+    public {
+        #! gets a value when the listener has ended
+        Queue ended();
+    }
+
+    private {
+        string action;
+        list<string> lines = ();
+        *int listener;
+        #! the threads that had the end of an event function
+        list<int> ends = ();
+        Mutex m();
+    }
+
+    constructor(string action) : Logger("run", LoggerLevel::getLevelAll()) {
+        self.action = action;
+    }
+
+    logArgs(LoggerLevel level, string msg, *softlist<auto> args) {
+        string text = vsprintf(msg, args);
+        int tid = gettid();
+        AutoLock al(m);
+        push lines, sprintf("%s TID %d %s", now_us().format("HH:mm:SS.xx"), tid, text);
+        if (!listener && text.find("Started event thread for PID") >= 0 && text.find("/" + action + " ") >= 0) {
+            listener = tid;
+        } else if (listener == tid && text.find("Stopped event thread for PID") >= 0) {
+            ended.push(True);
+        }
+    }
+
+    #! Notes that the calling thread has the end of an event function
+    noteEnd() {
+        {
+            AutoLock al(m);
+            push ends, gettid();
+        }
+        logArgs(LoggerLevel::getLevelInfo(), "the listener has the end of an event function");
+    }
+
+    #! Tells which threads had the end of an event function
+    string getEnds() {
+        AutoLock al(m);
+        return sprintf("listener: TID %y, ends of event functions: TIDs %y", listener, ends);
+    }
+
+    string getText() {
+        AutoLock al(m);
+        return lines.join("\n");
     }
 }
 
