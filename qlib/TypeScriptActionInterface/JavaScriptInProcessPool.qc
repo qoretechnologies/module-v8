@@ -112,6 +112,7 @@ public class JavaScriptInProcessPool {
         #! Gives the method to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
             "retirePoolProgram": \JavaScriptInProcessPool::retireProgram(),
+            "poolRunsInThread": \JavaScriptInProcessPool::runsInThread(),
         });
     }
 
@@ -250,16 +251,26 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         m.lock();
         on_exit m.unlock();
 
-        bool nested = exists tmap{gettid()};
-        if (!nested) {
-            foreach hash<InProcessProgramInfo> info in (amap.iterator()) {
-                if (info.pgm.isRunningInThread()) {
-                    nested = True;
-                    break;
-                }
+        return acquireIntern(hasProgram());
+    }
+
+    #! Returns True if the thread has a program or runs code of one (must be called with mutex locked)
+    private:internal bool hasProgram() {
+        if (tmap{gettid()}) {
+            return True;
+        }
+        foreach hash<InProcessProgramInfo> info in (amap.iterator()) {
+            if (info.pgm.isRunningInThread()) {
+                return True;
             }
         }
-        return acquireIntern(nested);
+        return False;
+    }
+
+    #! Returns True if the thread has a program of the pool or runs code of one, for the module's own code
+    private:internal static bool runsInThread(JavaScriptInProcessPool pool) {
+        AutoLock al(pool.m);
+        return pool.hasProgram();
     }
 
     #! Takes a program for the calling thread (must be called with mutex locked)

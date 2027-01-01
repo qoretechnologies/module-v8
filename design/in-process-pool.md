@@ -61,6 +61,11 @@ event function ends the start (`endEventStart()`) before it waits for a place in
 the pool held that decides that there is none, and before it runs the function in the catalogue's program. The maximum
 size of the pool counts for such a function as for any other, as it holds its program until it is stopped.
 
+Code that the function of an app calls keeps the program of this function until it returns, so it must not wait for a
+thread that can need the program. The updates and starts of a webhook trigger run one after the other (`update_lock`),
+and each can call a function of the app: such code gets `UPDATE-CONNECTION-ERROR` at once if another one is running
+(`lockForUpdate()`, `isCalledByApp()`), and nothing is changed.
+
 The function that removes a webhook at the service (`webhook_deregister`) gets such a program as well, until its call
 ends: the stop of a trigger does not wait for another call of the catalogue, such as the registration of an update that
 waits for the service. If no program can be made for it, or the pool's new programs do not have it, the call is made in

@@ -123,6 +123,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
             "clearAppCache": \TypeScriptActionDataProviderBase::clearAppCacheUnchecked(),
             "endEventStart": \TypeScriptActionDataProviderBase::endEventStart(),
+            "isCalledByApp": \TypeScriptActionDataProviderBase::isCalledByApp(),
             "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
             "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
             "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
@@ -998,6 +999,30 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             && TsaiProcessState::Internal.poolGetProgram(pool).isRunningInThread()) {
             TypeScriptActionDataProviderBase::throwNestedCall(api, "The function was not started");
         }
+    }
+
+    #! Returns True if an app's function has called the code that the thread runs, in a program that other calls use
+    /** Such code must not wait for another thread that can need the program: that of a catalogue, or one of the
+        in-process pool.  The program that an event function has for itself is not one of them
+    */
+    private:internal static bool isCalledByApp() {
+        if (*JavaScriptInProcessPool ip = TsaiProcessState::in_process_server) {
+            if (TsaiProcessState::Internal.poolRunsInThread(ip)) {
+                return True;
+            }
+        }
+        # most apps have the same pool
+        hash<string, bool> checked;
+        foreach JavaScriptProgramPool pool in (TsaiProcessState::app_pools.iterator()) {
+            string key = TsaiProcessState::Internal.poolUniqueHash(pool);
+            if (!checked{key}) {
+                checked{key} = True;
+                if (TsaiProcessState::Internal.poolGetProgram(pool).isRunningInThread()) {
+                    return True;
+                }
+            }
+        }
+        return False;
     }
 
     #! Throws the error of a call that would wait for the code that makes it

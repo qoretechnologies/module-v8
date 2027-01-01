@@ -182,6 +182,23 @@ class EventObserver inherits Observer {
     }
 }
 
+#! Calls code of the test for the first event, in the thread that runs the app's code
+class CallObserver inherits Observer {
+    private {
+        *code call;
+    }
+
+    constructor(code call) {
+        self.call = call;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        if (*code c = remove call) {
+            c();
+        }
+    }
+}
+
 class KeepAppender inherits LoggerAppenderWithLayout {
     public {
         list<string> lines = ();
@@ -212,6 +229,8 @@ class WebhookRegistrationTest inherits QUnit::Test {
         HookHost host;
         EventObserver observer;
         TmpDir dir();
+        #! the pool of the app's catalogue
+        JavaScriptProgramPool pool;
     }
 
     constructor() : Test("WebhookRegistration", "1.0", \ARGV) {
@@ -237,6 +256,13 @@ class WebhookRegistrationTest inherits QUnit::Test {
         addTestCase("a stop during an update", \updateStopTest());
         addTestCase("an update during a start", \updateStartTest());
         addTestCase("a start during an update", \startInUpdateTest());
+        foreach string first in (("update", "start")) {
+            addTestCase("code that an app's function calls updates a trigger during another " + first,
+                \updateInAppTest(), (first, False));
+            addTestCase("the in-process pool: code that an app's function calls updates a trigger during another "
+                + first, \updateInAppTest(), (first, True));
+        }
+        addTestCase("an update by code that an update of the same trigger calls", \updateInUpdateTest());
         addTestCase("a cancellation during an update", \updateCancelTest());
         addTestCase("a login in the headers of a connection", \updateHeadersTest());
         addTestCase("wrong objects for an update", \updateObjectsTest());
@@ -264,7 +290,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
         f.write(source);
         f.close();
-        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n" + source, path, sub (JavaScriptProgram pgm) {
                 # each program of the catalogue has the app: the removal of a webhook runs in one of its own
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
@@ -810,6 +836,95 @@ class WebhookRegistrationTest inherits QUnit::Test {
             assertEq((), service.getAddresses());
             assertEq(0, host.size());
         }
+    }
+
+    #! Runs code of the test that a function of the app calls, and waits until it has returned
+    private runInApp(bool in_pool, code c) {
+        if (!in_pool) {
+            pool.getProgram().getGlobal().callBack(c);
+            return;
+        }
+        Queue done();
+        TypeScriptActionEventDataProvider events = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider(App, getConnection("made-up-events"))
+                .getChildProviderEx("events"));
+        events.registerObserver(new CallObserver(sub () {
+            done.push(getError(c));
+        }));
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertNothing(done.get(Guard));
+    }
+
+    #! The code of an app's function does not wait for an update or a start that needs the program of this function
+    updateInAppTest(string first, bool in_pool) {
+        if (in_pool) {
+            # one program for all calls
+            TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 1));
+        }
+        on_exit if (in_pool) { TypeScriptActionInterface::shutdownInProcessServer(); }
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        AbstractDataProvider prov = getProvider(one);
+        if (first == "update") {
+            start(prov);
+        }
+        list<string> requests = service.requests;
+        Queue other();
+        hash<auto> rv;
+        runInApp(in_pool, sub () {
+            # the other thread has its turn when the host makes the webhook; its next step needs this program
+            Queue turn();
+            host.on_create = sub () { turn.push(True); };
+            background sub () {
+                other.push(getError(sub () {
+                    if (first == "update") {
+                        update(prov, two);
+                    } else {
+                        start(prov);
+                    }
+                }));
+            }();
+            rv.turn = turn.get(Guard);
+            TypeScriptAppRestConnection three = getConnection("made-up-three");
+            rv.ex = getError(sub () { update(prov, three); });
+            rv.requests = service.requests;
+        });
+        assertTrue(rv.turn);
+        assertEq("UPDATE-CONNECTION-ERROR", rv.ex.err, rv.ex.desc);
+        assertRegex("another update or start of it is running.*nothing has been changed", rv.ex.desc);
+        # the other thread has waited for the program until this code returned
+        assertEq(requests, rv.requests);
+        assertNothing(other.get(Guard));
+        checkUpdated(prov, first == "update" ? two : one, first == "update"
+            ? ("POST made-up-one", "POST made-up-two", "DELETE made-up-one")
+            : ("POST made-up-one",));
+        # the refused update can be repeated now
+        TypeScriptAppRestConnection three = getConnection("made-up-three");
+        update(prov, three);
+        assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == three);
+        stop(prov);
+        assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+    }
+
+    #! The thread that updates a trigger does not wait for itself
+    updateInUpdateTest() {
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one"));
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        TypeScriptAppRestConnection three = getConnection("made-up-three");
+        *hash<ExceptionInfo> ex;
+        host.on_create = sub () {
+            ex = getError(sub () { update(prov, three); });
+        };
+        update(prov, two);
+        assertEq("UPDATE-CONNECTION-ERROR", ex.err, ex.desc);
+        assertRegex("nothing has been changed", ex.desc);
+        # the update itself is done
+        checkUpdated(prov, two, ("POST made-up-one", "POST made-up-two", "DELETE made-up-one"));
+        stop(prov);
+        assertEq(0, host.size());
     }
 
     #! A trigger that is stopped during an update and started again registers once, with the new connection

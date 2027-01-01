@@ -177,6 +177,9 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
 
         A start waits for the end of an update of the connection that is running, and registers with the new connection;
         see updateConnectionObjects()
+
+        @throw UPDATE-CONNECTION-ERROR another update or start of the trigger is running, and the calling code must not
+        wait for it, as it is called by this update or start or by the function of an app; the trigger is not started
     */
     observersReady() {
         *hash<auto> options = TSAI::getDataContextHash();
@@ -211,7 +214,8 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         }
         # also if the wait for the update is cancelled: the trigger can be started again
         on_error dropWebhook(state, start);
-        AutoLock al(update_lock);
+        lockForUpdate("started", "the trigger is not started");
+        on_exit update_lock.unlock();
         {
             AutoLock rl(reg_lock);
             if (!state.isCurrent(start)) {
@@ -221,6 +225,28 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
             start_waits = False;
         }
         makeWebhook(state, start, self, NOTHING, options);
+    }
+
+    #! Acquires \c update_lock: waits for the end of another update or start, unless the caller must not wait
+    /** Code that an app's function has called keeps the program of the app until it returns, and the other update can
+        need this program to register the webhook: each would wait for the other one.  Code that the other update calls
+        would wait for itself
+
+        @param action what the caller wants to do, for the error
+        @param state the state of the trigger, for the error
+    */
+    private:internal lockForUpdate(string action, string state) {
+        # only the calling thread can change that it has the lock
+        bool refused = update_lock.lockOwner();
+        if (!refused && !update_lock.trylock()) {
+            return;
+        }
+        if (refused || TsaiProcessState::Internal.isCalledByApp()) {
+            throw "UPDATE-CONNECTION-ERROR", sprintf("data provider %y cannot be %s now: another update or start of it "
+                "is running, and the calling code is called by that one or by the function of an app, so it cannot "
+                "wait for the end; %s; repeat the call after the calling code has returned", name, action, state);
+        }
+        update_lock.lock();
     }
 
     #! Makes a webhook of the host and registers it with the service
@@ -379,6 +405,11 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         deregisters the webhook before the update goes on.  A stop does not wait.  A trigger that is stopped during an
         update stays stopped, with the new connection if it was not refused.
 
+        Code that the function of an app calls does not wait for another update or start of the trigger, which can need
+        the program that this function has: it gets an error at once, and can repeat the call after it has returned, for
+        example in another thread that gets the connection from a queue.  The same applies to code that the other update
+        or start calls in its own thread.
+
         If the calling thread is cancelled, the trigger is never left started without a webhook: it keeps the former
         one, has the new one, or is stopped, and can be started again.  If the update is done when the thread is
         cancelled, it returns, and the cancellation stays pending.  Otherwise the cancellation is raised, also in place
@@ -388,7 +419,9 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
 
         @throw TS-TENANT-ERROR the calling code is a tenant's, or it is sandboxed and has limits that the app's code
         would not have; nothing has been changed, and the host can update the connection
-        @throw UPDATE-CONNECTION-ERROR \a conn is no RestConnection object or \a connobj is no RestClient object
+        @throw UPDATE-CONNECTION-ERROR \a conn is no RestConnection object or \a connobj is no RestClient object, or
+        another update or start of the trigger is running, and the calling code must not wait for it, as it is called by
+        this update or start or by the function of an app; nothing has been changed
         @throw WEBHOOK-DEREGISTRATION-ERROR the update is done, but the service did not delete the former webhook; it
         can still be registered there, and its events are not taken
 
@@ -421,7 +454,8 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
     #! Updates the connection of a provider; see updateConnectionObjects()
     private:internal static updateWebhook(TypeScriptActionWebhookEventDataProvider prov, RestConnection conn,
             RestClient client) {
-        AutoLock al(prov.update_lock);
+        prov.lockForUpdate("updated", "nothing has been changed");
+        on_exit prov.update_lock.unlock();
         prov.updateWebhookIntern(conn, client);
     }
 

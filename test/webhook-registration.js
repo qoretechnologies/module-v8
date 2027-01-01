@@ -18,6 +18,9 @@ const send = async (ctx, method, path, body) => {
     return await r.json();
 };
 
+// calls a function of the test in this program
+globalThis.callBack = (f) => f();
+
 exports.actionsCatalogue = {
     registerAppActions: (api) => {
         api.registerApp({
@@ -35,6 +38,18 @@ exports.actionsCatalogue = {
             "webhook_method": "POST",
             "webhook_register": async (ctx, url) => await send(ctx, "POST", "/hooks", {url}),
             "webhook_deregister": async (ctx, url, reginfo) => { await send(ctx, "DELETE", "/hooks/" + reginfo.id); },
+        });
+        // gives one event, whose observer runs in the program of this function
+        api.registerAction({
+            "app": "webhook-reg", "action": "events", "display_name": "e", "short_desc": "e", "desc": "e",
+            "action_code": 1,
+            "event_info": {"desc": "e", "type": {"type": "hash", "fields": {"id": o("id")}}},
+            "event_function": async (ctx, update, should_stop) => {
+                update({"id": "first"});
+                while (!should_stop()) {
+                    await new Promise((resolve) => setTimeout(resolve, 10));
+                }
+            },
         });
     },
 };

@@ -1165,7 +1165,9 @@ rest_modifiers: {
       under a sandbox without limits starts the events again with the new connection
     - @b Behaviour @b change: an update of the connection of a webhook trigger registers its webhook again with the new
       connection.  The new attribute \c webhook_single of a trigger tells that the service keeps only one webhook: the
-      former one is then removed first
+      former one is then removed first.  Updates and starts of a trigger run one after the other; code that the
+      function of an app calls does not wait for another one that is running, but gets \c UPDATE-CONNECTION-ERROR, and
+      nothing is changed
     - without a process server or an in-process pool, the function that removes a webhook at the service runs in a
       program of its own, so that the stop of a trigger does not wait for another call of its catalogue
     - @b Behaviour @b change: if an event function that runs in the current process cannot be called or ends with an
