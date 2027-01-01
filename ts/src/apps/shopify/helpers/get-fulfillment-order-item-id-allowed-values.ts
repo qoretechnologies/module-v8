@@ -12,14 +12,14 @@ export const getShopifyFulfillmentOrderLineItemIdAllowedValues: TQoreGetAllowedV
     return [];
   }
 
-  if (!fulfillmentOrderId.includes('gid://shopify')) {
+  if (!fulfillmentOrderId.startsWith('gid://shopify/FulfillmentOrder/')) {
     fulfillmentOrderId = `gid://shopify/FulfillmentOrder/${fulfillmentOrderId}`;
   }
 
   try {
     const query = `
-      query {
-        fulfillmentOrder(id: "${fulfillmentOrderId}") {
+      query fulfillmentOrder($id: ID!) {
+        fulfillmentOrder(id: $id) {
           lineItems(first: 100) {
             edges {
               node {
@@ -44,7 +44,9 @@ export const getShopifyFulfillmentOrderLineItemIdAllowedValues: TQoreGetAllowedV
       }
     `;
 
-    const response = await executeShopifyGraphQL(context as TShopifyContextWithConn, query);
+    const response = await executeShopifyGraphQL(context as TShopifyContextWithConn, query, {
+      id: fulfillmentOrderId,
+    });
 
     if (!response.data?.fulfillmentOrder?.lineItems?.edges) {
       return [];

@@ -7,6 +7,7 @@ import { AttioError } from '../constants';
 import { TAttioAttribute } from './get-object-properties';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { fetchAttioAllowedValues } from './client';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const mapAttioObjectToAllowedValue = (item: TAttioAttribute): IQoreAllowedValue<string> => {
   return {
@@ -34,7 +35,7 @@ export const getAttioObjectAttributesAllowedValues: TQoreGetAllowedValuesFunctio
 
     return await fetchAttioAllowedValues<TAttioAttribute>({
       token,
-      path: `objects/${object}/attributes`,
+      path: `objects/${encodePathId(object, 'object', AttioError)}/attributes`,
       method: 'GET',
       mapItemToAllowedValue: mapAttioObjectToAllowedValue,
     });
@@ -57,7 +58,7 @@ export const getAttioObjectUniqueAttributesAllowedValues: TQoreGetAllowedValuesF
 
     return await fetchAttioAllowedValues<TAttioAttribute>({
       token,
-      path: `objects/${object}/attributes`,
+      path: `objects/${encodePathId(object, 'object', AttioError)}/attributes`,
       method: 'GET',
       filterItems: (item) => item.is_unique,
       mapItemToAllowedValue: mapAttioObjectToAllowedValue,

@@ -420,8 +420,8 @@
           "message": "Die ID des abzurufenden Gruppenraums"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X3NwYWNl.option.aWQ.desc": {
-          "source": "The unique identifier of the Google Chat space you want to get information about.",
-          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums, über den Sie Informationen abrufen möchten."
+          "source": "The unique identifier of the Google Chat space you want to get information about. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums, über den Sie Informationen abrufen möchten. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.display_name": {
           "source": "List members",
@@ -444,8 +444,8 @@
           "message": "Die ID des Gruppenraums, dessen Mitglieder aufgelistet werden sollen"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space whose members you want to list.",
-          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums, dessen Mitglieder Sie auflisten möchten."
+          "source": "The unique identifier of the Google Chat space whose members you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums, dessen Mitglieder Sie auflisten möchten. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.option.cGFnZVNpemU.display_name": {
           "source": "Page size",
@@ -572,8 +572,8 @@
           "message": "Die ID des Gruppenraums"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums."
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -584,8 +584,8 @@
           "message": "Die ID des abzurufenden Mitglieds"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "The unique identifier of the member you want to get information about.",
-          "message": "Die eindeutige Kennung des Mitglieds, über das Sie Informationen abrufen möchten."
+          "source": "The unique identifier of the member you want to get information about. The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123).",
+          "message": "Die eindeutige Kennung des Mitglieds, über das Sie Informationen abrufen möchten. Zur Auswahl stehen höchstens die ersten 1000 Mitglieder; geben Sie für ein anderes dessen ID (spaces/AAAA/members/123) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.display_name": {
           "source": "List messages",
@@ -608,8 +608,8 @@
           "message": "Die ID des Bereichs, aus dem Nachrichten aufgelistet werden sollen"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space whose messages you want to list.",
-          "message": "Die eindeutige Kennung des Google Chat-Bereichs, dessen Nachrichten Sie auflisten möchten."
+          "source": "The unique identifier of the Google Chat space whose messages you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Die eindeutige Kennung des Google Chat-Bereichs, dessen Nachrichten Sie auflisten möchten. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.option.cGFnZVNpemU.display_name": {
           "source": "Page size",
@@ -732,8 +732,8 @@
           "message": "Die ID des Gruppenraums"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums."
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lc3NhZ2U.option.bWVzc2FnZUlk.display_name": {
           "source": "Message ID",
@@ -768,8 +768,8 @@
           "message": "Die ID des Gruppenraums"
         },
         "app.R29vZ2xlQ2hhdA.action.ZGVsZXRlX21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums."
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Die eindeutige Kennung des Google Chat-Gruppenraums. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         },
         "app.R29vZ2xlQ2hhdA.action.ZGVsZXRlX21lc3NhZ2U.option.bWVzc2FnZUlk.display_name": {
           "source": "Message ID",
@@ -816,8 +816,8 @@
           "message": "Die ID des Bereichs, an den die Nachricht gesendet werden soll"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space where you want to send the message.",
-          "message": "Die eindeutige Kennung des Google Chat-Bereichs, an den Sie die Nachricht senden möchten."
+          "source": "The unique identifier of the Google Chat space where you want to send the message. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA). Check it: a wrong ID can hit another space.",
+          "message": "Die eindeutige Kennung des Google Chat-Bereichs, an den Sie die Nachricht senden möchten. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein. Prüfen Sie die ID: Eine falsche kann einen anderen Gruppenbereich treffen."
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.dGV4dA.display_name": {
           "source": "Text",
@@ -864,8 +864,8 @@
           "message": "Der Google Chat-Bereich, der auf neue Nachrichten überwacht werden soll"
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space.",
-          "message": "Wählen Sie den Google Chat-Bereich aus, den Sie auf neue Nachrichten überwachen möchten. Der Auslöser wird aktiviert, wann immer eine neue Nachricht in diesem Bereich gepostet wird."
+          "source": "Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Wählen Sie den Google Chat-Bereich aus, den Sie auf neue Nachrichten überwachen möchten. Der Auslöser wird aktiviert, wann immer eine neue Nachricht in diesem Bereich gepostet wird. Zur Auswahl stehen höchstens die ersten 1000 Gruppenbereiche; geben Sie für einen anderen dessen ID (spaces/AAAA) ein."
         }
       }
     }

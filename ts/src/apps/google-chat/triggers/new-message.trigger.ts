@@ -5,6 +5,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
 import { getGoogleChatSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
+import { spacePath } from '../helpers/typed-id';
 
 const GoogleChatNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_CHAT_APP_NAME,
@@ -14,6 +15,7 @@ const GoogleChatNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
     spaceId: {
       required: true,
       type: 'string',
+      allowed_values_creatable: true,
       get_allowed_values: getGoogleChatSpaceIdAllowedValues,
     },
   },
@@ -25,8 +27,10 @@ const GoogleChatNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: GoogleChatError,
     });
 
+    // a wrong ID ends the trigger here: a poll that fails is only repeated
+    const path = spacePath(spaceId, 'spaceId', 'messages');
     const getItems = () => {
-      return fetchLatestMessages(token, spaceId);
+      return fetchLatestMessages(token, path);
     };
 
     await pollCreatedItemsForTrigger({
@@ -46,7 +50,8 @@ const GoogleChatNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: GoogleChatError,
     });
 
-    const messages = await fetchLatestMessages(token, spaceId);
+    const path = spacePath(spaceId, 'spaceId', 'messages');
+    const messages = await fetchLatestMessages(token, path);
 
     return messages?.length > 0 ? messages[0] : null;
   },
@@ -170,7 +175,7 @@ const GoogleChatNewMessageTrigger = QoreAppCreator.createLocalizedTrigger({
 
 export default GoogleChatNewMessageTrigger;
 
-const fetchLatestMessages = async (token: string, spaceId: string) => {
+const fetchLatestMessages = async (token: string, path: string) => {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
@@ -178,7 +183,7 @@ const fetchLatestMessages = async (token: string, spaceId: string) => {
       data: chat_v1.Schema$ListMessagesResponse;
     }>(
       {
-        path: `/v1/${spaceId}/messages`,
+        path,
         params: {
           pageSize: limit.toString(),
           orderBy: 'createTime desc',

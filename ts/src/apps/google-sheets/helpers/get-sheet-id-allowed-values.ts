@@ -5,6 +5,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { GoogleSheetsError } from '../constants';
 import { createGoogleSheetsClient } from './constants';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getGoogleSheetIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -20,6 +21,11 @@ export const getGoogleSheetIdAllowedValues: TQoreGetAllowedValuesFunction<
   if (!spreadsheetId) {
     throw new GoogleSheetsError('Spreadsheet ID is required to get sheet IDs');
   }
+  checkPathId(
+    spreadsheetId,
+    context?.opts?.spreadsheet_id ? 'spreadsheet_id' : 'source_spreadsheet_id',
+    GoogleSheetsError
+  );
 
   try {
     const sheetsClient = createGoogleSheetsClient(token);

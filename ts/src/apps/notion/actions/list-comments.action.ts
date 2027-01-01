@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { idText } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionPageAllowedValues } from '../helpers/get-page-allowed-values';
@@ -45,7 +46,7 @@ const listComments = QoreAppCreator.createLocalizedAction<typeof options>({
       const response = await client.comments.list({
         page_size: page_size || 20,
         start_cursor: next_cursor || undefined,
-        block_id: block_id || '',
+        block_id: idText(block_id, 'block_id', NotionError),
       });
 
       return omit(

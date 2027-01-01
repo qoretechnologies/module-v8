@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from './constants';
 import { nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -20,6 +21,7 @@ export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: GoogleTasksError,
   });
 
+  checkPathId(taskList, 'taskList', GoogleTasksError);
   const client = createGoogleTasksClient(token);
   try {
     const initialTasksResponse = await client.tasks.list({

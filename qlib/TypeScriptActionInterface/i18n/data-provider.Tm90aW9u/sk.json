@@ -480,8 +480,8 @@
           "message": "Diskusné vlákno, na ktoré chcete odpovedať"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.ZGlzY3Vzc2lvbl9pZA.desc": {
-          "source": "Select the discussion thread where you want to add your comment",
-          "message": "Vyberte diskusné vlákno, do ktorého chcete pridať svoj komentár"
+          "source": "Select the discussion thread where you want to add your comment. The list of choices has at most 5000 discussions, from the 100 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another discussion",
+          "message": "Vyberte diskusné vlákno, do ktorého chcete pridať svoj komentár. Ponuka obsahuje najviac 5000 diskusií zo 100 naposledy zmenených stránok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú diskusiu"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -516,8 +516,8 @@
           "message": "Stránka Notion, ktorú chcete komentovať"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add a comment",
-          "message": "Vyberte stránku Notion, na ktorú chcete pridať komentár"
+          "source": "Select the Notion page where you want to add a comment. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Vyberte stránku Notion, na ktorú chcete pridať komentár. Ponuka obsahuje najviac 1000 naposledy zmenených stránok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú stránku"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -552,8 +552,8 @@
           "message": "Stránka Notion, ku ktorej sa má pripojiť obsah"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add content",
-          "message": "Vyberte stránku Notion, na ktorú chcete pridať obsah"
+          "source": "Select the Notion page where you want to add content. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Vyberte stránku Notion, na ktorú chcete pridať obsah. Ponuka obsahuje najviac 1000 naposledy zmenených stránok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú stránku"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.Y29udGVudA.display_name": {
           "source": "Content",
@@ -636,8 +636,8 @@
           "message": "Nadradená stránka, kde sa nová stránka vytvorí"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.cGFnZQ.desc": {
-          "source": "Select the parent page under which the new page will be created",
-          "message": "Vyberte nadradenú stránku, pod ktorou sa nová stránka vytvorí"
+          "source": "Select the parent page under which the new page will be created. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Vyberte nadradenú stránku, pod ktorou sa nová stránka vytvorí. Ponuka obsahuje najviac 1000 naposledy zmenených stránok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú stránku"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.dGl0bGU.display_name": {
           "source": "Page title",
@@ -732,8 +732,8 @@
           "message": "Stránka Notion, ktorú chcete načítať"
         },
         "app.Tm90aW9u.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page you want to get information about",
-          "message": "Vyberte stránku Notion, o ktorej chcete získať informácie"
+          "source": "Select the Notion page you want to get information about. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID",
+          "message": "Vyberte stránku Notion, o ktorej chcete získať informácie. Ponuka obsahuje najviac 1000 naposledy zmenených stránok; pre inú zadajte jej ID"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.display_name": {
           "source": "List comments",
@@ -780,8 +780,8 @@
           "message": "Stránka alebo blok, pre ktoré sa majú vypísať komentáre"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.option.YmxvY2tfaWQ.desc": {
-          "source": "Select the Notion page or block you want to retrieve comments from",
-          "message": "Vyberte stránku alebo blok v Notion, z ktorých chcete získať komentáre"
+          "source": "Select the Notion page or block you want to retrieve comments from. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID",
+          "message": "Vyberte stránku alebo blok v Notion, z ktorých chcete získať komentáre. Ponuka obsahuje najviac 1000 naposledy zmenených stránok; pre inú zadajte jej ID"
         },
         "app.Tm90aW9u.action.bGlzdF9wYWdlcw.display_name": {
           "source": "List pages",
@@ -988,8 +988,8 @@
           "message": "Položka databázy na aktualizáciu"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.aXRlbV9pZA.desc": {
-          "source": "Select the specific database item (page) you want to update",
-          "message": "Vyberte konkrétnu položku databázy (stránku), ktorú chcete aktualizovať"
+          "source": "Select the specific database item (page) you want to update. The list of choices has at most the 500 most recently changed items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Vyberte konkrétnu položku databázy (stránku), ktorú chcete aktualizovať. Ponuka obsahuje najviac 500 naposledy zmenených položiek; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú položku"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.cHJvcGVydGllcw.display_name": {
           "source": "Properties",
@@ -1220,8 +1220,8 @@
           "message": "Stránka Notion na monitorovanie aktualizácií"
         },
         "app.Tm90aW9u.action.dXBkYXRlZF9wYWdl.option.cGFnZQ.desc": {
-          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated.",
-          "message": "Vyberte konkrétnu stránku Notion, ktorú chcete monitorovať pre zmeny. Spúšťač sa aktivuje vždy, keď sa táto stránka upraví alebo aktualizuje."
+          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID.",
+          "message": "Vyberte konkrétnu stránku Notion, ktorú chcete monitorovať pre zmeny. Spúšťač sa aktivuje vždy, keď sa táto stránka upraví alebo aktualizuje. Ponuka obsahuje najviac 1000 naposledy zmenených stránok; pre inú zadajte jej ID."
         }
       }
     }

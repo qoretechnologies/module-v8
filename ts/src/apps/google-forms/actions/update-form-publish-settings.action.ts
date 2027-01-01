@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_FORMS_APP_NAME, GoogleFormsError } from '../constants';
 import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const options = {
   form_id: {
@@ -40,6 +41,7 @@ const updateFormPublishSettings = QoreAppCreator.createLocalizedAction<typeof op
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
+    checkPathId(form_id, 'form_id', GoogleFormsError);
 
     const isAcceptingResponses = obj?.is_accepting_responses;
     const isPublished = obj?.is_published;

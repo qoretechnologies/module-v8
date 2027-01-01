@@ -492,8 +492,8 @@
           "message": "Der Pfad zur Firestore-Sammlung"
         },
         "app.RmlyZXN0b3Jl.action.Z2V0X2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Der vollständige Pfad zur Sammlung, die das Dokument enthält. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Der vollständige Pfad zur Sammlung, die das Dokument enthält. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection. Zur Auswahl stehen höchstens die ersten 1000 Sammlungen; geben Sie für eine andere deren ID (users/anna/orders) ein"
         },
         "app.RmlyZXN0b3Jl.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.display_name": {
           "source": "Document ID",
@@ -504,8 +504,8 @@
           "message": "Die ID des abzurufenden Dokuments"
         },
         "app.RmlyZXN0b3Jl.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created.",
-          "message": "Die eindeutige Kennung des Dokuments, das Sie abrufen möchten. Dies ist die Dokument-ID, die entweder automatisch generiert oder beim Erstellen des Dokuments angegeben wurde."
+          "source": "The unique identifier of the document you want to retrieve. This is the document ID that was either auto-generated or specified when the document was created. The list of choices has at most the first 500 documents; for another one, type its ID.",
+          "message": "Die eindeutige Kennung des Dokuments, das Sie abrufen möchten. Dies ist die Dokument-ID, die entweder automatisch generiert oder beim Erstellen des Dokuments angegeben wurde. Zur Auswahl stehen höchstens die ersten 500 Dokumente; geben Sie für ein anderes dessen ID ein."
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.display_name": {
           "source": "Update document",
@@ -540,8 +540,8 @@
           "message": "Der Pfad zur Firestore-Sammlung"
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Der vollständige Pfad zur Sammlung, die das Dokument enthält. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection",
+          "message": "Der vollständige Pfad zur Sammlung, die das Dokument enthält. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection. Zur Auswahl stehen höchstens die ersten 1000 Sammlungen; geben Sie für eine andere deren ID (users/anna/orders) ein. Prüfen Sie die ID: Eine falsche kann eine andere Sammlung treffen"
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.display_name": {
           "source": "Document ID",
@@ -552,8 +552,8 @@
           "message": "Die ID des zu aktualisierenden Dokuments"
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the document you want to update. The document must exist or the operation will fail.",
-          "message": "Die eindeutige Kennung des Dokuments, das Sie aktualisieren möchten. Das Dokument muss vorhanden sein, da der Vorgang sonst fehlschlägt."
+          "source": "The unique identifier of the document you want to update. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "Die eindeutige Kennung des Dokuments, das Sie aktualisieren möchten. Das Dokument muss vorhanden sein, da der Vorgang sonst fehlschlägt. Zur Auswahl stehen höchstens die ersten 500 Dokumente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Dokument treffen."
         },
         "app.RmlyZXN0b3Jl.action.dXBkYXRlX2RvY3VtZW50.option.ZGF0YQ.display_name": {
           "source": "Document data",
@@ -624,8 +624,8 @@
           "message": "Der Pfad zur Firestore-Sammlung"
         },
         "app.RmlyZXN0b3Jl.action.ZGVsZXRlX2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Der vollständige Pfad zur Sammlung, die das Dokument enthält. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection containing the document. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders). Check it: a wrong ID can hit another collection",
+          "message": "Der vollständige Pfad zur Sammlung, die das Dokument enthält. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection. Zur Auswahl stehen höchstens die ersten 1000 Sammlungen; geben Sie für eine andere deren ID (users/anna/orders) ein. Prüfen Sie die ID: Eine falsche kann eine andere Sammlung treffen"
         },
         "app.RmlyZXN0b3Jl.action.ZGVsZXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.display_name": {
           "source": "Document ID",
@@ -636,8 +636,8 @@
           "message": "Die ID des zu löschenden Dokuments"
         },
         "app.RmlyZXN0b3Jl.action.ZGVsZXRlX2RvY3VtZW50.option.ZG9jdW1lbnRfaWQ.desc": {
-          "source": "The unique identifier of the document you want to delete. The document must exist or the operation will fail.",
-          "message": "Die eindeutige Kennung des Dokuments, das Sie löschen möchten. Das Dokument muss existieren, andernfalls schlägt der Vorgang fehl."
+          "source": "The unique identifier of the document you want to delete. The document must exist or the operation will fail. The list of choices has at most the first 500 documents; for another one, type its ID. Check it: a wrong ID can hit another document.",
+          "message": "Die eindeutige Kennung des Dokuments, das Sie löschen möchten. Das Dokument muss existieren, andernfalls schlägt der Vorgang fehl. Zur Auswahl stehen höchstens die ersten 500 Dokumente; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Dokument treffen."
         },
         "app.RmlyZXN0b3Jl.action.bGlzdF9kb2N1bWVudHM.display_name": {
           "source": "List documents",
@@ -672,8 +672,8 @@
           "message": "Der Pfad zur Firestore-Sammlung"
         },
         "app.RmlyZXN0b3Jl.action.bGlzdF9kb2N1bWVudHM.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Der vollständige Pfad zur Sammlung, deren Dokumente Sie auflisten möchten. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection whose documents you want to list. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Der vollständige Pfad zur Sammlung, deren Dokumente Sie auflisten möchten. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection. Zur Auswahl stehen höchstens die ersten 1000 Sammlungen; geben Sie für eine andere deren ID (users/anna/orders) ein"
         },
         "app.RmlyZXN0b3Jl.action.bGlzdF9kb2N1bWVudHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -860,8 +860,8 @@
           "message": "Der Pfad zur Firestore-Sammlung"
         },
         "app.RmlyZXN0b3Jl.action.cXVlcnlfZG9jdW1lbnRz.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Der vollständige Pfad zur Sammlung, die Sie abfragen möchten. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection you want to query. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Der vollständige Pfad zur Sammlung, die Sie abfragen möchten. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection. Zur Auswahl stehen höchstens die ersten 1000 Sammlungen; geben Sie für eine andere deren ID (users/anna/orders) ein"
         },
         "app.RmlyZXN0b3Jl.action.cXVlcnlfZG9jdW1lbnRz.option.ZmlsdGVycw.display_name": {
           "source": "Filters",
@@ -1136,8 +1136,8 @@
           "message": "Der Pfad zur Firestore-Sammlung"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.Y29sbGVjdGlvbl9wYXRo.desc": {
-          "source": "The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection",
-          "message": "Der vollständige Pfad zur Sammlung, die Sie überwachen möchten. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection"
+          "source": "The full path to the collection you want to monitor. For nested collections, use the format: parent_collection/parent_doc_id/nested_collection. The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)",
+          "message": "Der vollständige Pfad zur Sammlung, die Sie überwachen möchten. Verwenden Sie für verschachtelte Sammlungen das Format: parent_collection/parent_doc_id/nested_collection. Zur Auswahl stehen höchstens die ersten 1000 Sammlungen; geben Sie für eine andere deren ID (users/anna/orders) ein"
         },
         "app.RmlyZXN0b3Jl.action.bmV3X2RvY3VtZW50.option.ZmlsdGVycw.display_name": {
           "source": "Filters",

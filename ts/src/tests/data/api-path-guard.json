@@ -42,17 +42,12 @@
     "asana/triggers/new-workspace-tag.trigger.ts": 5,
     "asana/triggers/task-moved-to-section.trigger.ts": 5,
     "attio/helpers/client.ts": 2,
-    "attio/helpers/get-attio-list-attribute-allowed-values.ts": 1,
-    "attio/helpers/get-list-entry-id-allowed-values.ts": 1,
-    "attio/helpers/get-object-attribute-allowed-values.ts": 2,
-    "attio/helpers/get-object-properties.ts": 3,
+    "attio/helpers/get-object-properties.ts": 1,
     "attio/helpers/get-reference-allowed-values.ts": 1,
     "attio/helpers/get-status-attribute-allowed-values.ts": 1,
     "attio/helpers/record-based/create-records.ts": 2,
     "attio/helpers/record-based/delete-records.ts": 1,
-    "attio/helpers/record-based/search-records.ts": 1,
-    "attio/helpers/record-based/update-records.ts": 2,
-    "attio/helpers/record-based/upsert-records.ts": 1,
+    "attio/helpers/record-based/update-records.ts": 1,
     "azure-devops/actions/list-users.action.ts": 1,
     "azure-devops/helpers/constants.ts": 1,
     "azure-devops/helpers/get-user-allowed-values.ts": 1,
@@ -75,7 +70,6 @@
     "browse-ai/helpers/constants.ts": 1,
     "browse-ai/helpers/get-robot-input-params.ts": 1,
     "browse-ai/triggers/new-task.trigger.ts": 3,
-    "business-central/helpers/constants.ts": 1,
     "calendly/actions/get-event-invitee.action.ts": 1,
     "calendly/actions/get-event-type.action.ts": 1,
     "calendly/actions/get-event.action.ts": 1,
@@ -148,7 +142,7 @@
     "firebase/helpers/constants.ts": 1,
     "firebase/helpers/get-user-allowed-values.ts": 1,
     "firebase/triggers/new-user.trigger.ts": 1,
-    "firestore/helpers/constants.ts": 5,
+    "firestore/helpers/constants.ts": 3,
     "firestore/helpers/get-collection-id-allowed-values.ts": 1,
     "firestore/helpers/get-collection-path-allowed-values.ts": 1,
     "freshdesk/helpers/get-record-allowed-values.ts": 4,
@@ -161,14 +155,6 @@
     "google-ads/actions/remove-contacts-from-customer-list.action.ts": 1,
     "google-ads/client.ts": 4,
     "google-analytics/actions/get-metadata.action.ts": 1,
-    "google-chat/actions/get-member.action.ts": 1,
-    "google-chat/actions/get-message.action.ts": 1,
-    "google-chat/actions/get-space.action.ts": 1,
-    "google-chat/actions/list-members.action.ts": 1,
-    "google-chat/actions/list-messages.action.ts": 1,
-    "google-chat/helpers/get-member-id-allowed-values.ts": 1,
-    "google-chat/helpers/get-message-id-allowed-values.ts": 1,
-    "google-chat/triggers/new-message.trigger.ts": 1,
     "google-docs/helpers/export-document.helper.ts": 1,
     "helpscout/actions/get-conversation.action.ts": 1,
     "helpscout/actions/get-customer.action.ts": 1,
@@ -270,7 +256,6 @@
     "pipedrive/helpers/record-based/update-records.ts": 4,
     "pipedrive/triggers/constants.ts": 2,
     "seatable/client.ts": 6,
-    "sendgrid/actions/get-global-suppression.action.ts": 1,
     "shopify/helpers/constants.ts": 1,
     "shopify/helpers/get-fulfillment-order-item-id-allowed-values.ts": 2,
     "slack/client.ts": 1,
@@ -405,6 +390,12 @@
         "why": "the address of the service, a constant of the app"
       }
     },
+    "business-central/helpers/constants.ts": {
+      "pathNames(object)": {
+        "uses": 1,
+        "why": "the name of an object, or a path such as companies(<ID>)/customers; each part is encoded"
+      }
+    },
     "google-ads/actions/add-contacts-to-customer-list.action.ts": {
       "pathNames(jobResourceName)": {
         "uses": 2,
@@ -415,18 +406,6 @@
       "pathNames(jobResourceName)": {
         "uses": 2,
         "why": "the name of the job from the answer of the service, such as customers/1/offlineUserDataJobs/2; each part is encoded"
-      }
-    },
-    "google-chat/actions/delete-message.action.ts": {
-      "pathNames(name)": {
-        "uses": 1,
-        "why": "the full name of a message, spaces/A/messages/B, whose form is checked before; each part is encoded"
-      }
-    },
-    "google-chat/actions/send-message.action.ts": {
-      "pathNames(spaceId)": {
-        "uses": 1,
-        "why": "the name of a space as Google Chat gives it, spaces/A; each part is encoded"
       }
     },
     "outlook/actions/manage-email.ts": {

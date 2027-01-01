@@ -7,6 +7,7 @@ import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient, GOOGLE_TASKS_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'new_task';
 
@@ -15,6 +16,7 @@ const options = {
     type: 'string',
     required: true,
     on_change: ['refetch'],
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleTasksListAllowedValues,
   },
   includeAssigned: {
@@ -35,6 +37,7 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
       optionFields: ['taskList'],
       ErrorClass: GoogleTasksError,
     });
+    checkPathId(taskList, 'taskList', GoogleTasksError);
 
     const includeAssigned = context?.opts?.includeAssigned || false;
 
@@ -64,6 +67,7 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
       optionFields: ['taskList'],
       ErrorClass: GoogleTasksError,
     });
+    checkPathId(taskList, 'taskList', GoogleTasksError);
 
     const includeAssigned = context?.opts?.includeAssigned || false;
 

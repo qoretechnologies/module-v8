@@ -384,8 +384,8 @@
           "message": "Filtruj według grupy kontaktów"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.Z3JvdXA.desc": {
-          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\").",
-          "message": "Opcjonalna grupa kontaktów do filtrowania wyników. Zwrócone zostaną tylko kontakty z tej grupy. Podaj nazwę zasobu grupy (np. \"contactGroups/12345\")."
+          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123).",
+          "message": "Opcjonalna grupa kontaktów do filtrowania wyników. Zwrócone zostaną tylko kontakty z tej grupy. Podaj nazwę zasobu grupy (np. \"contactGroups/12345\"). Do wyboru jest najwyżej pierwszych 1000 grup kontaktów; aby użyć innej, wpisz jej ID (contactGroups/123)."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.c2VhcmNoX3R5cGU.display_name": {
           "source": "Search type",
@@ -440,8 +440,8 @@
           "message": "Grupa kontaktów, do której ma nastąpić dodanie"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Z3JvdXBfcmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\").",
-          "message": "Nazwa zasobu grupy kontaktów, do której zostanie dodany kontakt (np. \"contactGroups/12345\")."
+          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123). Check it: a wrong ID can hit another contact group.",
+          "message": "Nazwa zasobu grupy kontaktów, do której zostanie dodany kontakt (np. \"contactGroups/12345\"). Do wyboru jest najwyżej pierwszych 1000 grup kontaktów; aby użyć innej, wpisz jej ID (contactGroups/123). Sprawdź go: błędny ID może dotyczyć innej grupy kontaktów."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.display_name": {
           "source": "Contact resource name",
@@ -452,8 +452,8 @@
           "message": "Kontakt do dodania do grupy"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.desc": {
-          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\").",
-          "message": "Nazwa zasobu kontaktu do dodania do grupy (np. \"people/12345\")."
+          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\"). The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123). Check it: a wrong ID can hit another contact.",
+          "message": "Nazwa zasobu kontaktu do dodania do grupy (np. \"people/12345\"). Do wyboru jest najwyżej pierwszych 1000 kontaktów; aby użyć innego, wpisz jego ID (people/c123). Sprawdź go: błędny ID może dotyczyć innego kontaktu."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -1056,8 +1056,8 @@
           "message": "Unikalny identyfikator kontaktu"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Z2V0X2NvbnRhY3Q.option.cmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts.",
-          "message": "Nazwa zasobu kontaktu do pobrania (np. \"people/12345\"). Jednoznacznie identyfikuje kontakt w Google Contacts."
+          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123).",
+          "message": "Nazwa zasobu kontaktu do pobrania (np. \"people/12345\"). Jednoznacznie identyfikuje kontakt w Google Contacts. Do wyboru jest najwyżej pierwszych 1000 kontaktów; aby użyć innego, wpisz jego ID (people/c123)."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.bmV3X2NvbnRhY3Q.display_name": {
           "source": "New contact created",

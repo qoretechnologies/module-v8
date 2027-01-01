@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'remove_ad_group';
 
@@ -16,6 +17,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -43,7 +45,7 @@ const removeAdGroup = QoreAppCreator.createLocalizedAction<typeof options>({
       const mutation: GoogleAdsMutateOperation = {
         entity: 'ad_group',
         operation: 'remove',
-        resource: `customers/${customerId}/adGroups/${ad_group_id}`,
+        resource: `customers/${customerId}/adGroups/${googleAdsId(ad_group_id, 'ad_group_id')}`,
       };
 
       await customer.mutateResources([mutation]);

@@ -8,12 +8,14 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const options = {
   ...CUSTOMER_ID_OPTION,
   campaign_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -54,10 +56,7 @@ const fetchLeadFormSubmissions = async (
     `;
 
     if (campaignId) {
-      if (!/^\d+$/.test(campaignId)) {
-        throw new GoogleAdsError(`Invalid campaign ID: ${campaignId}`);
-      }
-      query += ` WHERE campaign.id = ${campaignId}`;
+      query += ` WHERE campaign.id = ${googleAdsId(campaignId, 'campaign_id')}`;
     }
 
     query += ` ORDER BY lead_form_submission_data.submission_date_time DESC LIMIT ${ITEMS_PER_POLL}`;

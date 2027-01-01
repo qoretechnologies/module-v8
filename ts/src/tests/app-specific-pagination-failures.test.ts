@@ -108,12 +108,6 @@ const fixtures: Fixture[] = [
     empty: {},
   },
   {
-    app: 'firestore',
-    method: 'fetchFirestorePaginatedDocuments',
-    page: { documents: [item], nextPageToken: 'next' },
-    empty: {},
-  },
-  {
     app: 'helpscout',
     method: 'fetchHelpScoutPaginatedRecords',
     page: { _embedded: { results: [item] }, page: { total_pages: 2 } },

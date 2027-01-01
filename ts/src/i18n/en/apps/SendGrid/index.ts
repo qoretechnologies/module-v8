@@ -52,7 +52,7 @@ const SendGridAppEn = {
           displayName: 'Email',
           shortDesc: 'The blocked email address to retrieve',
           longDesc:
-            'The email address to retrieve from the blocks list. This should be the exact email address that was blocked.',
+            'The email address to retrieve from the blocks list. This should be the exact email address that was blocked. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).',
         },
       },
     },
@@ -73,7 +73,7 @@ const SendGridAppEn = {
           displayName: 'Emails',
           shortDesc: 'List of email addresses to delete',
           longDesc:
-            'An array of email addresses to remove from the blocks list. Required if Delete All is not set to true.',
+            'An array of email addresses to remove from the blocks list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.',
         },
       },
     },
@@ -175,7 +175,7 @@ const SendGridAppEn = {
           displayName: 'Email',
           shortDesc: 'The email address to check',
           longDesc:
-            'The email address to look up in the global suppression list. Returns the suppression details if found.',
+            'The email address to look up in the global suppression list. Returns the suppression details if found. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).',
         },
       },
     },
@@ -205,7 +205,7 @@ const SendGridAppEn = {
           displayName: 'Email',
           shortDesc: 'The email address to remove',
           longDesc:
-            'The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again.',
+            'The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.',
         },
       },
     },
@@ -324,7 +324,7 @@ const SendGridAppEn = {
           displayName: 'Contact IDs',
           shortDesc: 'The IDs of contacts to delete',
           longDesc:
-            'An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed.',
+            'An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
       },
     },
@@ -344,7 +344,7 @@ const SendGridAppEn = {
           displayName: 'Contact IDs',
           shortDesc: 'The contacts to remove from the list',
           longDesc:
-            'An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list.',
+            'An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
       },
     },

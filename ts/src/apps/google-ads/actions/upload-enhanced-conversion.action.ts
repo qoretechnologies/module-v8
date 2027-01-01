@@ -9,6 +9,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsConversionActionAllowedValues } from '../helpers/get-conversion-action-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'upload_enhanced_conversion';
 
@@ -31,6 +32,7 @@ const options = {
   conversion_action_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsConversionActionAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -91,7 +93,8 @@ const uploadEnhancedConversion = QoreAppCreator.createLocalizedAction<typeof opt
     }
 
     const customerId = customer.customer_id;
-    const conversionAction = `customers/${customerId}/conversionActions/${conversion_action_id}`;
+    const conversionActionId = googleAdsId(conversion_action_id, 'conversion_action_id');
+    const conversionAction = `customers/${customerId}/conversionActions/${conversionActionId}`;
 
     try {
       const userIdentifiers: GoogleAdsMessage[] = [];

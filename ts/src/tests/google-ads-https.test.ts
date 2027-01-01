@@ -1404,6 +1404,15 @@ describe('Google Ads over HTTPS', () => {
     expect(sent).toEqual([]);
   });
 
+  // the largest ID of 64 bits; a number of JavaScript would be another one
+  it('sends an ID of 64 bits exactly, without the blanks around it', async () => {
+    const id = '9223372036854775807';
+    answers.push(json({ mutateOperationResponses: [{ campaignResult: { resourceName: 'n' } }] }));
+    await call('RemoveCampaign', { campaign_id: ` ${id} ` });
+    expect(sent).toHaveLength(1);
+    expect(JSON.stringify(sent[0])).toContain(`${ACCOUNT}/campaigns/${id}"`);
+  });
+
   it('keeps the members of a new list as long as the API allows by default', async () => {
     const action = (googleAds('en') as any).actions.find(
       (a: any) => a.action === 'create_customer_list'
@@ -1756,7 +1765,7 @@ describe('Google Ads over HTTPS', () => {
           conn_opts: connection,
           opts: { customer_id: '1234567890', campaign_id },
         })
-      ).rejects.toThrow(`Invalid campaign ID: ${campaign_id}`);
+      ).rejects.toThrow('The option "campaign_id" needs an ID');
       expect(sent).toEqual([]);
     }
   );

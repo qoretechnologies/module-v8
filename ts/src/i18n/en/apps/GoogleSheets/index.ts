@@ -16,7 +16,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet ID',
           shortDesc: 'The ID of the Google Spreadsheet to monitor',
           longDesc:
-            'The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows.',
+            'The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.',
         },
         sheet_id: {
           displayName: 'Sheet ID',
@@ -39,7 +39,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet ID',
           shortDesc: 'The ID of the Google Spreadsheet to monitor',
           longDesc:
-            'The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL.',
+            'The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.',
         },
       },
       event_info: {
@@ -128,7 +128,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet ID',
           shortDesc: 'ID of the Google Sheets spreadsheet',
           longDesc:
-            'The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet.',
+            'The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.',
         },
         sheet_id: {
           displayName: 'Sheet ID',
@@ -228,7 +228,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet ID',
           shortDesc: 'The ID of the Google Spreadsheet to search within',
           longDesc:
-            'The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL.',
+            'The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.',
         },
         title: {
           displayName: 'Sheet title',
@@ -254,7 +254,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet ID',
           shortDesc: 'The ID of the Google Sheets spreadsheet.',
           longDesc:
-            'The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL.',
+            'The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.',
         },
         sheet_id: {
           displayName: 'Sheet ID',
@@ -292,7 +292,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet',
           shortDesc: 'The ID of the Google Sheets spreadsheet to format',
           longDesc:
-            'The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL.',
+            'The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.',
         },
         sheet_id: {
           displayName: 'Worksheet',
@@ -373,7 +373,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Spreadsheet',
           shortDesc: 'The Google Sheets spreadsheet containing the row to delete',
           longDesc:
-            'The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete.',
+            'The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.',
         },
         sheet_id: {
           displayName: 'Worksheet',
@@ -398,7 +398,8 @@ const GoogleSheetsAppEn = {
         spreadsheet_id: {
           displayName: 'Spreadsheet',
           shortDesc: 'The Google Sheets spreadsheet where the worksheet will be created',
-          longDesc: 'The ID of the Google Sheets spreadsheet in which to create the new worksheet.',
+          longDesc:
+            'The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.',
         },
         title: {
           displayName: 'Worksheet title',
@@ -434,7 +435,8 @@ const GoogleSheetsAppEn = {
         spreadsheet_id: {
           displayName: 'Spreadsheet',
           shortDesc: 'The Google Sheets spreadsheet',
-          longDesc: 'The ID of the Google Sheets spreadsheet where the column will be created.',
+          longDesc:
+            'The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.',
         },
         sheet_id: {
           displayName: 'Sheet',
@@ -471,7 +473,7 @@ const GoogleSheetsAppEn = {
           displayName: 'Source spreadsheet',
           shortDesc: 'ID of an existing spreadsheet to copy',
           longDesc:
-            'Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided.',
+            'Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.',
         },
         headers: {
           displayName: 'Headers',
@@ -490,7 +492,8 @@ const GoogleSheetsAppEn = {
         spreadsheet_id: {
           displayName: 'Spreadsheet',
           shortDesc: 'Select the Google Sheets spreadsheet',
-          longDesc: 'The Google Sheets spreadsheet where you want to add rows',
+          longDesc:
+            'The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet',
         },
         sheet_id: {
           displayName: 'Worksheet',
@@ -520,7 +523,8 @@ const GoogleSheetsAppEn = {
         source_spreadsheet_id: {
           displayName: 'Source spreadsheet',
           shortDesc: 'Select the source Google Sheets spreadsheet',
-          longDesc: 'The Google Sheets spreadsheet containing the worksheet you want to copy',
+          longDesc:
+            'The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet',
         },
         source_sheet_id: {
           displayName: 'Source worksheet',
@@ -530,7 +534,8 @@ const GoogleSheetsAppEn = {
         destination_spreadsheet_id: {
           displayName: 'Destination spreadsheet',
           shortDesc: 'Select the destination Google Sheets spreadsheet',
-          longDesc: 'The Google Sheets spreadsheet where the worksheet will be copied to',
+          longDesc:
+            'The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet',
         },
         new_sheet_name: {
           displayName: 'New worksheet name',
@@ -555,7 +560,8 @@ const GoogleSheetsAppEn = {
         spreadsheet_id: {
           displayName: 'Spreadsheet',
           shortDesc: 'Select the Google Sheets spreadsheet',
-          longDesc: 'The Google Sheets spreadsheet containing the rows to be cleared',
+          longDesc:
+            'The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet',
         },
         sheet_id: {
           displayName: 'Sheet',

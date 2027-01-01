@@ -74,7 +74,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to retrieve',
-          longDesc: 'Select or enter the ID of the campaign to retrieve details for.',
+          longDesc:
+            'Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
       },
     },
@@ -137,7 +138,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to update',
-          longDesc: 'Select or enter the ID of the campaign to update.',
+          longDesc:
+            'Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.',
         },
         name: {
           displayName: 'Campaign name',
@@ -160,7 +162,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to remove',
-          longDesc: 'Select or enter the ID of the campaign to remove.',
+          longDesc:
+            'Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.',
         },
       },
     },
@@ -175,7 +178,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'Filter by campaign',
-          longDesc: 'Only return ad groups belonging to this campaign.',
+          longDesc:
+            'Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
         status_filter: {
           displayName: 'Status filter',
@@ -198,7 +202,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to create the ad group in',
-          longDesc: 'Select the campaign where the new ad group will be created.',
+          longDesc:
+            'Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.',
         },
         name: {
           displayName: 'Ad group name',
@@ -231,7 +236,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group to update',
-          longDesc: 'Select or enter the ID of the ad group to update.',
+          longDesc:
+            'Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         name: {
           displayName: 'Ad group name',
@@ -259,7 +265,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group to remove',
-          longDesc: 'Select or enter the ID of the ad group to remove.',
+          longDesc:
+            'Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
       },
     },
@@ -274,12 +281,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'Filter by campaign',
-          longDesc: 'Only return ads belonging to this campaign.',
+          longDesc:
+            'Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'Filter by ad group',
-          longDesc: 'Only return ads belonging to this ad group.',
+          longDesc:
+            'Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.',
         },
         status_filter: {
           displayName: 'Status filter',
@@ -304,7 +313,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group to create the ad in',
-          longDesc: 'Select the ad group where the new ad will be created.',
+          longDesc:
+            'Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         headlines: {
           displayName: 'Headlines',
@@ -347,12 +357,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group containing the ad',
-          longDesc: 'Select the ad group that contains the ad to update.',
+          longDesc:
+            'Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         ad_id: {
           displayName: 'Ad',
           shortDesc: 'The ad to update',
-          longDesc: 'The ID of the ad to update.',
+          longDesc:
+            'The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.',
         },
         status: {
           displayName: 'Status',
@@ -370,12 +382,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group containing the ad',
-          longDesc: 'Select the ad group that contains the ad to remove.',
+          longDesc:
+            'Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         ad_id: {
           displayName: 'Ad',
           shortDesc: 'The ad to remove',
-          longDesc: 'The ID of the ad to remove.',
+          longDesc:
+            'The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.',
         },
       },
     },
@@ -390,12 +404,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'Filter by campaign',
-          longDesc: 'Only return keywords belonging to this campaign.',
+          longDesc:
+            'Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'Filter by ad group',
-          longDesc: 'Only return keywords belonging to this ad group.',
+          longDesc:
+            'Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.',
         },
         date_range: {
           displayName: 'Date range',
@@ -418,7 +434,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group to add keywords to',
-          longDesc: 'Select the ad group where the keywords will be added.',
+          longDesc:
+            'Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         keywords: {
           displayName: 'Keywords',
@@ -457,7 +474,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'The campaign to add negative keywords to',
-          longDesc: 'Select the campaign where the negative keywords will be added.',
+          longDesc:
+            'Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.',
         },
         keywords: {
           displayName: 'Negative keywords',
@@ -491,12 +509,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group containing the keyword',
-          longDesc: 'Select the ad group that contains the keyword to update.',
+          longDesc:
+            'Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         criterion_id: {
           displayName: 'Keyword criterion ID',
           shortDesc: 'The criterion ID of the keyword to update',
-          longDesc: 'The criterion ID of the keyword within the ad group.',
+          longDesc:
+            'The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.',
         },
         status: {
           displayName: 'Status',
@@ -519,12 +539,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'The ad group containing the keyword',
-          longDesc: 'Select the ad group that contains the keyword to remove.',
+          longDesc:
+            'Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.',
         },
         criterion_id: {
           displayName: 'Keyword criterion ID',
           shortDesc: 'The criterion ID of the keyword to remove',
-          longDesc: 'The criterion ID of the keyword within the ad group.',
+          longDesc:
+            'The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.',
         },
       },
     },
@@ -575,7 +597,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         budget_id: {
           displayName: 'Budget',
           shortDesc: 'The budget to update',
-          longDesc: 'Select or enter the ID of the budget to update.',
+          longDesc:
+            'Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.',
         },
         name: {
           displayName: 'Budget name',
@@ -641,7 +664,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         strategy_id: {
           displayName: 'Bidding strategy',
           shortDesc: 'The bidding strategy to update',
-          longDesc: 'Select or enter the ID of the bidding strategy to update.',
+          longDesc:
+            'Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.',
         },
         name: {
           displayName: 'Strategy name',
@@ -704,7 +728,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'Filter by campaign',
-          longDesc: 'Only include ad groups from this campaign.',
+          longDesc:
+            'Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
         date_range: {
           displayName: 'Date range',
@@ -737,12 +762,14 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'Filter by campaign',
-          longDesc: 'Only include keywords from this campaign.',
+          longDesc:
+            'Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
         ad_group_id: {
           displayName: 'Ad group',
           shortDesc: 'Filter by ad group',
-          longDesc: 'Only include keywords from this ad group.',
+          longDesc:
+            'Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.',
         },
         date_range: {
           displayName: 'Date range',
@@ -813,7 +840,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         conversion_action_id: {
           displayName: 'Conversion action',
           shortDesc: 'The conversion action to record',
-          longDesc: 'Select the conversion action that this conversion should be attributed to.',
+          longDesc:
+            'Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.',
         },
         conversion_date_time: {
           displayName: 'Conversion date/time',
@@ -851,7 +879,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         conversion_action_id: {
           displayName: 'Conversion action',
           shortDesc: 'The conversion action to record',
-          longDesc: 'Select the conversion action that this conversion should be attributed to.',
+          longDesc:
+            'Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.',
         },
         conversion_date_time: {
           displayName: 'Conversion date/time',
@@ -886,7 +915,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         conversion_action_id: {
           displayName: 'Conversion action',
           shortDesc: 'The conversion action to record',
-          longDesc: 'Select the conversion action that this conversion should be attributed to.',
+          longDesc:
+            'Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.',
         },
         conversion_date_time: {
           displayName: 'Conversion date/time',
@@ -929,7 +959,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         conversion_action_id: {
           displayName: 'Conversion action',
           shortDesc: 'The conversion action to adjust',
-          longDesc: 'Select the conversion action of the conversion to adjust.',
+          longDesc:
+            'Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.',
         },
         adjustment_type: {
           displayName: 'Adjustment type',
@@ -1012,7 +1043,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         user_list_id: {
           displayName: 'Customer list',
           shortDesc: 'The customer list to add contacts to',
-          longDesc: 'Select the customer match list where contacts will be added.',
+          longDesc:
+            'Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.',
         },
         contacts: {
           displayName: 'Contacts',
@@ -1046,7 +1078,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         user_list_id: {
           displayName: 'Customer list',
           shortDesc: 'The customer list to remove contacts from',
-          longDesc: 'Select the customer match list to remove contacts from.',
+          longDesc:
+            'Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.',
         },
         contacts: {
           displayName: 'Contacts',
@@ -1084,7 +1117,8 @@ If you're using a Manager Account (MCC) to access client accounts, enter the Man
         campaign_id: {
           displayName: 'Campaign',
           shortDesc: 'Filter by campaign',
-          longDesc: 'Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.',
+          longDesc:
+            'Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.',
         },
       },
       event_info: {

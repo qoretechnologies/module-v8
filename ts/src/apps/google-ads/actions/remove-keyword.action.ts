@@ -9,6 +9,7 @@ import {
 } from '../helpers/constants';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
 import { getGoogleAdsKeywordAllowedValues } from '../helpers/get-keyword-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'remove_keyword';
 
@@ -17,6 +18,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
     on_change: ['refetch'],
@@ -24,6 +26,7 @@ const options = {
   criterion_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsKeywordAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -48,12 +51,14 @@ const removeKeyword = QoreAppCreator.createLocalizedAction<typeof options>({
     }
 
     const customerId = customer.customer_id;
+    const adGroupId = googleAdsId(ad_group_id, 'ad_group_id');
+    const criterionId = googleAdsId(criterion_id, 'criterion_id');
 
     try {
       const mutation: GoogleAdsMutateOperation = {
         entity: 'ad_group_criterion',
         operation: 'remove',
-        resource: `customers/${customerId}/adGroupCriteria/${ad_group_id}~${criterion_id}`,
+        resource: `customers/${customerId}/adGroupCriteria/${adGroupId}~${criterionId}`,
       };
 
       const response = await customer.mutateResources([mutation]);

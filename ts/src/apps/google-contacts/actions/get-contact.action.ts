@@ -10,11 +10,13 @@ import { GOOGLE_CONTACTS_APP_NAME, GoogleContactsError } from '../constants';
 import { createGooglePeopleClient } from '../helpers/constants';
 import { getGoogleContactsContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { people_v1 } from '@googleapis/people';
+import { checkResourceName } from '../../../global/helpers/path-id';
 
 const options = {
   resource_name: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleContactsContactAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -73,6 +75,7 @@ const getContact = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: GoogleContactsError,
     });
+    checkResourceName(resource_name, 'people', 'resource_name', GoogleContactsError);
 
     try {
       const client = createGooglePeopleClient(token);

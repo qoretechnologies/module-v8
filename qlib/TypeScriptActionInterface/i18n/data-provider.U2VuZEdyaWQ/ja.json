@@ -420,8 +420,8 @@
           "message": "取得するブロックされたメールアドレス"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2Jsb2Nr.option.ZW1haWw.desc": {
-          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked.",
-          "message": "ブロックリストから取得するメールアドレス。ブロックされた正確なメールアドレスである必要があります。"
+          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "ブロックリストから取得するメールアドレス。ブロックされた正確なメールアドレスである必要があります。選択肢に表示されるのは最初の 500 件までのアドレスです。それ以外は ID (name@example.com) を入力してください。"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.display_name": {
           "source": "Delete blocks",
@@ -456,8 +456,8 @@
           "message": "削除するメールアドレスのリスト"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true.",
-          "message": "ブロックリストから削除するメールアドレスの配列。「すべて削除」が true に設定されていない場合は必須です。"
+          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "ブロックリストから削除するメールアドレスの配列。「すべて削除」が true に設定されていない場合は必須です。選択肢に表示されるのは最初の 500 件までのアドレスです。それ以外は ID (name@example.com) を入力してください。ID を確認してください。誤った ID は別のアドレスに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2FsbF9ib3VuY2Vz.display_name": {
           "source": "Get all bounces",
@@ -636,8 +636,8 @@
           "message": "確認するメールアドレス"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to look up in the global suppression list. Returns the suppression details if found.",
-          "message": "グローバルサプレッションリストで検索するメールアドレス。見つかった場合はサプレッションの詳細を返します。"
+          "source": "The email address to look up in the global suppression list. Returns the suppression details if found. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "グローバルサプレッションリストで検索するメールアドレス。見つかった場合はサプレッションの詳細を返します。選択肢に表示されるのは最初の 500 件までのアドレスです。それ以外は ID (name@example.com) を入力してください。"
         },
         "app.U2VuZEdyaWQ.action.YWRkX2dsb2JhbF9zdXBwcmVzc2lvbnM.display_name": {
           "source": "Add global suppressions",
@@ -684,8 +684,8 @@
           "message": "削除するメールアドレス"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again.",
-          "message": "グローバルサプレッションリストから削除するメールアドレス。削除されると、このアドレスは再度メールを受信できるようになります。"
+          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "グローバルサプレッションリストから削除するメールアドレス。削除されると、このアドレスは再度メールを受信できるようになります。選択肢に表示されるのは最初の 500 件までのアドレスです。それ以外は ID (name@example.com) を入力してください。ID を確認してください。誤った ID は別のアドレスに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create a list",
@@ -888,8 +888,8 @@
           "message": "削除する連絡先のID"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2NvbnRhY3Rz.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed.",
-          "message": "削除する連絡先IDの配列。既存の連絡先から選択してください。選択されたすべての連絡先が完全に削除されます。"
+          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "削除する連絡先IDの配列。既存の連絡先から選択してください。選択されたすべての連絡先が完全に削除されます。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.display_name": {
           "source": "Remove contacts from list",
@@ -924,8 +924,8 @@
           "message": "リストから削除する連絡先"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list.",
-          "message": "リストから削除する連絡先IDの配列。連絡先はデータベースに残りますが、このリストとのリンクは解除されます。"
+          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "リストから削除する連絡先IDの配列。連絡先はデータベースに残りますが、このリストとのリンクは解除されます。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.dmFsaWRhdGVfZW1haWw.display_name": {
           "source": "Validate email",

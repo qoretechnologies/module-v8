@@ -135,7 +135,8 @@ Your API token that grants access to NocoDB. Tokens can be created in your accou
         recordId: {
           displayName: 'Record ID',
           shortDesc: 'The ID of the record to attach the file to',
-          longDesc: 'Specify the ID of the record where the file should be uploaded.',
+          longDesc:
+            'Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         attachmentField: {
           displayName: 'Attachment field',
@@ -178,7 +179,8 @@ Your API token that grants access to NocoDB. Tokens can be created in your accou
         recordId: {
           displayName: 'Record ID',
           shortDesc: 'The source record ID',
-          longDesc: 'Specify the ID of the record in the source table to link from.',
+          longDesc:
+            'Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         linkedRecordIds: {
           displayName: 'Records to link',
@@ -216,7 +218,8 @@ Your API token that grants access to NocoDB. Tokens can be created in your accou
         recordId: {
           displayName: 'Record ID',
           shortDesc: 'The source record ID',
-          longDesc: 'Specify the ID of the record in the source table to unlink from.',
+          longDesc:
+            'Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         linkedRecordIds: {
           displayName: 'Records to unlink',
@@ -254,7 +257,8 @@ Your API token that grants access to NocoDB. Tokens can be created in your accou
         recordIds: {
           displayName: 'Record IDs',
           shortDesc: 'IDs of records to process',
-          longDesc: 'Provide the IDs of records to trigger the button action for. Maximum 25 records per request.',
+          longDesc:
+            'Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         preview: {
           displayName: 'Preview mode',

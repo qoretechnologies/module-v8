@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_CHAT_APP_NAME, GoogleChatError } from '../constants';
+import { spacePath } from './typed-id';
 
 export const getGoogleChatMemberIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -28,7 +29,7 @@ export const getGoogleChatMemberIdAllowedValues: TQoreGetAllowedValuesFunction<
 
     const response = await QorusRequest.get<{ data: chat_v1.Schema$ListMembershipsResponse }>(
       {
-        path: `/v1/${spaceId}/members`,
+        path: spacePath(spaceId, 'spaceId', 'members'),
         params,
         headers: {
           Authorization: `Bearer ${token}`,

@@ -12,7 +12,7 @@ const GoogleChatAppEn = {
           displayName: 'Space ID',
           shortDesc: 'The Google Chat space to monitor for new messages',
           longDesc:
-            'Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space.',
+            'Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
       },
     },
@@ -45,7 +45,7 @@ const GoogleChatAppEn = {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space to retrieve',
           longDesc:
-            'The unique identifier of the Google Chat space you want to get information about.',
+            'The unique identifier of the Google Chat space you want to get information about. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
       },
     },
@@ -55,7 +55,7 @@ const GoogleChatAppEn = {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space to list members from',
           longDesc:
-            'The unique identifier of the Google Chat space whose members you want to list.',
+            'The unique identifier of the Google Chat space whose members you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
         pageSize: {
           displayName: 'Page size',
@@ -110,12 +110,14 @@ const GoogleChatAppEn = {
         spaceId: {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space',
-          longDesc: 'The unique identifier of the Google Chat space.',
+          longDesc:
+            'The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
         memberId: {
           displayName: 'Member ID',
           shortDesc: 'The ID of the member to retrieve',
-          longDesc: 'The unique identifier of the member you want to get information about.',
+          longDesc:
+            'The unique identifier of the member you want to get information about. The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123).',
         },
       },
     },
@@ -125,7 +127,7 @@ const GoogleChatAppEn = {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space to list messages from',
           longDesc:
-            'The unique identifier of the Google Chat space whose messages you want to list.',
+            'The unique identifier of the Google Chat space whose messages you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
         pageSize: {
           displayName: 'Page size',
@@ -175,7 +177,8 @@ const GoogleChatAppEn = {
         spaceId: {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space',
-          longDesc: 'The unique identifier of the Google Chat space.',
+          longDesc:
+            'The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
         messageId: {
           displayName: 'Message ID',
@@ -189,7 +192,8 @@ const GoogleChatAppEn = {
         spaceId: {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space',
-          longDesc: 'The unique identifier of the Google Chat space.',
+          longDesc:
+            'The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).',
         },
         messageId: {
           displayName: 'Message ID',
@@ -209,7 +213,7 @@ const GoogleChatAppEn = {
           displayName: 'Space ID',
           shortDesc: 'The ID of the space to send the message to',
           longDesc:
-            'The unique identifier of the Google Chat space where you want to send the message.',
+            'The unique identifier of the Google Chat space where you want to send the message. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA). Check it: a wrong ID can hit another space.',
         },
         text: {
           displayName: 'Text',

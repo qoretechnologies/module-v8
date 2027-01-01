@@ -4020,8 +4020,8 @@
           "message": "Identificador único para el artículo de línea"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.desc": {
-          "source": "The specific identifier for an individual line item",
-          "message": "El identificador específico para un artículo individual"
+          "source": "The specific identifier for an individual line item. The list of choices has at most the first 100 line items; for another one, type its ID. Check it: a wrong ID can hit another line item",
+          "message": "El identificador específico para un artículo individual. Las opciones incluyen como máximo los primeros 100 artículos de línea; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro artículo de línea"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",

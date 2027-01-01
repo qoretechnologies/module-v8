@@ -102,7 +102,17 @@ const hasNumber = ({ option, several }: IField) =>
 /** The IDs of a service can be whole numbers although its fields take a text */
 const isNumber = (field: IField) => hasNumber(field) || !!SERVICES[field.app].numbers;
 const typedOf = (field: IField) =>
-  hasNumber(field) ? NUMBER : isNumber(field) ? NUMBER_TEXT : TEXT;
+  SERVICES[field.app].typed?.(field) ??
+  (hasNumber(field) ? NUMBER : isNumber(field) ? NUMBER_TEXT : TEXT);
+/** An ID that is a name with "/", such as "people/typed-1", and is in an address as it is */
+const nameId = (id: string) => ({
+  id,
+  sent: new RegExp(`/${id}(?![\\w-])|"${id}"`),
+  raw: undefined,
+});
+/** An ID that is in no request, for a field that only chooses something */
+const unsentId = (field: IField) =>
+  SERVICES[field.app].typed?.(field).id ?? (isNumber(field) ? NUMBER.id : 'typed-1');
 const table = (list: IField[]) => list.map((field) => [nameOf(field), field] as const);
 
 const apps = readdirSync(APPS).filter((app) => existsSync(join(APPS, app, 'index.ts')));
@@ -128,10 +138,14 @@ interface IService {
   answer?: (url: URL, method?: string) => unknown;
   /** the IDs in fields for a text are whole numbers, too */
   numbers?: boolean;
-  /** values of optional fields, for an update that needs something to change */
-  opts?: Record<string, unknown>;
+  /** values of fields, for an update that needs something to change; also by the name of the action */
+  opts?: Record<string, unknown> | ((action: string) => Record<string, unknown>);
+  /** the same for a run with an empty value */
+  emptyOpts?: Record<string, unknown>;
   /** values of dynamic options (from get_dependent_options) not present in item.options */
   extraOpts?: Record<string, unknown>;
+  /** an ID of a form of its own, with the form that it has in a request */
+  typed?: (field: IField) => { id: string; sent: RegExp; raw?: string };
   /** the requests that only read, for a service that gets them as POST requests */
   reads?: RegExp;
 }
@@ -156,6 +170,17 @@ const ODOO_FIELDS = Object.fromEntries(
   )
 );
 
+/** A page of the files of Google Drive, which has an address for the next one */
+const driveFiles = (mimeType: string) => (url: URL) => {
+  const first = Number(url.searchParams.get('pageToken') ?? 0);
+  const size = Number(url.searchParams.get('pageSize'));
+
+  return {
+    files: page(first, size).map(({ id, name }) => ({ id: `f${id}`, name, mimeType })),
+    nextPageToken: `${first + size}`,
+  };
+};
+
 const SERVICES: Record<string, IService> = {
   'active-campaign': {
     page: ({ pathname, searchParams }) => ({
@@ -165,6 +190,8 @@ const SERVICES: Record<string, IService> = {
       ),
       meta: { total: `${TOTAL}` },
     }),
+    // the tags of a contact are read after all tags
+    answer: () => ({ id: '1', data: [], total: 0, tags: [] }),
     numbers: true,
   },
   attio: {
@@ -247,6 +274,20 @@ const SERVICES: Record<string, IService> = {
       return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
     },
   },
+  'business-central': {
+    page: ({ searchParams }) => ({
+      value: page(Number(searchParams.get('$skip')), Number(searchParams.get('$top'))).map(
+        ({ id }) => ({ name: `o${id}`, kind: 'EntitySet', url: `o${id}` })
+      ),
+    }),
+    answer: () => ({ value: [{ id: '1', systemModifiedAt: '2026-01-01T00:00:00Z' }] }),
+    // an object can be in a company, so that it is a path
+    typed: () => ({
+      id: 'companies(d?1#x)/customers',
+      sent: /\/companies\(d%3F1%23x\)\/customers/,
+      raw: 'd?1',
+    }),
+  },
   canva: {
     page: (_url, number) => ({
       items: page(number * 100, 100).map((item) => ({
@@ -281,6 +322,25 @@ const SERVICES: Record<string, IService> = {
       return pathname.endsWith('/search') ? { results: [{ id: 1 }] } : { id: 1 };
     },
   },
+  'facebook-pages': {
+    page: ({ pathname }) =>
+      /\/(accounts|posts|comments|next)$/.test(pathname)
+        ? {
+            data: page(0, 100).map(({ id, name }) => ({ id: `p${id}`, name, message: name })),
+            paging: { cursors: { after: 'more' }, next: 'https://graph.facebook.com/next' },
+          }
+        : { id: '1', name: 'n', access_token: 't' },
+    // the SDK takes only the fields that a page or a comment has, and uses the ID of the answer after that
+    answer: ({ pathname, searchParams }) => ({
+      id: pathname.split('/')[2],
+      ...(searchParams.get('fields')?.includes('access_token') && { name: 'n', access_token: 't' }),
+      ...(/\/(posts|comments|insights)$/.test(pathname) && { data: [{ id: '1' }] }),
+    }),
+    opts: (action) => ({
+      limit: 10,
+      ...(action === 'create_page_post' && { message: 'm', scheduled_publish_time: undefined }),
+    }),
+  },
   front: {
     page: ({ searchParams }) => {
       const start = Number(searchParams.get('page_token') ?? 0);
@@ -313,6 +373,160 @@ const SERVICES: Record<string, IService> = {
     },
     opts: { description: 'd', name: 'n', status: 'open' },
   },
+  firestore: {
+    page: ({ pathname }) =>
+      pathname.endsWith(':listCollectionIds')
+        ? { collectionIds: page(0, 1000).map(({ id }) => `c${id}`) }
+        : page(0, 500).map(({ id }) => ({
+            document: { name: `p/documents/c/d${id}`, fields: {} },
+          })),
+    answer: ({ pathname }) =>
+      pathname.endsWith(':runQuery')
+        ? [{ document: { name: 'p/documents/c/d', fields: {} } }]
+        : { name: 'p/documents/c/d', fields: {} },
+    opts: { data: { a: 1 }, merge: true },
+    reads: /:(runQuery|listCollectionIds) /,
+    // the path of a collection has an odd number of names; the ID of a document is one name
+    typed: ({ path }) =>
+      path[0] === 'collection_path'
+        ? { id: 'c/d?1#x/e', sent: /\/c\/d%3F1%23x(\/e|:runQuery)/, raw: 'd?1' }
+        : { id: 'd?1#x', sent: /\/d%3F1%23x/, raw: 'd?1' },
+  },
+  'google-ads': {
+    // the query names the number of the rows, and the service gives no more
+    page: () => ({
+      results: page(0, 1000).map(({ id, name }) => ({
+        adGroup: { id, name },
+        adGroupAd: { ad: { id } },
+        adGroupCriterion: { criterionId: id, keyword: { text: name } },
+        biddingStrategy: { id, name },
+        campaign: { id, name },
+        campaignBudget: { id, name },
+        conversionAction: { id, name },
+        userList: { id, name },
+      })),
+    }),
+    answer: () => ({
+      results: [{ campaign: { id: '1', name: 'n' } }],
+      resourceName: 'customers/1/offlineUserDataJobs/2',
+      mutateOperationResponses: [{ campaignResult: { resourceName: 'customers/1/campaigns/2' } }],
+    }),
+    opts: () => ({
+      customer_id: '1234567890',
+      name: 'n',
+      status: 'PAUSED',
+      daily_amount: 1,
+      cpc_bid: 1,
+      target_cpa: 1,
+      keywords: [{ text: 't', match_type: 'BROAD' }],
+      contacts: [{ email: 'a@example.com' }],
+      email: 'a@example.com',
+      order_id: 'o1',
+      adjusted_value: 1,
+    }),
+    numbers: true,
+    // the ID is the end of a resource name in the body, or a part of it before "~", or stands in a query
+    typed: () => ({ id: NUMBER.id, sent: new RegExp(`(?<![\\w.-])${NUMBER.id}(?![\\w.-])`) }),
+    reads: /googleAds:search/,
+  },
+  'google-chat': {
+    page: ({ pathname }) =>
+      pathname.endsWith('/members')
+        ? { memberships: page(0, 1000).map(({ id }) => ({ name: `spaces/A/members/${id}` })) }
+        : {
+            spaces: page(0, 1000).map(({ id, name }) => ({
+              name: `spaces/${id}`,
+              displayName: name,
+            })),
+          },
+    opts: (action) => ({
+      spaceId: 'spaces/A',
+      memberId: 'spaces/A/members/1',
+      text: 't',
+      messageId: action === 'send_message' ? undefined : 'spaces/A/messages/1',
+    }),
+    typed: ({ path }) =>
+      nameId(path[0] === 'memberId' ? 'spaces/A/members/typed-1' : 'spaces/typed-1'),
+  },
+  'google-contacts': {
+    page: ({ pathname, searchParams }) => {
+      const items = page(0, Number(searchParams.get('pageSize')));
+      return pathname.endsWith('/contactGroups')
+        ? {
+            contactGroups: items.map(({ id, name }) => ({
+              resourceName: `contactGroups/${id}`,
+              name,
+            })),
+          }
+        : {
+            connections: items.map(({ id, name }) => ({
+              resourceName: `people/${id}`,
+              names: [{ displayName: name }],
+            })),
+          };
+    },
+    answer: () => ({ resourceName: 'people/1', names: [{ displayName: 'n' }] }),
+    opts: () => ({
+      contact_resource_name: 'people/1',
+      group_resource_name: 'contactGroups/1',
+      search_field: undefined,
+    }),
+    typed: ({ path }) =>
+      nameId(path[0].includes('group') ? 'contactGroups/typed-1' : 'people/typed-1'),
+  },
+  'google-docs': {
+    page: driveFiles('application/vnd.google-apps.document'),
+    answer: () => ({
+      id: '1',
+      documentId: '1',
+      title: 't',
+      body: { content: [] },
+      permissions: [],
+    }),
+  },
+  'google-forms': {
+    page: driveFiles('application/vnd.google-apps.form'),
+    answer: ({ pathname }) =>
+      pathname.endsWith('/responses')
+        ? { responses: [] }
+        : { formId: '1', responseId: '1', info: { title: 't' }, items: [] },
+  },
+  'google-sheets': {
+    page: driveFiles('application/vnd.google-apps.spreadsheet'),
+    answer: ({ pathname }) =>
+      pathname.includes('/values/')
+        ? { values: [['a'], ['1']] }
+        : {
+            id: '1',
+            sheetId: 7,
+            title: 't',
+            // the second one is the sheet that an action has just made
+            sheets: [7, 8].map((sheetId, index) => ({
+              properties: {
+                sheetId,
+                title: `t${sheetId}`,
+                index,
+                gridProperties: { rowCount: 9, columnCount: 9 },
+              },
+            })),
+            replies: [{ addSheet: { properties: { sheetId: 8, title: 'n', index: 1 } } }],
+          },
+    opts: (action) => ({
+      ...(action === 'format_spreadsheet_rows' && { bold: true }),
+      ...(action === 'add_spreadsheet_rows' && { rows: [{ a: '1' }] }),
+      ...(action === 'update_spreadsheet_rows' && { rows: [{ row_index: 1, a: '1' }] }),
+    }),
+  },
+  'google-tasks': {
+    page: ({ searchParams }) => ({
+      items: page(0, Number(searchParams.get('maxResults'))).map(({ id, name }) => ({
+        id: `l${id}`,
+        title: name,
+      })),
+      nextPageToken: 'more',
+    }),
+    answer: () => ({ id: '1', title: 't', items: [] }),
+  },
   mautic: {
     page: ({ searchParams }) => {
       const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
@@ -321,6 +535,30 @@ const SERVICES: Record<string, IService> = {
 
       return { total: TOTAL, ...Object.fromEntries(names.map((name) => [name, byId])) };
     },
+  },
+  nocodb: {
+    page: ({ searchParams }) => ({ records: page(0, Number(searchParams.get('limit'))) }),
+    answer: () => ({ id: '1', fields: {} }),
+    opts: { file: { name: 'a.txt', mime_type: 'text/plain', content: 'YQ==' } },
+  },
+  notion: {
+    // the discussions are read from the comments of each page
+    page: (url, number) => ({
+      results: page(number * 100, url.pathname.endsWith('/comments') ? 50 : 100).map((item) => ({
+        id: `p${item.id}`,
+        discussion_id: `d${item.id}`,
+        object: 'page',
+        created_time: '2026-01-01T00:00:00Z',
+        last_edited_time: '2026-01-01T00:00:00Z',
+        properties: {},
+        rich_text: [],
+      })),
+      has_more: true,
+      next_cursor: `c${number + 1}`,
+    }),
+    answer: () => ({ id: '1', properties: {}, results: [] }),
+    opts: { properties: {} },
+    reads: /\/search |\/query /,
   },
   odoo: {
     page: ({ pathname }, number) =>
@@ -339,6 +577,18 @@ const SERVICES: Record<string, IService> = {
     opts: { name: 'n' },
     reads: /\/(search_read|read|fields_get|default_get) /,
   },
+  sendgrid: {
+    page: ({ pathname }) =>
+      pathname.endsWith('/recipients')
+        ? {
+            recipients: page(0, 1000).map(({ id }) => ({ id: `c${id}`, email: `${id}@a.example` })),
+          }
+        : page(0, 500).map(({ id }) => ({ email: `${id}@a.example`, created: 1, reason: 'r' })),
+    answer: () => [{ email: 'a@a.example', created: 1, reason: 'r' }],
+    opts: (action) => (action === 'delete_blocks' ? { deleteAll: false } : {}),
+    // the action needs the addresses or this one
+    emptyOpts: { deleteAll: true },
+  },
   sentry: {
     page: (_url, number) =>
       page(number * 100, 100).map((item) => ({
@@ -352,6 +602,31 @@ const SERVICES: Record<string, IService> = {
     answer: ({ pathname }) =>
       pathname.endsWith('/events/') || pathname.endsWith('/issues/') ? [{ id: '1' }] : { id: '1' },
     opts: { hasSeen: true },
+  },
+  shopify: {
+    page: () => ({
+      data: {
+        fulfillmentOrder: {
+          lineItems: {
+            edges: page(0, 100).map(({ id, name }) => ({
+              node: {
+                id: `gid://shopify/FulfillmentOrderLineItem/${id}`,
+                remainingQuantity: 1,
+                totalQuantity: 1,
+                lineItem: { title: name },
+              },
+            })),
+          },
+        },
+      },
+    }),
+    answer: () => ({
+      data: {
+        fulfillmentCreateV2: { fulfillment: { id: 'gid://shopify/Fulfillment/1' }, userErrors: [] },
+      },
+    }),
+    // a resource name in the body ends with the ID
+    typed: () => ({ id: TEXT.id, sent: /FulfillmentOrderLineItem\/typed\/1\?x#y"/, raw: TEXT.raw }),
   },
   'survey-monkey': {
     page: ({ searchParams }) => {
@@ -402,19 +677,28 @@ const service = new StandInService();
 beforeAll(() => service.start());
 afterAll(() => service.stop());
 
+/** What is given for one action; it can be a field that appears only after another choice */
+const givenFor = ({ app, item }: IField) => {
+  const given = SERVICES[app].opts;
+
+  return typeof given === 'function' ? given(item.action) : {};
+};
 /** The requests of an action, or of a trigger that is started and asked for an example, with this value of a field */
 const run = (field: IField, text: string) =>
   // a field for a number gets a number
   runWith(field, hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text);
 /** The same with an empty value; a field for a number cannot have an empty text */
 const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
-const runWith = async (field: IField, id: unknown, empty = false) => {
+/** What the action, trigger or lookup of a field gets, with this value of the field */
+const contextOf = (field: IField, id: unknown, empty = false) => {
   const { app, item, path, several } = field;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = {
     ...inventedOptions(item.options, true),
     ...SERVICES[app].extraOpts,
     ...Object.fromEntries(more),
+    ...givenFor(field),
+    ...(empty && SERVICES[app].emptyOpts),
   };
   const last = path[path.length - 1];
   // a field of a list of hashes is in its first entry, which an optional list does not have yet
@@ -427,8 +711,15 @@ const runWith = async (field: IField, id: unknown, empty = false) => {
     .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
     .reduce((value, next) => next(value), opts);
   const list = empty ? [] : [hasNumber(field) ? 1 : '1', id];
-  parent[last] = several ? list : id;
-  const context = { conn_opts: inventedConnection, opts };
+  // a list can have its choices for the whole value, too
+  parent[last] = several || field.option.type?.type === 'list' ? list : id;
+
+  return { conn_opts: inventedConnection, opts };
+};
+const runWith = async (field: IField, id: unknown, empty = false) => {
+  const { app, item } = field;
+  const context = contextOf(field, id, empty);
+  const { opts } = context;
   let answered = false;
   // a trigger that sends no request at all ends, too
   let asked = 0;
@@ -507,7 +798,7 @@ describe('A required field with a list of choices that is not complete', () => {
       expect(field.option.desc).toContain(`. ${says}`);
       const context = {
         conn_opts: inventedConnection,
-        opts: inventedOptions(field.item.options),
+        opts: { ...inventedOptions(field.item.options), ...givenFor(field) },
       };
       const { result, error } = await service.run(longList(field.app), () => field.get(context));
       expect(error).toBeUndefined();
@@ -620,7 +911,9 @@ describe('A typed ID', () => {
     const calls = await run(field, id);
     expect(calls.flatMap(({ requests }) => requests)).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
-      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toMatch(
+        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+      );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
@@ -629,7 +922,7 @@ describe('A typed ID', () => {
     const others = typedFields.filter((field) => nameOf(field) in notSent);
     expect(others.map(nameOf).sort()).toEqual(Object.keys(notSent).sort());
     for (const field of others) {
-      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      const id = unsentId(field);
       for (const { error, requests } of await run(field, id)) {
         expect(error).toBeUndefined();
         expect(requests).not.toEqual([]);
@@ -646,7 +939,12 @@ const OPTIONAL_DONE = [
   'clickup',
   'coppercrm',
   'front',
+  'google-ads',
+  'google-chat',
+  'google-contacts',
+  'google-sheets',
   'odoo',
+  'sendgrid',
   'sentry',
   'todoist',
   'zohocrm',
@@ -663,7 +961,14 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
 const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
-const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
+const OPTIONAL_NOT_SENT = new Set([
+  'google-chat/delete_message/spaceId',
+  'google-chat/get_member/spaceId',
+  'google-chat/get_message/spaceId',
+  // the action reads all contacts and leaves out the ones of other groups
+  'google-contacts/search_contacts/group',
+  'sentry/update_issue/projectId',
+]);
 
 /** What an update sends for an empty value that takes the item off */
 const EMPTY_SENT: Record<string, string> = {
@@ -740,7 +1045,7 @@ describe('An optional field with a list of choices that is not complete', () => 
       expect(field.option.desc).toContain(`. ${says}`);
       const context = {
         conn_opts: inventedConnection,
-        opts: inventedOptions(field.item.options),
+        opts: { ...inventedOptions(field.item.options), ...givenFor(field) },
       };
       const { result, error } = await service.run(longList(field.app), () => field.get(context));
       expect(error).toBeUndefined();
@@ -791,7 +1096,7 @@ describe('An optional field with a list of choices that is not complete', () => 
   it.each(table(optionalNotSentFields))(
     'of %s is in no request of the action',
     async (_name, field) => {
-      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      const id = unsentId(field);
       for (const { error, requests } of await run(field, id)) {
         expect(error).toBeUndefined();
         expect(requests).not.toEqual([]);
@@ -828,8 +1133,105 @@ describe('An optional field with a list of choices that is not complete', () => 
       calls.filter((_call, index) => sends[index]).flatMap(({ requests }) => requests)
     ).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
-      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toMatch(
+        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+      );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
+});
+
+// A list of choices, the fields of a record and the type of an answer are read with the values of other fields
+describe('A typed ID of another field', () => {
+  const LOOKUPS = [
+    'get_allowed_values',
+    'get_element_allowed_values',
+    'get_dependent_options',
+    'get_dynamic_type',
+    'get_dynamic_response_type',
+  ];
+  /** The apps in which such a function sends a typed ID */
+  const WITH_LOOKUPS = [
+    ...'active-campaign attio facebook-pages firestore google-ads google-docs'.split(' '),
+    ...'google-forms google-sheets google-tasks survey-monkey'.split(' '),
+  ];
+  /** The functions of an action that ask the service for something while the user fills in the form */
+  const lookupsOf = (item: any) => {
+    const found = new Map<(context: any) => unknown, string>();
+    const walk = (value: any, path: string[]) => {
+      if (!value || typeof value !== 'object') {
+        return;
+      }
+      for (const [name, part] of Object.entries<any>(value)) {
+        if (typeof part === 'function' && LOOKUPS.includes(name)) {
+          found.set(part, [...path, name].join('.'));
+        } else {
+          walk(part, [...path, name]);
+        }
+      }
+    };
+    walk(item, []);
+    return [...found];
+  };
+
+  /** The choices that depend on the ID, and the reason why they do not send it */
+  const LOOKUPS_NOT_SENDING = new Set<string>([]);
+  /** The choices of a field that depends on the ID are made with it */
+  const needs = (field: IField, path: string) => {
+    const [place, option] = path.split('.');
+    return place === 'options' && !!field.item.options[option]?.depends_on?.includes(field.path[0]);
+  };
+
+  it.each(done)(
+    'is refused by every lookup of %s that sends it, if it is no ID',
+    async (app) => {
+      const wrong: string[] = [];
+      let sending = 0;
+      for (const field of typedFields.filter((one) => one.app === app && one.path.length === 1)) {
+        const typed = typedOf(field);
+        for (const [lookup, path] of lookupsOf(field.item)) {
+          const ask = async (id: unknown) => {
+            const { conn_opts, opts } = contextOf(field, id);
+            const answer = (method: string, url: string) =>
+              SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [], total: 0 };
+            // what it makes of the answer is no matter here, only what it asks for
+            const { error, reads, writes } = await service.run({ answer }, () =>
+              lookup({ conn_opts, opts })
+            );
+            return { error, requests: [...reads, ...writes] };
+          };
+          const { requests } = await ask(typed.id);
+          const sends = requests.some((request) => typed.sent.test(request));
+          const isRaw = (text: string) => !!typed.raw && text.includes(typed.raw);
+          // first the form that it must not have: a lookup that sends only this one does send the ID
+          if (
+            requests.some((request) => isRaw(request.split(' ')[1]) || (!sends && isRaw(request)))
+          ) {
+            wrong.push(`${entryOf(field)}: ${path} sends it as it is`);
+            continue;
+          }
+          const name = `${app}/${entryOf(field)}: ${path}`;
+          if (!sends) {
+            if (needs(field, path) && !LOOKUPS_NOT_SENDING.has(name)) {
+              wrong.push(`${entryOf(field)}: ${path} does not send it`);
+            }
+            continue;
+          }
+          if (LOOKUPS_NOT_SENDING.has(name)) {
+            wrong.push(`${entryOf(field)}: ${path} sends it, but is listed as not sending it`);
+          }
+          sending++;
+          for (const id of isNumber(field) ? NO_NUMBERS : NO_TEXTS) {
+            const { error, requests: sent } = await ask(id);
+            if (sent.length || !error) {
+              wrong.push(`${entryOf(field)}: ${path} takes "${id}"`);
+            }
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect([app, sending > 0]).toEqual([app, WITH_LOOKUPS.includes(app)]);
+    },
+    60000
+  );
 });

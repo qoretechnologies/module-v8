@@ -4,12 +4,13 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
-  buildDocumentsPath,
   extractCollectionPath,
   extractDocumentId,
   firestoreApiClient,
   firestoreDocumentToJs,
+  getCollectionQuery,
 } from '../helpers/constants';
+import { collectionNames } from '../helpers/typed-id';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirestoreCollectionPathAllowedValues } from '../helpers/get-collection-path-allowed-values';
 import { getFirestoreCollectionFieldAllowedValues } from '../helpers/get-collection-fields';
@@ -107,6 +108,9 @@ const FirestoreNewDocumentTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: FirestoreError,
     });
 
+    // an error that a poll cannot repair ends the trigger
+    collectionNames(collection_path);
+
     const { filters, order_by } = context.opts || {};
 
     const getItems = () => {
@@ -192,15 +196,10 @@ const fetchLatestDocuments = async (options: {
   const limit = DEFAULT_TRIGGER_POLL_ITEM_LIMIT;
 
   try {
-    const basePath = buildDocumentsPath(project_id);
-    const collectionId = collection_path.split('/').pop();
+    const { path, from } = getCollectionQuery(project_id, collection_path);
 
     const structuredQuery: any = {
-      from: [
-        {
-          collectionId,
-        },
-      ],
+      from,
       limit,
     };
 
@@ -253,7 +252,7 @@ const fetchLatestDocuments = async (options: {
 
     const response = await firestoreApiClient<any[]>({
       token,
-      path: `${basePath}:runQuery`,
+      path,
       method: 'POST',
       body,
     });

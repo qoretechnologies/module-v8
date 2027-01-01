@@ -480,8 +480,8 @@
           "message": "Wählen Sie das Google Sheets-Spreadsheet aus"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where you want to add rows",
-          "message": "Die Google Sheets-Tabellendatei, zu der Sie Zeilen hinzufügen möchten"
+          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Die Google Sheets-Tabellendatei, zu der Sie Zeilen hinzufügen möchten. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -528,8 +528,8 @@
           "message": "Wählen Sie das Google Sheets-Spreadsheet aus"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet containing the rows to be cleared",
-          "message": "Das Google Sheets-Spreadsheet, das die zu leerenden Zeilen enthält"
+          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Das Google Sheets-Spreadsheet, das die zu leerenden Zeilen enthält. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -576,8 +576,8 @@
           "message": "Wählen Sie das Quell-Google Sheets-Spreadsheet aus"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy",
-          "message": "Das Google Sheets-Spreadsheet, das das zu kopierende Tabellenblatt enthält"
+          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Das Google Sheets-Spreadsheet, das das zu kopierende Tabellenblatt enthält. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NoZWV0X2lk.display_name": {
           "source": "Source worksheet",
@@ -600,8 +600,8 @@
           "message": "Wählen Sie das Ziel-Google Sheets-Spreadsheet aus"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.ZGVzdGluYXRpb25fc3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where the worksheet will be copied to",
-          "message": "Die Google Sheets-Tabellenkalkulation, in die das Arbeitsblatt kopiert wird"
+          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Die Google Sheets-Tabellenkalkulation, in die das Arbeitsblatt kopiert wird. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.bmV3X3NoZWV0X25hbWU.display_name": {
           "source": "New worksheet name",
@@ -660,8 +660,8 @@
           "message": "ID eines bestehenden Spreadsheets, das kopiert werden soll"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided.",
-          "message": "Optional. Falls angegeben, wird das neue Spreadsheet als Kopie dieses bestehenden Spreadsheets erstellt. Die Kopfzeilen-Option wird ignoriert, wenn dies angegeben ist."
+          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Optional. Falls angegeben, wird das neue Spreadsheet als Kopie dieses bestehenden Spreadsheets erstellt. Die Kopfzeilen-Option wird ignoriert, wenn dies angegeben ist. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.aGVhZGVycw.display_name": {
           "source": "Headers",
@@ -696,8 +696,8 @@
           "message": "Das Google Sheets-Spreadsheet, in dem das Tabellenblatt erstellt wird"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet.",
-          "message": "Die ID des Google Sheets-Spreadsheets, in dem das neue Tabellenblatt erstellt werden soll."
+          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Die ID des Google Sheets-Spreadsheets, in dem das neue Tabellenblatt erstellt werden soll. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.dGl0bGU.display_name": {
           "source": "Worksheet title",
@@ -768,8 +768,8 @@
           "message": "Die Google Sheets-Tabellendatei, die die zu löschende Zeile enthält"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete.",
-          "message": "Die ID der Google Sheets-Tabellendatei, die das Tabellenblatt mit der zu löschenden Zeile enthält."
+          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Die ID der Google Sheets-Tabellendatei, die das Tabellenblatt mit der zu löschenden Zeile enthält. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -816,8 +816,8 @@
           "message": "ID der Google Sheets-Tabellenkalkulation"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet.",
-          "message": "Eindeutige Kennung der Google Sheets-Tabellenkalkulation, in der gesucht werden soll. Diese ist in der URL der Tabellenkalkulation zu finden."
+          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Eindeutige Kennung der Google Sheets-Tabellenkalkulation, in der gesucht werden soll. Diese ist in der URL der Tabellenkalkulation zu finden. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1080,8 +1080,8 @@
           "message": "Die ID der zu formatierenden Google Sheets-Tabellendatei"
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL.",
-          "message": "Die ID der Google Sheets-Tabellendatei, die die zu formatierenden Zeilen enthält. Diese ist in der Tabellen-URL zu finden."
+          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Die ID der Google Sheets-Tabellendatei, die die zu formatierenden Zeilen enthält. Diese ist in der Tabellen-URL zu finden. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen."
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -1368,8 +1368,8 @@
           "message": "Die ID der zu durchsuchenden Google Sheets-Tabellenkalkulation"
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL.",
-          "message": "Die eindeutige Kennung der Google Sheets-Tabellenkalkulation, in der nach Tabellenblättern gesucht werden soll. Diese ist in der URL der Tabellenkalkulation zu finden."
+          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Die eindeutige Kennung der Google Sheets-Tabellenkalkulation, in der nach Tabellenblättern gesucht werden soll. Diese ist in der URL der Tabellenkalkulation zu finden. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein."
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.dGl0bGU.display_name": {
           "source": "Sheet title",
@@ -1416,8 +1416,8 @@
           "message": "Die ID der Google Sheets-Tabelle."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL.",
-          "message": "Die eindeutige Kennung der Google Sheets-Tabelle, in der Sie Zeilen aktualisieren möchten. Diese finden Sie in der URL der Tabelle."
+          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Die eindeutige Kennung der Google Sheets-Tabelle, in der Sie Zeilen aktualisieren möchten. Diese finden Sie in der URL der Tabelle. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1596,8 +1596,8 @@
           "message": "Das Google Sheets-Spreadsheet"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet where the column will be created.",
-          "message": "Die ID des Google Sheets-Spreadsheets, in dem die Spalte erstellt wird."
+          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Die ID des Google Sheets-Spreadsheets, in dem die Spalte erstellt wird. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Tabelle treffen."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -1656,8 +1656,8 @@
           "message": "Die ID der zu überwachenden Google Sheets-Tabellenkalkulation"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows.",
-          "message": "Die eindeutige Kennung der Google Sheets-Tabellenkalkulation, die das zu überwachende Tabellenblatt enthält."
+          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Die eindeutige Kennung der Google Sheets-Tabellenkalkulation, die das zu überwachende Tabellenblatt enthält. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein."
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1704,8 +1704,8 @@
           "message": "Die ID der zu überwachenden Google Sheets-Tabellenkalkulation"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3NoZWV0.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL.",
-          "message": "Die eindeutige Kennung der Google Sheets-Tabellenkalkulation, die auf neue Tabellenblätter überwacht werden soll. Die Tabellenkalkulations-ID ist in der URL zu finden."
+          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Die eindeutige Kennung der Google Sheets-Tabellenkalkulation, die auf neue Tabellenblätter überwacht werden soll. Die Tabellenkalkulations-ID ist in der URL zu finden. Zur Auswahl stehen höchstens die 1000 zuletzt geänderten Tabellen; geben Sie für eine andere deren ID ein."
         }
       }
     }

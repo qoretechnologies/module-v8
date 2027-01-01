@@ -1,6 +1,7 @@
 import { GetPageResponse } from '@notionhq/client';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
@@ -12,6 +13,7 @@ const options = {
   page: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getNotionPageAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -29,10 +31,12 @@ const UpdatedPage = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: NotionError,
     });
 
+    const pageId = encodePathId(page, 'page', NotionError);
+
     const getItems = () => {
       return fetchPage({
         token,
-        page,
+        page: pageId,
       });
     };
 
@@ -56,7 +60,7 @@ const UpdatedPage = QoreAppCreator.createLocalizedTrigger({
 
     const items = await fetchPage({
       token,
-      page,
+      page: encodePathId(page, 'page', NotionError),
     });
 
     return items?.length ? items[0] : null;
@@ -151,6 +155,7 @@ const UpdatedPage = QoreAppCreator.createLocalizedTrigger({
   },
 });
 
+/** @param options.page the ID of the page as it is in an address */
 const fetchPage = async (options: { token: string; page: string }): Promise<GetPageResponse[]> => {
   const { token, page } = options;
 

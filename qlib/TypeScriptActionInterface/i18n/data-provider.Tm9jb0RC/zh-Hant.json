@@ -576,8 +576,8 @@
           "message": "要附加檔案的記錄 ID"
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record where the file should be uploaded.",
-          "message": "指定應將檔案上傳至的記錄 ID。"
+          "source": "Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "指定應將檔案上傳至的記錄 ID。選項最多包含前 100 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.YXR0YWNobWVudEZpZWxk.display_name": {
           "source": "Attachment field",
@@ -792,8 +792,8 @@
           "message": "來源記錄識別碼"
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to link from.",
-          "message": "指定要建立連結的來源表格中記錄的識別碼。"
+          "source": "Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "指定要建立連結的來源表格中記錄的識別碼。選項最多包含前 100 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to link",
@@ -876,8 +876,8 @@
           "message": "來源記錄識別碼"
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to unlink from.",
-          "message": "指定來源資料表中要解除連結的記錄 ID。"
+          "source": "Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "指定來源資料表中要解除連結的記錄 ID。選項最多包含前 100 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to unlink",
@@ -960,8 +960,8 @@
           "message": "要處理的記錄 ID"
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cmVjb3JkSWRz.desc": {
-          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request.",
-          "message": "提供要觸發按鈕動作的記錄識別碼。每次請求最多 25 筆記錄。"
+          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "提供要觸發按鈕動作的記錄識別碼。每次請求最多 25 筆記錄。選項最多包含前 100 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cHJldmlldw.display_name": {
           "source": "Preview mode",

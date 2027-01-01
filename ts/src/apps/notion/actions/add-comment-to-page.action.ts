@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { idText } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionPageAllowedValues } from '../helpers/get-page-allowed-values';
@@ -142,6 +143,7 @@ export const response_type = {
 const options = {
   page_id: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getNotionPageAllowedValues,
     required: true,
   },
@@ -167,7 +169,7 @@ const addCommentToPage = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createNotionClient(token);
       const response = await client.comments.create({
-        parent: { type: 'page_id', page_id },
+        parent: { type: 'page_id', page_id: idText(page_id, 'page_id', NotionError) },
         rich_text: [{ text: { content: text } }],
       });
 

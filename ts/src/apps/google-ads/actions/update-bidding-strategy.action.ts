@@ -9,6 +9,7 @@ import {
   toMicros,
 } from '../helpers/constants';
 import { getGoogleAdsBiddingStrategyAllowedValues } from '../helpers/get-bidding-strategy-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'update_bidding_strategy';
 
@@ -17,6 +18,7 @@ const options = {
   strategy_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsBiddingStrategyAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -65,7 +67,7 @@ const updateBiddingStrategy = QoreAppCreator.createLocalizedAction<typeof option
 
     try {
       const resource: GoogleAdsMessage = {
-        resource_name: `customers/${customerId}/biddingStrategies/${strategy_id}`,
+        resource_name: `customers/${customerId}/biddingStrategies/${googleAdsId(strategy_id, 'strategy_id')}`,
       };
 
       if (name !== undefined && name !== null && name !== '') {

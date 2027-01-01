@@ -5,6 +5,7 @@ import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { quoteSheetTitle, toColumnLetter } from './constants';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const options = {
   spreadsheet_id: {
@@ -51,6 +52,7 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
         connectionFields: ['token'],
         ErrorClass: GoogleSheetsError,
       });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);

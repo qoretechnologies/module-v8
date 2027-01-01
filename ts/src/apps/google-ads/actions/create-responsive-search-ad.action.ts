@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'create_responsive_search_ad';
 
@@ -16,6 +17,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -111,7 +113,7 @@ const createResponsiveSearchAd = QoreAppCreator.createLocalizedAction<typeof opt
       };
 
       const resource: GoogleAdsMessage = {
-        ad_group: `customers/${customerId}/adGroups/${ad_group_id}`,
+        ad_group: `customers/${customerId}/adGroups/${googleAdsId(ad_group_id, 'ad_group_id')}`,
         status: status || 'PAUSED',
         ad: adResource,
       };

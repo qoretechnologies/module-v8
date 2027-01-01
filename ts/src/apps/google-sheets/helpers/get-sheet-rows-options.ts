@@ -6,6 +6,7 @@ import { TQoreGetDependentOptionsFunction, TQoreOptions } from '@qoretechnologie
 import { GoogleSheetsError } from '../constants';
 import { quoteSheetTitle } from '../actions/constants';
 import { createGoogleSheetsClient } from './constants';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getSheetRowsOptions: TQoreGetDependentOptionsFunction = async (context) => {
   const { conn_opts, opts } = context || {};
@@ -31,6 +32,7 @@ export const getSheetRowsOptions: TQoreGetDependentOptionsFunction = async (cont
     };
   }
 
+  checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
   const sheetsClient = createGoogleSheetsClient(token);
 
   const spreadsheet = await sheetsClient.spreadsheets.get({

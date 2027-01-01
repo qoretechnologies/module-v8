@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'add_negative_keywords';
 
@@ -16,6 +17,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -72,7 +74,7 @@ const addNegativeKeywords = QoreAppCreator.createLocalizedAction<typeof options>
             entity: 'campaign_criterion',
             operation: 'create',
             resource: {
-              campaign: `customers/${customerId}/campaigns/${campaign_id}`,
+              campaign: `customers/${customerId}/campaigns/${googleAdsId(campaign_id, 'campaign_id')}`,
               keyword: {
                 text: kw.text,
                 match_type: kw.match_type,

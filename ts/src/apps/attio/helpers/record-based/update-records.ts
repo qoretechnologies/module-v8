@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { AttioError } from '../../constants';
 import { buildAttioFilter } from './apply-where-condition';
 import { attioApiClient } from '../client';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 type TAttioRecordQueryResponse = Array<{
   id: {
@@ -54,7 +55,7 @@ export const updateAttioRecords: TQoreUpdateRecordsFunction = async (
       }
 
       const response = await attioApiClient<TAttioRecordQueryResponse>({
-        path: `/v2/objects/${tableName}/records/query`,
+        path: `/v2/objects/${encodePathId(tableName, 'table', AttioError)}/records/query`,
         method: 'POST',
         object: 'data',
         token,
@@ -82,7 +83,7 @@ export const updateAttioRecords: TQoreUpdateRecordsFunction = async (
 
     for (const recordId of recordIds) {
       await attioApiClient({
-        path: `/v2/objects/${tableName}/records/${recordId}`,
+        path: `/v2/objects/${encodePathId(tableName, 'table', AttioError)}/records/${recordId}`,
         method: 'PATCH',
         token,
         body: {

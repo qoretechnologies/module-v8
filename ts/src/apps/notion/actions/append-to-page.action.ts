@@ -145,6 +145,7 @@ export const response_type = {
 const options = {
   page_id: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getNotionPageAllowedValues,
     required: true,
   },

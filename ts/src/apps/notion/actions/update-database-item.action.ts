@@ -33,6 +33,7 @@ const options = {
   },
   item_id: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getNotionDataSourceItemAllowedValues,
     required: true,
   },

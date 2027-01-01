@@ -2,6 +2,7 @@ import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnolo
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AttioError } from '../constants';
 import { fetchAttioAllowedValues } from './client';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 export const getStatusAttributeAllowedValuesFunction = (options: {
   type: 'lists' | 'objects';
@@ -22,7 +23,9 @@ export const getStatusAttributeAllowedValuesFunction = (options: {
         };
         title: string;
       }>({
-        path: `${options.type}/${options.target}/attributes/${options.attribute}/statuses`,
+        path:
+          `${options.type}/${encodePathId(options.target, 'target', AttioError)}/attributes/` +
+          `${encodePathId(options.attribute, 'attribute', AttioError)}/statuses`,
         token,
         method: 'GET',
         mapItemToAllowedValue: (item) => {

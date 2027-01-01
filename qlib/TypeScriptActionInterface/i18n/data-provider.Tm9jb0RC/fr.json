@@ -576,8 +576,8 @@
           "message": "L'ID de l'enregistrement auquel joindre le fichier"
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record where the file should be uploaded.",
-          "message": "Spécifiez l'ID de l'enregistrement où le fichier doit être téléversé."
+          "source": "Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Spécifiez l'ID de l'enregistrement où le fichier doit être téléversé. La liste propose au maximum les 100 premiers enregistrements ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.YXR0YWNobWVudEZpZWxk.display_name": {
           "source": "Attachment field",
@@ -792,8 +792,8 @@
           "message": "L'ID de l'enregistrement source"
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to link from.",
-          "message": "Spécifiez l'ID de l'enregistrement dans la table source à partir duquel établir le lien."
+          "source": "Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Spécifiez l'ID de l'enregistrement dans la table source à partir duquel établir le lien. La liste propose au maximum les 100 premiers enregistrements ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to link",
@@ -876,8 +876,8 @@
           "message": "L'ID de l'enregistrement source"
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to unlink from.",
-          "message": "Spécifiez l'ID de l'enregistrement dans la table source duquel dissocier."
+          "source": "Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Spécifiez l'ID de l'enregistrement dans la table source duquel dissocier. La liste propose au maximum les 100 premiers enregistrements ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to unlink",
@@ -960,8 +960,8 @@
           "message": "ID des enregistrements à traiter"
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cmVjb3JkSWRz.desc": {
-          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request.",
-          "message": "Fournissez les ID des enregistrements pour lesquels déclencher l'action du bouton. Maximum 25 enregistrements par requête."
+          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Fournissez les ID des enregistrements pour lesquels déclencher l'action du bouton. Maximum 25 enregistrements par requête. La liste propose au maximum les 100 premiers enregistrements ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cHJldmlldw.display_name": {
           "source": "Preview mode",

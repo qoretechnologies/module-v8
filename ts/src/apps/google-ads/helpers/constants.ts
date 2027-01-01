@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GoogleAdsCustomer } from '../client';
 import { GOOGLE_ADS_CONN_OPTIONS, GoogleAdsError } from '../constants';
 import { getGoogleAdsCustomerAllowedValues } from './get-customer-allowed-values';
+import { checkGoogleAdsIds } from './typed-id';
 
 /** Convert a dollar amount to micros (multiply by 1,000,000) */
 export const toMicros = (amount: number): number => Math.round(amount * 1_000_000);
@@ -33,6 +34,9 @@ export const getGoogleAdsCustomerFromContext = (
     optionFields: ['customer_id', ...optionFields],
     ErrorClass: GoogleAdsError,
   });
+
+  // before any request, also of an action that sends the ID only in a later one
+  checkGoogleAdsIds(context.opts);
 
   const customer = new GoogleAdsCustomer({
     ...values,

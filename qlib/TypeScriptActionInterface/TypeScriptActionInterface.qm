@@ -982,9 +982,9 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
-    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post
-      read on until they have at least 100 posts; the choices of a Notion page and of a Shopify transaction end with an
-      error if the service doesn't say where the next page starts
+    - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post the
+      latest 100 posts, read from as many pages as it takes; the choices of a Notion page and of a Shopify transaction
+      end with an error if the service doesn't say where the next page starts
     - Claude: the model in "send message" can also be a name that isn't in the list
     - Airtable, Google Contacts, Google Meet, Google Tasks, Notion, Outlook, Shopify, Teams and Twilio: a list or
       a choice ends with an error that says that it is incomplete if the service gives the position of an earlier page
@@ -1046,6 +1046,24 @@ rest_modifiers: {
       connection (see @ref typescriptactioninterface_post_auth_due)
     - the public \c safe_url of a restored TypeScriptAppRestConnection is masked by the app's rule for the secret parts
       of its URLs, and as a whole path until the rule is known, as the information of the connection shows it
+    - a field whose list of choices has only the first entries of the service also takes a typed ID in these apps, too,
+      with the same checks and descriptions as in version 1.6: Business Central (objects), Facebook Pages (pages, posts
+      and comments), Firestore (collections and documents), Google Ads (campaigns, ad groups, ads, keywords, budgets,
+      bidding strategies, conversion actions and customer lists), Google Chat (spaces and members), Google Contacts
+      (contacts and groups), Google Docs (documents), Google Forms (forms), Google Sheets (spreadsheets), Google Tasks
+      (task lists), NocoDB (records), Notion (pages, discussions and database items), SendGrid (blocked and
+      unsubscribed addresses, and contacts) and Shopify (line items of a fulfillment order)
+    - Google Chat: "get message" takes only the full name of a message, as "delete message" does
+    - Firestore: "Query documents" returns the documents that it finds; with the path of a subcollection, the documents
+      are listed, queried and polled there and no longer in the collection of the same name at the first level
+    - the descriptions of the spreadsheets of Google Sheets, and of the pages, database items and discussions of Notion,
+      say that the list of choices has the most recently changed ones
+    - IDs are checked before the request, and sent as one name of its address, also for a response of Google Forms, a
+      task of Google Tasks, a data source, database and user of Notion, and when the fields, choices or records of an
+      object or list of Attio are read
+    - a quote in a value is part of the value in the searches of Google Docs and Google Sheets by name or folder, and in
+      the filters of Business Central
+    - Shopify: the choice of a line item sends the ID of the fulfillment order as a variable of the query
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

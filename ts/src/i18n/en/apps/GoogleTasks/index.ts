@@ -16,7 +16,7 @@ const GoogleTasksAppEn = {
           displayName: 'Task list',
           shortDesc: 'The task list to monitor for new tasks',
           longDesc:
-            'Select the Google Tasks list that you want to monitor for newly created tasks.',
+            'Select the Google Tasks list that you want to monitor for newly created tasks. The list of choices has at most the first 1000 task lists; for another one, type its ID.',
         },
         includeAssigned: {
           displayName: 'Include assigned tasks',
@@ -36,7 +36,7 @@ const GoogleTasksAppEn = {
           displayName: 'Task list',
           shortDesc: 'The task list to monitor for completed tasks',
           longDesc:
-            'Select the Google Tasks list that you want to monitor for newly completed tasks.',
+            'Select the Google Tasks list that you want to monitor for newly completed tasks. The list of choices has at most the first 1000 task lists; for another one, type its ID.',
         },
         includeAssigned: {
           displayName: 'Include assigned tasks',
@@ -72,7 +72,8 @@ const GoogleTasksAppEn = {
         id: {
           displayName: 'Task list',
           shortDesc: 'The task list to delete',
-          longDesc: 'Select the task list that you want to permanently delete from Google Tasks.',
+          longDesc:
+            'Select the task list that you want to permanently delete from Google Tasks. The list of choices has at most the first 1000 task lists; for another one, type its ID. Check it: a wrong ID can hit another task list.',
         },
       },
     },
@@ -106,7 +107,8 @@ const GoogleTasksAppEn = {
         id: {
           displayName: 'Task list',
           shortDesc: 'The task list to update',
-          longDesc: 'Select the task list that you want to update in Google Tasks.',
+          longDesc:
+            'Select the task list that you want to update in Google Tasks. The list of choices has at most the first 1000 task lists; for another one, type its ID. Check it: a wrong ID can hit another task list.',
         },
         title: {
           displayName: 'Title',
@@ -125,7 +127,8 @@ const GoogleTasksAppEn = {
         taskList: {
           displayName: 'Task list',
           shortDesc: 'The task list to clear completed tasks from',
-          longDesc: 'Select the task list from which you want to remove all completed tasks.',
+          longDesc:
+            'Select the task list from which you want to remove all completed tasks. The list of choices has at most the first 1000 task lists; for another one, type its ID. Check it: a wrong ID can hit another task list.',
         },
       },
     },
@@ -139,7 +142,8 @@ const GoogleTasksAppEn = {
         taskList: {
           displayName: 'Task list',
           shortDesc: 'The task list to add the task to',
-          longDesc: 'Select the task list where you want to create the new task.',
+          longDesc:
+            'Select the task list where you want to create the new task. The list of choices has at most the first 1000 task lists; for another one, type its ID. Check it: a wrong ID can hit another task list.',
         },
         parent: {
           displayName: 'Parent task',
@@ -178,7 +182,8 @@ const GoogleTasksAppEn = {
         taskList: {
           displayName: 'Task list',
           shortDesc: 'The task list containing the task',
-          longDesc: 'Select the task list that contains the task you want to delete.',
+          longDesc:
+            'Select the task list that contains the task you want to delete. The list of choices has at most the first 1000 task lists; for another one, type its ID. Check it: a wrong ID can hit another task list.',
         },
         task: {
           displayName: 'Task',
@@ -196,7 +201,8 @@ const GoogleTasksAppEn = {
         taskList: {
           displayName: 'Task list',
           shortDesc: 'The task list containing the task',
-          longDesc: 'Select the task list that contains the task you want to retrieve.',
+          longDesc:
+            'Select the task list that contains the task you want to retrieve. The list of choices has at most the first 1000 task lists; for another one, type its ID.',
         },
         task: {
           displayName: 'Task',
@@ -215,7 +221,8 @@ const GoogleTasksAppEn = {
         taskList: {
           displayName: 'Task list',
           shortDesc: 'The task list to get tasks from',
-          longDesc: 'Select the task list from which you want to retrieve tasks.',
+          longDesc:
+            'Select the task list from which you want to retrieve tasks. The list of choices has at most the first 1000 task lists; for another one, type its ID.',
         },
         completedMax: {
           displayName: 'Completed max date',
@@ -285,7 +292,8 @@ const GoogleTasksAppEn = {
         taskList: {
           displayName: 'Task list',
           shortDesc: 'The task list containing the task',
-          longDesc: 'Select the task list that contains the task you want to update.',
+          longDesc:
+            'Select the task list that contains the task you want to update. The list of choices has at most the first 1000 task lists; for another one, type its ID. Check it: a wrong ID can hit another task list.',
         },
         task: {
           displayName: 'Task',

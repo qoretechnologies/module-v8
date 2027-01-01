@@ -9,6 +9,7 @@ import {
   toMicros,
 } from '../helpers/constants';
 import { getGoogleAdsBudgetAllowedValues } from '../helpers/get-budget-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'update_budget';
 
@@ -17,6 +18,7 @@ const options = {
   budget_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsBudgetAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -54,7 +56,7 @@ const updateBudget = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const resource: GoogleAdsMessage = {
-        resource_name: `customers/${customerId}/campaignBudgets/${budget_id}`,
+        resource_name: `customers/${customerId}/campaignBudgets/${googleAdsId(budget_id, 'budget_id')}`,
       };
 
       if (name !== undefined && name !== null && name !== '') {

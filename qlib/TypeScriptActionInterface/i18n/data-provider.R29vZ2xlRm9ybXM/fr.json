@@ -668,8 +668,8 @@
           "message": "ID du formulaire Google Forms"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form to retrieve.",
-          "message": "L'identifiant unique du formulaire Google Forms à récupérer."
+          "source": "The unique identifier of the Google Form to retrieve. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "L'identifiant unique du formulaire Google Forms à récupérer. La liste propose au maximum les 1000 formulaires les plus récents ; pour un autre, saisissez son ID."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm0.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
           "source": "Include questions",
@@ -772,8 +772,8 @@
           "message": "Le formulaire Google Forms dont il faut obtenir les réponses"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form to retrieve responses from.",
-          "message": "L'identifiant unique du formulaire Google Forms dont il faut récupérer les réponses."
+          "source": "The unique identifier of the Google Form to retrieve responses from. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "L'identifiant unique du formulaire Google Forms dont il faut récupérer les réponses. La liste propose au maximum les 1000 formulaires les plus récents ; pour un autre, saisissez son ID."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2Vz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -912,8 +912,8 @@
           "message": "Le formulaire Google Forms à partir duquel obtenir la réponse"
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form that contains the response.",
-          "message": "L'identifiant unique du formulaire Google Forms qui contient la réponse."
+          "source": "The unique identifier of the Google Form that contains the response. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "L'identifiant unique du formulaire Google Forms qui contient la réponse. La liste propose au maximum les 1000 formulaires les plus récents ; pour un autre, saisissez son ID."
         },
         "app.R29vZ2xlRm9ybXM.action.Z2V0X2Zvcm1fcmVzcG9uc2U.option.cmVzcG9uc2VfaWQ.display_name": {
           "source": "Response ID",
@@ -960,8 +960,8 @@
           "message": "Le formulaire Google Forms à surveiller"
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.Zm9ybV9pZA.desc": {
-          "source": "The unique identifier of the Google Form to monitor for new responses.",
-          "message": "L'identifiant unique du formulaire Google Forms à surveiller pour les nouvelles réponses."
+          "source": "The unique identifier of the Google Form to monitor for new responses. The list of choices has at most the 1000 most recent forms; for another one, type its ID.",
+          "message": "L'identifiant unique du formulaire Google Forms à surveiller pour les nouvelles réponses. La liste propose au maximum les 1000 formulaires les plus récents ; pour un autre, saisissez son ID."
         },
         "app.R29vZ2xlRm9ybXM.action.bmV3X2Zvcm1fcmVzcG9uc2U.option.aW5jbHVkZV9xdWVzdGlvbnM.display_name": {
           "source": "Include questions",

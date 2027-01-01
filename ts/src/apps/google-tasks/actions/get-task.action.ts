@@ -5,6 +5,7 @@ import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
 import { getGoogleTaskAllowedValues } from '../helpers/get-task-allowed-values';
 import { omit } from 'lodash';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const action = 'get_task';
 
@@ -13,6 +14,7 @@ const options = {
     type: 'string',
     required: true,
     on_change: ['refetch'],
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleTasksListAllowedValues,
   },
   task: {
@@ -35,6 +37,8 @@ const getTask = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['taskList', 'task'],
       ErrorClass: GoogleTasksError,
     });
+    checkPathId(taskList, 'taskList', GoogleTasksError);
+    checkPathId(task, 'task', GoogleTasksError);
 
     const client = createGoogleTasksClient(token);
 

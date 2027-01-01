@@ -384,8 +384,8 @@
           "message": "연락처 그룹별 필터링"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.Z3JvdXA.desc": {
-          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\").",
-          "message": "결과를 필터링하기 위한 선택적 연락처 그룹입니다. 이 그룹의 연락처만 반환됩니다. 그룹 리소스 이름을 제공하세요(예: \"contactGroups/12345\")."
+          "source": "Optional contact group to filter results. Only contacts in this group will be returned. Provide the group resource name (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123).",
+          "message": "결과를 필터링하기 위한 선택적 연락처 그룹입니다. 이 그룹의 연락처만 반환됩니다. 그룹 리소스 이름을 제공하세요(예: \"contactGroups/12345\"). 선택 항목에는 처음 1000개까지의 연락처 그룹만 표시됩니다. 다른 연락처 그룹은 ID (contactGroups/123)를 입력하세요."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.c2VhcmNoX2NvbnRhY3Rz.option.c2VhcmNoX3R5cGU.display_name": {
           "source": "Search type",
@@ -440,8 +440,8 @@
           "message": "추가할 연락처 그룹"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Z3JvdXBfcmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\").",
-          "message": "연락처를 추가할 연락처 그룹의 리소스 이름입니다(예: \"contactGroups/12345\")."
+          "source": "The resource name of the contact group where the contact will be added (e.g., \"contactGroups/12345\"). The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123). Check it: a wrong ID can hit another contact group.",
+          "message": "연락처를 추가할 연락처 그룹의 리소스 이름입니다(예: \"contactGroups/12345\"). 선택 항목에는 처음 1000개까지의 연락처 그룹만 표시됩니다. 다른 연락처 그룹은 ID (contactGroups/123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처 그룹에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.display_name": {
           "source": "Contact resource name",
@@ -452,8 +452,8 @@
           "message": "그룹에 추가할 연락처"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.YWRkX2NvbnRhY3RfdG9fZ3JvdXA.option.Y29udGFjdF9yZXNvdXJjZV9uYW1l.desc": {
-          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\").",
-          "message": "그룹에 추가할 연락처의 리소스 이름입니다(예: \"people/12345\")."
+          "source": "The resource name of the contact to add to the group (e.g., \"people/12345\"). The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123). Check it: a wrong ID can hit another contact.",
+          "message": "그룹에 추가할 연락처의 리소스 이름입니다(예: \"people/12345\"). 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID (people/c123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Y3JlYXRlX2NvbnRhY3Q.display_name": {
           "source": "Create contact",
@@ -1056,8 +1056,8 @@
           "message": "연락처의 고유 식별자"
         },
         "app.R29vZ2xlQ29udGFjdHM.action.Z2V0X2NvbnRhY3Q.option.cmVzb3VyY2VfbmFtZQ.desc": {
-          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts.",
-          "message": "조회할 연락처의 리소스 이름입니다(예: \"people/12345\"). 이는 Google Contacts에서 연락처를 고유하게 식별합니다."
+          "source": "The resource name of the contact to retrieve (e.g., \"people/12345\"). This uniquely identifies the contact in Google Contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123).",
+          "message": "조회할 연락처의 리소스 이름입니다(예: \"people/12345\"). 이는 Google Contacts에서 연락처를 고유하게 식별합니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID (people/c123)를 입력하세요."
         },
         "app.R29vZ2xlQ29udGFjdHM.action.bmV3X2NvbnRhY3Q.display_name": {
           "source": "New contact created",

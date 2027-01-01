@@ -420,8 +420,8 @@
           "message": "取得するスペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X3NwYWNl.option.aWQ.desc": {
-          "source": "The unique identifier of the Google Chat space you want to get information about.",
-          "message": "情報を取得したい Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space you want to get information about. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "情報を取得したい Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.display_name": {
           "source": "List members",
@@ -444,8 +444,8 @@
           "message": "メンバーを一覧表示するスペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space whose members you want to list.",
-          "message": "メンバーを一覧表示したい Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space whose members you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "メンバーを一覧表示したい Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZW1iZXJz.option.cGFnZVNpemU.display_name": {
           "source": "Page size",
@@ -572,8 +572,8 @@
           "message": "スペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -584,8 +584,8 @@
           "message": "取得するメンバーの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "The unique identifier of the member you want to get information about.",
-          "message": "情報を取得したいメンバーの一意の識別子。"
+          "source": "The unique identifier of the member you want to get information about. The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123).",
+          "message": "情報を取得したいメンバーの一意の識別子。選択肢に表示されるのは最初の 1000 件までのメンバーです。それ以外は ID (spaces/AAAA/members/123) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.display_name": {
           "source": "List messages",
@@ -608,8 +608,8 @@
           "message": "メッセージを一覧表示するスペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space whose messages you want to list.",
-          "message": "メッセージを一覧表示する Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space whose messages you want to list. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "メッセージを一覧表示する Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.bGlzdF9tZXNzYWdlcw.option.cGFnZVNpemU.display_name": {
           "source": "Page size",
@@ -732,8 +732,8 @@
           "message": "スペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.Z2V0X21lc3NhZ2U.option.bWVzc2FnZUlk.display_name": {
           "source": "Message ID",
@@ -768,8 +768,8 @@
           "message": "スペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.ZGVsZXRlX21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space.",
-          "message": "Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         },
         "app.R29vZ2xlQ2hhdA.action.ZGVsZXRlX21lc3NhZ2U.option.bWVzc2FnZUlk.display_name": {
           "source": "Message ID",
@@ -816,8 +816,8 @@
           "message": "メッセージの送信先スペースの ID"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.c3BhY2VJZA.desc": {
-          "source": "The unique identifier of the Google Chat space where you want to send the message.",
-          "message": "メッセージを送信する Google Chat スペースの一意の識別子。"
+          "source": "The unique identifier of the Google Chat space where you want to send the message. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA). Check it: a wrong ID can hit another space.",
+          "message": "メッセージを送信する Google Chat スペースの一意の識別子。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。ID を確認してください。誤った ID は別のスペースに影響することがあります。"
         },
         "app.R29vZ2xlQ2hhdA.action.c2VuZF9tZXNzYWdl.option.dGV4dA.display_name": {
           "source": "Text",
@@ -864,8 +864,8 @@
           "message": "新しいメッセージを監視する Google Chat スペース"
         },
         "app.R29vZ2xlQ2hhdA.action.bmV3X21lc3NhZ2U.option.c3BhY2VJZA.desc": {
-          "source": "Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space.",
-          "message": "新しいメッセージを監視する Google Chat スペースを選択します。このスペースに新しいメッセージが投稿されるたびにトリガーが起動します。"
+          "source": "Select the Google Chat space where you want to monitor for new messages. The trigger will fire whenever a new message is posted in this space. The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA).",
+          "message": "新しいメッセージを監視する Google Chat スペースを選択します。このスペースに新しいメッセージが投稿されるたびにトリガーが起動します。選択肢に表示されるのは最初の 1000 件までのスペースです。それ以外は ID (spaces/AAAA) を入力してください。"
         }
       }
     }

@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'get_campaign';
 
@@ -16,6 +17,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -59,7 +61,7 @@ const getCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
           metrics.average_cpc,
           metrics.average_cpm
         FROM campaign
-        WHERE campaign.id = ${campaignId}
+        WHERE campaign.id = ${googleAdsId(campaignId, 'campaign_id')}
       `);
 
       if (!results.length) {

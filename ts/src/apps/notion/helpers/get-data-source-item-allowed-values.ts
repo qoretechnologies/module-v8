@@ -7,6 +7,7 @@ import { delay, getQoreContextRequiredValues } from '../../../global/helpers';
 import { NotionError } from '../constants';
 import { createNotionClient, NOTION_FETCH_DELAY } from './constants';
 import { nextListPosition } from '../../../global/helpers/list-position';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const MAX_ITEMS = 500;
 
@@ -29,7 +30,7 @@ export const getNotionDataSourceItemAllowedValues: TQoreGetAllowedValuesFunction
 
     do {
       const response = await client.dataSources.query({
-        data_source_id,
+        data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
         start_cursor: nextCursor,
         page_size: 100,
         sorts: [
