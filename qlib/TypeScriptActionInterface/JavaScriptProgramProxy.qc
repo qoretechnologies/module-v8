@@ -3706,6 +3706,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         type
         @param pending set to False when the complete reply has been read
         @param answered set to True when the complete reply has been read
+        @param limit_reached set to True if the child tells with the reply that the call has reached its time limit: the
+        child must not be used again
         @param sock the command socket of the child that got the command; the present one if not given.  Another thread
         can start a new child while the reply is waited for, whose socket has the replies to other commands
         @param target the child that got the command; the present one if not given
