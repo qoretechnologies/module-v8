@@ -31,6 +31,8 @@
 #include <v8-version.h>
 
 #include <atomic>
+#include <condition_variable>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -52,6 +54,117 @@ public:
 
 private:
     std::atomic<bool> ended{false};
+};
+
+// The versions of V8 whose sources were read for the release task of the page pool (qoretechnologies/qore#10405):
+// V8 13.6 of Node.js 24 (deps/v8/src/heap/page-pool.cc, PagePool::ReleaseOnTearDown()).  With any other version the
+// task is forwarded to Node's platform as any other task, and test/js-release-task.qtest fails
+#if V8_MAJOR_VERSION == 13 && V8_MINOR_VERSION == 6
+#define QORE_V8_KEEP_RELEASE_TASK 1
+#endif
+
+class QoreV8Platform;
+
+//! Marks the disposal of an isolate by the module in this thread (qoretechnologies/qore#10405)
+/** While an isolate is disposed, V8 moves the pages that it keeps for later use into the pool of its isolate group and
+    posts the task that frees them, with a delay of 8 seconds, to the foreground task runner of another isolate of the
+    group.  That isolate's task runs only when its program's event loop turns, which an idle program never does: each
+    ended program left a task behind.  See QoreV8ReleaseTaskKeeper.
+
+    The scopes can be nested; each one keeps the state of the one around it and restores it when it ends.
+
+    An isolate that Node.js disposes of itself (that of a thread of \c worker_threads) is disposed of without a scope:
+    \c node::MultiIsolatePlatform::DisposeIsolate() is not virtual, and \c UnregisterIsolate() comes after the
+    teardown of the heap; its release task is forwarded as before
+*/
+class QoreV8DisposeScope {
+public:
+    DLLLOCAL explicit QoreV8DisposeScope(v8::Isolate* isolate);
+    DLLLOCAL ~QoreV8DisposeScope();
+
+    QoreV8DisposeScope(const QoreV8DisposeScope&) = delete;
+    QoreV8DisposeScope& operator=(const QoreV8DisposeScope&) = delete;
+
+    //! Returns the isolate that this thread disposes of, if any
+    DLLLOCAL static v8::Isolate* getIsolate();
+
+    //! Notes that the release task of the current disposal was kept; returns false if one was kept already
+    DLLLOCAL static bool markKept();
+
+private:
+    v8::Isolate* outer_isolate;
+    bool outer_kept;
+};
+
+//! Keeps the release task of the page pool of V8's isolate group and runs it in a worker thread
+/** A delayed foreground task that is posted to the runner of another isolate while the module disposes of an isolate
+    in this thread (see QoreV8DisposeScope), with the delay of the release task, is the release task: in the sources of
+    the versions of V8 that are read (see \c QORE_V8_KEEP_RELEASE_TASK) it is the only delayed foreground task that is
+    posted to another isolate.  Any other task is forwarded to Node's platform.
+
+    Only the newest task is kept: it frees the pages of all earlier ones.  One delayed task of a worker thread runs it
+    when its delay has ended; another one is posted only after it.  The release task needs no isolate scope and runs no
+    JavaScript; it is a cancelable task of its target isolate, which cancels it when that isolate is disposed, so that
+    it does nothing then and can be destroyed in any thread.
+
+    A task that is replaced is destroyed after the lock is released: its destructor takes the lock of its isolate's
+    task manager.  Nothing is run or waited for while a task is taken, as V8 holds the locks of the page pool and of
+    the isolate group then
+*/
+class QoreV8ReleaseTaskKeeper : public std::enable_shared_from_this<QoreV8ReleaseTaskKeeper> {
+public:
+    //! The delay of the release task in the sources that are read
+    static constexpr double ReleaseTaskDelay = 8.0;
+
+    //! Returns true if a delayed foreground task that is posted now has the form of the release task
+    /** @param target the isolate of the runner that the task is posted to
+        @param delay the delay of the task
+    */
+    DLLLOCAL static bool isReleaseTaskPost(v8::Isolate* target, double delay);
+
+    //! Takes a task if it is the release task
+    /** @param task the wrapped task (see isReleaseTaskPost()); it is moved from only if the task is taken
+        @param platform posts the task of the worker thread
+
+        @return true if the task was taken, false if the caller must forward it
+    */
+    DLLLOCAL bool take(std::unique_ptr<v8::Task>& task, QoreV8Platform& platform);
+
+    //! Runs the kept task, if any; called by the task of the worker thread, and by tests in debug builds
+    /** A task whose target program has ended does nothing when it is run (see EndMarkTask); it is counted as run all
+        the same: \c run counts the tasks that were taken out to be run, not the pages that were freed
+
+        @return true if a task was run
+    */
+    DLLLOCAL bool runKept();
+
+    //! Waits until no task is being run by runKept(), for tests in debug builds
+    /** The wait ends when the run that is in progress, in a worker thread, has run and destroyed its task
+    */
+    DLLLOCAL void waitIdle();
+
+    //! The state, for tests in debug builds
+    /** \c alive is the number of tasks of the form of the release task that exist, kept or not, in any version of V8;
+        it is read with the lock held, so a task that runKept() runs is in \c running until it is destroyed
+    */
+    DLLLOCAL void getState(int& kept, int& pending, int& running, int64_t& taken, int64_t& replaced, int64_t& run,
+            int64_t& alive);
+
+private:
+    //! protects the other members; a leaf lock: nothing is run or destroyed while it is held
+    std::mutex lock;
+    //! the newest release task
+    std::unique_ptr<v8::Task> kept;
+    //! true while a task of a worker thread is posted to run the kept task
+    bool pending = false;
+    //! the number of tasks that runKept() is running or destroying (0 or 1, except in tests)
+    int running = 0;
+    //! signalled when \c running becomes 0
+    std::condition_variable idle;
+    //! the numbers of tasks that were taken, replaced by a newer one, and run
+    int64_t taken = 0;
+    int64_t replaced = 0;
+    int64_t run_count = 0;
 };
 
 //! The platform of V8 and Node.js in the module: Node's own platform, whose foreground tasks end with their program
@@ -78,6 +191,14 @@ public:
 
     //! Runs a task in a worker thread of the platform; DrainTasks() waits for it
     DLLLOCAL void runInWorkerThread(std::unique_ptr<v8::Task> task);
+
+    //! Returns the keeper of the release task of the page pool (qoretechnologies/qore#10405)
+    DLLLOCAL QoreV8ReleaseTaskKeeper& getReleaseTaskKeeper() {
+        return *keeper;
+    }
+
+    //! Posts a delayed task to a worker thread
+    DLLLOCAL void postDelayedWorkerTask(std::unique_ptr<v8::Task> task, double delay_in_seconds);
 
     // functions of node::MultiIsolatePlatform
     DLLLOCAL bool FlushForegroundTasks(v8::Isolate* isolate) override;
@@ -129,6 +250,8 @@ private:
     std::mutex marks_lock;
     //! the end marks of the registered isolates
     std::map<v8::Isolate*, std::shared_ptr<QoreV8EndMark>> marks;
+    //! keeps the release task of the page pool; the runners and the task of the worker thread share it
+    std::shared_ptr<QoreV8ReleaseTaskKeeper> keeper = std::make_shared<QoreV8ReleaseTaskKeeper>();
 
     //! Adds the end mark of an isolate that is about to be registered
     DLLLOCAL void addEndMark(v8::Isolate* isolate);

@@ -5,6 +5,7 @@ import { GOOGLE_MEET_APP_NAME, GoogleMeetError } from '../constants';
 import { createGoogleMeetClient, formatDate } from '../helpers/constants';
 import { getGoogleMeetConferenceIdAllowedValues } from '../helpers/get-conference-id-allowed-values';
 import { getGoogleMeetConferenceOption } from '../helpers/get-conference-id-by-meeting-code.helper';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 const options = {
   conference: {
@@ -60,6 +61,7 @@ const getConferenceParticipants = QoreAppCreator.createLocalizedAction<typeof op
       const conferenceDuration = Math.floor((conferenceEndTime - conferenceStartTime) / 1000);
 
       let pageToken: string | undefined = undefined;
+      const seen = new Set<string>();
       let allParticipants: meet_v2.Schema$Participant[] = [];
 
       do {
@@ -73,7 +75,12 @@ const getConferenceParticipants = QoreAppCreator.createLocalizedAction<typeof op
         const participants = participantsResponse.data.participants || [];
         allParticipants = [...allParticipants, ...participants];
 
-        pageToken = participantsResponse.data.nextPageToken || undefined;
+        pageToken = nextListPositionIfAny(
+          participantsResponse.data.nextPageToken,
+          seen,
+          'Google Meet, participants',
+          participants.length
+        );
       } while (pageToken);
 
       if (search) {
@@ -91,6 +98,7 @@ const getConferenceParticipants = QoreAppCreator.createLocalizedAction<typeof op
 
           if (include_time_spent) {
             let attendancePageToken: string | undefined = undefined;
+            const seenAttendance = new Set<string>();
             let allAttendancePeriods: meet_v2.Schema$ParticipantSession[] = [];
             let totalDurationSeconds = 0;
 
@@ -106,7 +114,12 @@ const getConferenceParticipants = QoreAppCreator.createLocalizedAction<typeof op
                 const attendancePeriods = attendanceResponse.data.participantSessions || [];
                 allAttendancePeriods = [...allAttendancePeriods, ...attendancePeriods];
 
-                attendancePageToken = attendanceResponse.data.nextPageToken || undefined;
+                attendancePageToken = nextListPositionIfAny(
+                  attendanceResponse.data.nextPageToken,
+                  seenAttendance,
+                  'Google Meet, sessions of a participant',
+                  attendancePeriods.length
+                );
               } while (attendancePageToken);
 
               totalDurationSeconds = allAttendancePeriods.reduce((total, period) => {

@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { MessageInstance } from 'twilio/lib/rest/api/v2010/account/message';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TWILIO_CONN_OPTIONS, TwilioError } from '../constants';
-import { createTwilioClient } from './constants';
+import { createTwilioClient, listTwilioItems } from './constants';
 
 export const TwilioMessageStatusAllowedValues: IQoreAllowedValue<string>[] = [
   { display_name: 'Queued', value: 'queued' },
@@ -50,7 +50,7 @@ export const getTwilioMessageAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createTwilioClient(username, password);
 
   try {
-    const messages = await client.messages.list({ pageSize: 1000 });
+    const messages = await listTwilioItems(client.messages, 'messages', { pageSize: 1000 });
 
     return messages.map(mapTwilioItemToAllowedValue);
   } catch (error) {

@@ -605,6 +605,16 @@ export const getOdooId = (value: unknown, option: string): number => {
 };
 
 /**
+ * Returns an optional option that is the ID of an Odoo record; there is none if it is not set, or is empty
+ *
+ * @throws OdooError when it is not a positive integer
+ */
+export const getOptionalOdooId = (value: unknown, option: string): number | undefined =>
+  value === undefined || value === null || value === false || value === ''
+    ? undefined
+    : getOdooId(value, option);
+
+/**
  * Returns an option that is a quantity
  *
  * @throws OdooError when it is not a number, or (unless zero is allowed) not more than zero

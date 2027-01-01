@@ -43,6 +43,7 @@ class SchemaRequestConnection inherits TypeScriptAppRestConnection {
 class SchemaRequestTest inherits QUnit::Test {
     constructor() : Test("TypeScript schema request encoding", "1.0") {
         addTestCase("action overrides leave the published schema intact", \overrideTest());
+        addTestCase("an action's own function gets each value under its name", \ownFunctionTest());
         addTestCase("the path and the query of a request are encoded as the action says", \requestTest());
         set_return_value(main());
     }
@@ -126,6 +127,42 @@ class SchemaRequestTest inherits QUnit::Test {
         remove request;
         assertEq({"application/json": True}, copied.getConsumes());
         assertFalse(!!read.getConsumes());
+    }
+
+    #! The options of the action are at the top; its function gets them where the schema has them
+    private ownFunctionTest() {
+        DataProvider::checkStaticInit();
+        string app = "SchemaFunction-" + get_random_string(8);
+        string url = "https://example.invalid";
+        string file = tmp_location() + DirSep + "qore-ts-schema-" + get_random_string(24) + ".json";
+        File out();
+        out.open2(file, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        on_exit unlink(file);
+        out.write(make_json({"openapi": "3.0.3", "info": {"title": app, "version": "1"}, "servers": ({"url": url},),
+            "paths": {"/items": {"post": {
+                "requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": {
+                    "title": {"type": "string"},
+                    "count": {"type": "integer"},
+                }}}}},
+                "responses": {"200": {"description": "OK"}},
+            }}}}));
+        out.close();
+        JavaScriptProgramPool pool("var exports = {}; exports.own = request => JSON.stringify(request);",
+            "schema-function.js", sub (JavaScriptProgram pgm) {});
+        TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app, "desc": app,
+            "groups": ("Other",), "logo": make_base64_string(<00>), "logo_file_name": "test.svg",
+            "logo_mime_type": "image/svg+xml", "dynamic": True, "rest": {"url": url, "data": "json"},
+            "openapi": file}, pool);
+        on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+        DataProviderActionCatalog::getAppEx(app);
+        TypeScriptActionInterface::registerAction({"app": app, "action": "own", "display_name": "own",
+            "short_desc": "own", "desc": "own", "action_code": DPAT_API, "openapi_path": "/items/POST",
+            "api_function": pool.getProgram().getGlobal().exports.toData().own, "response_type": "string"}, pool);
+        TypeScriptAppRestConnection conn({"name": "own", "url": "tsrest-" + app.lwr() + "://"});
+        auto action = TypeScriptActionInterface::getDataProvider(app.lwr(), conn).getChildProviderEx("own");
+        foreach hash<auto> req in ({"title": "a title"}, {"count": 2}, {"title": "a title", "count": 2}) {
+            assertEq({"body": req}, parse_json(action.doRequest(req)), sprintf("%y", keys req));
+        }
     }
 
     private requestTest() {

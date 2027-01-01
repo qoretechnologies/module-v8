@@ -349,6 +349,7 @@ export class GoogleAdsCustomer {
   /** Returns all rows of a query in the Google Ads Query Language; the API gives them in pages of 10,000 rows */
   async query(query: string): Promise<GoogleAdsRow[]> {
     const rows: GoogleAdsRow[] = [];
+    const seen = new Set<string>();
     let page_token: string | undefined;
 
     do {
@@ -359,10 +360,13 @@ export class GoogleAdsCustomer {
       for (const row of page.results ?? []) {
         rows.push(row);
       }
-      if (page_token && page.next_page_token === page_token) {
+      if (page.next_page_token && seen.has(page.next_page_token)) {
         throw new GoogleAdsRequestError('The Google Ads API gave the same page token twice', 200);
       }
       page_token = page.next_page_token;
+      if (page_token) {
+        seen.add(page_token);
+      }
     } while (page_token);
 
     return rows;

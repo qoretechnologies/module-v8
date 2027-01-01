@@ -573,6 +573,12 @@ def print_list(title, lines):
             print(f"  {line}")
 
 
+def longest_files(durations):
+    """Return the lines that name the files that took the longest, longest first."""
+    order = sorted(durations.items(), key=lambda item: (-item[1], item[0]))
+    return [f"  {test}: {taken:.0f} s" for test, taken in order[:LONGEST_FILES]]
+
+
 def write_durations(path, durations):
     path.write_text("# seconds of each test file in a CI job; written by run-tests.py --write-durations\n"
                     + "".join(f"{test}\t{seconds:.1f}\n" for test, seconds in sorted(durations.items())))
@@ -619,9 +625,7 @@ def main():
     if run.out_of_time:
         print(f"The time of the run is over: {seconds / 60:.0f} minutes")
     if run.durations:
-        print("Tests that took the longest:")
-        for test, taken in sorted(run.durations.items(), key=lambda item: (-item[1], item[0]))[:LONGEST_FILES]:
-            print(f"  {test}: {taken:.0f} s")
+        print("\n".join(["Tests that took the longest:"] + longest_files(run.durations)))
     print_list("Tests with skipped test cases:", [f"{test}: {count}" for test, count in run.skipped.items()])
     print_list("Tests that left processes running:", run.left)
     print_list("Tests that did not run:", missing)

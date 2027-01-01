@@ -360,8 +360,8 @@
           "message": "Stránka Facebooku, na ktorú sa má pridať príspevok"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Y3JlYXRlX3BhZ2VfcG9zdA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page where the post will be created.",
-          "message": "Jedinečný identifikátor stránky Facebooku, kde bude príspevok vytvorený."
+          "source": "The unique identifier of the Facebook page where the post will be created. The list of choices has at most the first 100 pages; for another one, type its ID. Check it: a wrong ID can hit another page.",
+          "message": "Jedinečný identifikátor stránky Facebooku, kde bude príspevok vytvorený. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú stránku."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Y3JlYXRlX3BhZ2VfcG9zdA.option.bWVzc2FnZQ.display_name": {
           "source": "Message",
@@ -500,8 +500,8 @@
           "message": "ID facebookovej stránky"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -512,8 +512,8 @@
           "message": "Príspevok, pre ktorý sa majú získať štatistiky"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve insights for.",
-          "message": "Jedinečný identifikátor príspevku na Facebooku, pre ktorý sa majú získať štatistiky."
+          "source": "The unique identifier of the Facebook post to retrieve insights for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Jedinečný identifikátor príspevku na Facebooku, pre ktorý sa majú získať štatistiky. Ponuka obsahuje najviac 100 najnovších príspevkov; pre iný zadajte jeho ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.bWV0cmljcw.display_name": {
           "source": "Metrics",
@@ -712,8 +712,8 @@
           "message": "ID facebookovej stránky"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -724,8 +724,8 @@
           "message": "Príspevok na získanie"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve details for.",
-          "message": "Jedinečný identifikátor príspevku na Facebooku, pre ktorý sa majú získať podrobnosti."
+          "source": "The unique identifier of the Facebook post to retrieve details for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Jedinečný identifikátor príspevku na Facebooku, pre ktorý sa majú získať podrobnosti. Ponuka obsahuje najviac 100 najnovších príspevkov; pre iný zadajte jeho ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -1008,8 +1008,8 @@
           "message": "Stránka na Facebooku, ktorá sa má získať"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page to retrieve details for.",
-          "message": "Jedinečný identifikátor stránky na Facebooku, pre ktorú sa majú získať podrobnosti."
+          "source": "The unique identifier of the Facebook page to retrieve details for. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor stránky na Facebooku, pre ktorú sa majú získať podrobnosti. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2U.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -1652,8 +1652,8 @@
           "message": "Facebooková stránka na vyhľadávanie"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.c2VhcmNoX3BhZ2VfcG9zdHM.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page to search for posts.",
-          "message": "Jedinečný identifikátor facebookovej stránky na vyhľadávanie príspevkov."
+          "source": "The unique identifier of the Facebook page to search for posts. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor facebookovej stránky na vyhľadávanie príspevkov. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.c2VhcmNoX3BhZ2VfcG9zdHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1996,8 +1996,8 @@
           "message": "ID facebookovej stránky"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2008,8 +2008,8 @@
           "message": "Príspevok, pre ktorý sa majú získať komentáre"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve comments for.",
-          "message": "Jedinečný identifikátor príspevku na Facebooku, pre ktorý sa majú získať komentáre."
+          "source": "The unique identifier of the Facebook post to retrieve comments for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Jedinečný identifikátor príspevku na Facebooku, pre ktorý sa majú získať komentáre. Ponuka obsahuje najviac 100 najnovších príspevkov; pre iný zadajte jeho ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2216,8 +2216,8 @@
           "message": "ID facebookovej stránky"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2228,8 +2228,8 @@
           "message": "Príspevok obsahujúci komentár"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post that contains the comment.",
-          "message": "Jedinečný identifikátor príspevku na Facebooku, ktorý obsahuje komentár."
+          "source": "The unique identifier of the Facebook post that contains the comment. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Jedinečný identifikátor príspevku na Facebooku, ktorý obsahuje komentár. Ponuka obsahuje najviac 100 najnovších príspevkov; pre iný zadajte jeho ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.Y29tbWVudF9pZA.display_name": {
           "source": "Comment ID",
@@ -2240,8 +2240,8 @@
           "message": "Komentár, ktorému chcete pridať/odobrať Páči sa mi to"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.Y29tbWVudF9pZA.desc": {
-          "source": "The unique identifier of the comment to like or unlike.",
-          "message": "Jedinečný identifikátor komentára, ktorý sa má označiť alebo prestať označovať Páči sa mi to."
+          "source": "The unique identifier of the comment to like or unlike. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.",
+          "message": "Jedinečný identifikátor komentára, ktorý sa má označiť alebo prestať označovať Páči sa mi to. Ponuka obsahuje najviac 100 najnovších komentárov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný komentár."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.YWN0aW9u.display_name": {
           "source": "Action",
@@ -2292,8 +2292,8 @@
           "message": "ID facebookovej stránky"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "Jedinečný identifikátor facebookovej stránky, ktorá vlastní príspevok. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2304,8 +2304,8 @@
           "message": "Príspevok obsahujúci komentár"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post that contains the comment being replied to.",
-          "message": "Jedinečný identifikátor príspevku na Facebooku, ktorý obsahuje komentár, na ktorý sa odpovedá."
+          "source": "The unique identifier of the Facebook post that contains the comment being replied to. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "Jedinečný identifikátor príspevku na Facebooku, ktorý obsahuje komentár, na ktorý sa odpovedá. Ponuka obsahuje najviac 100 najnovších príspevkov; pre iný zadajte jeho ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.Y29tbWVudF9pZA.display_name": {
           "source": "Comment ID",
@@ -2316,8 +2316,8 @@
           "message": "Komentár, na ktorý sa má odpovedať"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.Y29tbWVudF9pZA.desc": {
-          "source": "The unique identifier of the comment to reply to.",
-          "message": "Jedinečný identifikátor komentára, na ktorý sa má odpovedať."
+          "source": "The unique identifier of the comment to reply to. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.",
+          "message": "Jedinečný identifikátor komentára, na ktorý sa má odpovedať. Ponuka obsahuje najviac 100 najnovších komentárov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný komentár."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.bWVzc2FnZQ.display_name": {
           "source": "Message",
@@ -2364,8 +2364,8 @@
           "message": "Facebooková stránka na monitorovanie"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3Q.option.cGFnZV9pZA.desc": {
-          "source": "The ID of the Facebook page to monitor for new posts.",
-          "message": "ID facebookovej stránky, ktorú chcete monitorovať pre nové príspevky."
+          "source": "The ID of the Facebook page to monitor for new posts. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "ID facebookovej stránky, ktorú chcete monitorovať pre nové príspevky. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3Q.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2660,8 +2660,8 @@
           "message": "Facebooková stránka obsahujúca príspevok"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cGFnZV9pZA.desc": {
-          "source": "The ID of the Facebook page that contains the post to monitor for comments.",
-          "message": "ID facebookovej stránky, ktorá obsahuje príspevok na monitorovanie komentárov."
+          "source": "The ID of the Facebook page that contains the post to monitor for comments. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "ID facebookovej stránky, ktorá obsahuje príspevok na monitorovanie komentárov. Ponuka obsahuje najviac prvých 100 stránok; pre inú zadajte jej ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2672,8 +2672,8 @@
           "message": "Príspevok na monitorovanie komentárov"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cG9zdF9pZA.desc": {
-          "source": "The ID of the specific Facebook post to monitor for new comments.",
-          "message": "ID konkrétneho príspevku na Facebooku, ktorý chcete monitorovať pre nové komentáre."
+          "source": "The ID of the specific Facebook post to monitor for new comments. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "ID konkrétneho príspevku na Facebooku, ktorý chcete monitorovať pre nové komentáre. Ponuka obsahuje najviac 100 najnovších príspevkov; pre iný zadajte jeho ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.ZmllbGRz.display_name": {
           "source": "Fields",

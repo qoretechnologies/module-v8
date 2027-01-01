@@ -55,6 +55,14 @@ JavaScriptObject::constructor(JavaScriptProgram[QoreV8ProgramData] program) [fla
 
     @return the return value of the JavaScript function converted to Qore as per @ref v8javascript_javascript_to_qoreguide
 
+    @note Before an outer function call in an unrestricted program whose event loop has run, the module checks
+    idle TCP sockets for input or closure. If one is ready, Node gets up to two nonblocking turns to retire closed
+    connections. The second starts only within one millisecond of the first. A callback can take longer. Other ready
+    callbacks run on the calling thread with its thread-local state and limits, in the same JavaScript program.
+    Their uncaught exceptions are discarded after delivery to the program's listeners. Unhandled rejections follow
+    Node's usual warning and listener policy. Keep separate programs for separate tenants. A connection closed after
+    the check can still fail during the request. The module never repeats the call.
+
     @see @ref v8javascript_exceptionsguide
 */
 auto JavaScriptObject::callAsFunction(auto js_this, ...) {
@@ -102,6 +110,43 @@ bool JavaScriptObject::isConstructor() {
         return QoreValue();
     }
     return o->isConstructor(v8h);
+}
+
+//! Returns @ref True if the object is an error of JavaScript by its kind
+/** An object is a native error if the engine made it as an error: an \c Error or an object of one of its subclasses
+    (also a class of the program's own code that extends \c Error), also of another realm (\c vm) and also without a
+    message, and a \c DOMException, such as the reason of an abort (Node.js 22.20 and 24.3 or newer, which the module
+    requires).  A plain object with the properties \c name, \c message and \c stack, an object whose prototype is
+    \c Error.prototype and a \c Proxy, also around an error, are no native errors.
+
+    No property of the object is read and no code of the program runs, so the program's code cannot change the answer.
+    This is the test of \c util.types.isNativeError() of Node.js; unlike \c Error.isError() it is there with every
+    version of Node.js that the module supports.
+
+    @return @ref True if the object is a native error
+
+    @note As for the other methods of this class, a property of the JavaScript object with the same name is not called
+    by <tt>obj.isNativeError()</tt>; use @ref V8::JavaScriptObject::getProperty() "getProperty()" and
+    @ref V8::JavaScriptObject::callAsFunction() "callAsFunction()" for it
+
+    @throw JAVASCRIPT-PROGRAM-ERROR the program of the object has been deleted
+
+    @par Example:
+    @code{.py}
+auto v = pgm.getGlobal().getError();
+if (v instanceof JavaScriptObject && v.isNativeError()) {
+    throw "APP-ERROR", v.getProperty("message");
+}
+    @endcode
+
+    @since v8 2.6
+*/
+bool JavaScriptObject::isNativeError() {
+    QoreV8ProgramHelper v8h(xsink, o->getProgram());
+    if (*xsink) {
+        return QoreValue();
+    }
+    return o->isNativeError(v8h);
 }
 
 //! Returns the string representation of the object

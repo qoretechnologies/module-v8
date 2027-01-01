@@ -154,10 +154,21 @@ const googleList = (listing: IListing, key: string, sizeName: string) => async (
   return { data: { [key]: items, nextPageToken: next } };
 };
 
-/** The list function of a client of Twilio, which reads as many pages as the limit needs. */
-const twilioList = (listing: IListing, name: string) => async (params: TItem) => {
-  requests.push({ name, params });
-  return listing.page(params.limit ?? Infinity).items;
+/** A list of a client of Twilio, which is read page by page. */
+const twilioList = (listing: IListing, name: string) => {
+  let params: TItem;
+  const read = async (token?: string) => {
+    requests.push({ name, params });
+    const { items, next } = listing.page(params.pageSize, token);
+    return { instances: items, nextPageUrl: next };
+  };
+  return {
+    page: (given: TItem) => {
+      params = given;
+      return read();
+    },
+    getPage: read,
+  };
 };
 
 /** The rows of SeaTable, which are listed as they were created if the service does not sort. */
@@ -745,14 +756,17 @@ const services: [string, IListedTrigger][] = [
       id: (n) => `TR${n}`,
       before: 0,
       serve: client('twilio', (listing) => ({
-        transcriptions: { list: twilioList(listing, 'transcriptions') },
+        transcriptions: twilioList(listing, 'transcriptions'),
         // as before: only the recordings that were made after the last poll
-        recordings: Object.assign(() => ({ transcriptions: { list: async () => [] } }), {
-          list: async () => {
-            listing.page(1);
-            return [];
-          },
-        }),
+        recordings: Object.assign(
+          () => ({ transcriptions: { page: async () => ({ instances: [] }) } }),
+          {
+            page: async () => {
+              listing.page(1);
+              return { instances: [] };
+            },
+          }
+        ),
       })),
     },
   ],
@@ -993,7 +1007,7 @@ describe('triggers that ask for the time after the last poll', () => {
         key: 'sid',
         id: (n) => `SM${n}`,
         serve: client('twilio', (listing) => ({
-          messages: { list: twilioList(listing, 'messages') },
+          messages: twilioList(listing, 'messages'),
         })),
       },
       ['dateSentAfter'],
@@ -1007,7 +1021,7 @@ describe('triggers that ask for the time after the last poll', () => {
         key: 'sid',
         id: (n) => `RE${n}`,
         serve: client('twilio', (listing) => ({
-          recordings: { list: twilioList(listing, 'recordings') },
+          recordings: twilioList(listing, 'recordings'),
         })),
       },
       ['dateCreatedAfter'],
@@ -1025,6 +1039,8 @@ describe('triggers that ask for the time after the last poll', () => {
           serve: client('airtable', (listing) => ({
             base: () => ({
               table: () => ({
+                // the app checks the positions of the pages here; this stand-in gives none
+                _base: {},
                 select: (params: TItem) => ({
                   eachPage: async (
                     each: (records: TItem[], next: () => void) => void
@@ -1145,15 +1161,17 @@ describe('Twilio "New transcription"', () => {
           // the recording is there from the first poll on, its transcription only from the second one on
           (sid: string) => ({
             transcriptions: {
-              list: async () => (polls > 1 ? [{ sid: `TR-${sid}`, dateCreated: new Date() }] : []),
+              page: async () => ({
+                instances: polls > 1 ? [{ sid: `TR-${sid}`, dateCreated: new Date() }] : [],
+              }),
             },
           }),
           {
-            list: async (params: TItem) => {
+            page: async (params: TItem) => {
               listing.page(1);
               polls++;
               listed.push(params);
-              return params.dateCreatedAfter ? [] : [{ sid: 'RE1' }];
+              return { instances: params.dateCreatedAfter ? [] : [{ sid: 'RE1' }] };
             },
           }
         ),

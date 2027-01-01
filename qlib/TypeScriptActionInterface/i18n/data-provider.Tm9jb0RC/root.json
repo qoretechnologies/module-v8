@@ -576,8 +576,8 @@
           "message": "The ID of the record to attach the file to"
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record where the file should be uploaded.",
-          "message": "Specify the ID of the record where the file should be uploaded."
+          "source": "Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record."
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.YXR0YWNobWVudEZpZWxk.display_name": {
           "source": "Attachment field",
@@ -792,8 +792,8 @@
           "message": "The source record ID"
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to link from.",
-          "message": "Specify the ID of the record in the source table to link from."
+          "source": "Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record."
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to link",
@@ -876,8 +876,8 @@
           "message": "The source record ID"
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to unlink from.",
-          "message": "Specify the ID of the record in the source table to unlink from."
+          "source": "Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record."
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to unlink",
@@ -960,8 +960,8 @@
           "message": "IDs of records to process"
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cmVjb3JkSWRz.desc": {
-          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request.",
-          "message": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request."
+          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record."
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cHJldmlldw.display_name": {
           "source": "Preview mode",

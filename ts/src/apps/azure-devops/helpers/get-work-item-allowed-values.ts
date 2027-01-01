@@ -3,6 +3,7 @@ import { WorkItem } from 'azure-devops-node-api/interfaces/WorkItemTrackingInter
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AZURE_DEVOPS_CONN_OPTIONS, AzureDevOpsError } from '../constants';
 import { createAzureDevOpsClient } from './constants';
+import { optionalTypedId } from './typed-id';
 type ActiveCampaignItem = WorkItem;
 
 const mapAzureDevOpsItemToAllowedValue = (item: ActiveCampaignItem): IQoreAllowedValue<number> => {
@@ -24,10 +25,9 @@ export const getAzureDevOpsWorkItemAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   try {
+    const project = optionalTypedId(context?.opts?.project, 'project');
     const client = createAzureDevOpsClient({ token, organization });
     const api = await client.getWorkItemTrackingApi();
-
-    const { project } = context?.opts || {};
 
     const wiql = {
       query:
@@ -35,7 +35,13 @@ export const getAzureDevOpsWorkItemAllowedValues: TQoreGetAllowedValuesFunction<
         ` ORDER BY [Microsoft.VSTS.Common.Priority] ASC, [System.CreatedDate] DESC`,
     };
 
-    const response = await api.queryByWiql(wiql, project, undefined, 200);
+    const response = await api.queryByWiql(
+      wiql,
+      // the client takes no other form of it
+      project ? { projectId: project } : undefined,
+      undefined,
+      200
+    );
 
     if (!response?.workItems || response.workItems.length === 0) {
       return [];

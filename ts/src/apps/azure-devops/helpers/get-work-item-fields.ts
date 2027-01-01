@@ -11,6 +11,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AzureDevOpsError } from '../constants';
 import { createAzureDevOpsClient } from './constants';
 import { getAzureDevOpsUserAllowedValues } from './get-user-allowed-values';
+import { typedId } from './typed-id';
 
 type TAzureMappedField = {
   type: string;
@@ -66,7 +67,8 @@ export const getAzureDevOpsWorkItemFields = async (options: {
   project: string;
 }) => {
   try {
-    const { project, itemType } = options;
+    const { itemType } = options;
+    const project = typedId(options.project, 'project');
 
     const client = createAzureDevOpsClient(options);
 

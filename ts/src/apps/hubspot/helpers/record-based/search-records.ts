@@ -64,6 +64,8 @@ export const searchHubspotRecords: TQoreSearchRecordsFunction = async (ctx, wher
 
     const limit = (opts.limit as number | undefined) ?? Infinity;
     let after: string | undefined;
+    // the positions that the pages have given
+    const seen = new Set<string>();
     let hasMore = true;
     // records that are read but not asked for yet
     let buffer: Record<string, any>[] = [];
@@ -113,13 +115,16 @@ export const searchHubspotRecords: TQoreSearchRecordsFunction = async (ctx, wher
         throw new HubspotError('The answer has no list of records');
       }
 
-      if (next && next === after) {
+      if (next && seen.has(next)) {
         throw new HubspotError('The service names the same page as the next one again');
       }
 
       buffer = buffer.concat(results.map((record) => ({ id: record.id, ...record.properties })));
       after = next;
       hasMore = !!after;
+      if (after) {
+        seen.add(after);
+      }
     };
 
     // The caller takes a block with fewer records than it asked for as the last one, so pages are read until the block

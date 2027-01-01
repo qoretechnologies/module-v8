@@ -9,7 +9,8 @@ import { AddressInfo, Socket } from 'net';
 /**
  * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
  * tenant's program gets if its host refuses the request, or an answer 200 that breaks off, that ends in the middle of
- * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type
+ * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type; "break
+ * 307" is a redirect whose answer breaks off, and "gzip 307" one that is empty but declared as compressed
  */
 export type TOutcome =
   | number
@@ -21,7 +22,9 @@ export type TOutcome =
   | 'empty'
   | 'length 0'
   | 'bare 202'
-  | 'bare 204';
+  | 'bare 204'
+  | 'break 307'
+  | 'gzip 307';
 
 export interface IRequest {
   /** method, path and body: the same for a repeated request */
@@ -29,16 +32,18 @@ export interface IRequest {
   write: boolean;
   /** the host that the request named; not given if the service did not get the request */
   host?: string;
+  /** if the request had the header for a login */
+  login?: boolean;
 }
 
 export interface IScenario {
   /** gives the outcome of the writing request with this number, counted from 1; default: 200 */
-  write?: (count: number) => TOutcome;
+  write?: (count: number, host?: string) => TOutcome;
   /** gives the outcome of the reading request with this number, counted from 1; default: 200 */
   read?: (count: number) => TOutcome;
   headers?: Record<string, string>;
   /** the body of an answer; default: an empty object */
-  answer?: (method: string, url: string) => unknown;
+  answer?: (method: string, url: string, body: string) => unknown;
   /** the text that takes the place of the body of an answer with an error status; it is no JSON */
   errorPage?: string;
 }
@@ -143,7 +148,15 @@ export class StandInService {
 
       const target = `http://127.0.0.1:${this.port(method)}${url.pathname}${url.search}`;
 
-      return this.original.fetch(target, { method: input.method, ...options, headers });
+      const answer = await this.original.fetch(target, {
+        method: input.method,
+        ...options,
+        headers,
+      });
+      // Microsoft's library compares it with the address of a redirect
+      Object.defineProperty(answer, 'url', { value: url.href });
+
+      return answer;
     }) as typeof fetch;
   }
 
@@ -176,6 +189,7 @@ export class StandInService {
       reads: run.requests.filter(({ write }) => !write).map(({ key }) => key),
       writes: writes.map(({ key }) => key),
       hosts: run.requests.map(({ host }) => host),
+      logins: run.requests.map(({ login }) => login),
     };
   }
 
@@ -225,18 +239,28 @@ export class StandInService {
       return;
     }
     const host = String(request.headers['x-host']);
-    run.requests.push({ key: `${method} ${request.url} ${body}`, write, host });
+    run.requests.push({
+      key: `${method} ${request.url} ${body}`,
+      write,
+      host,
+      login: !!request.headers.authorization,
+    });
     const count = run.requests.filter((entry) => entry.write === write).length;
-    const outcome = (write ? run.write : run.read)?.(count) ?? 200;
-    if (outcome === 'break' || outcome === 'garble') {
+    const outcome = (write ? run.write?.(count, host) : run.read?.(count)) ?? 200;
+    if (outcome === 'gzip 307') {
+      response.writeHead(307, { Connection: 'close', ...run.headers, 'Content-Encoding': 'gzip' });
+      response.end();
+      return;
+    }
+    if (outcome === 'break' || outcome === 'break 307' || outcome === 'garble') {
       const part = '{"id": "1", "da';
-      response.writeHead(200, {
+      response.writeHead(outcome === 'break 307' ? 307 : 200, {
         Connection: 'close',
         ...run.headers,
         'Content-Type': 'application/json',
-        'Content-Length': outcome === 'break' ? 1000 : part.length,
+        'Content-Length': outcome === 'garble' ? part.length : 1000,
       });
-      response.end(part, outcome === 'break' ? () => request.socket.destroy() : undefined);
+      response.end(part, outcome === 'garble' ? undefined : () => request.socket.destroy());
       return;
     }
     if (outcome === 'empty' || outcome === 'length 0') {
@@ -267,7 +291,7 @@ export class StandInService {
       response.end(run.errorPage);
       return;
     }
-    const answer = run.answer?.(method, request.url!) ?? {};
+    const answer = run.answer?.(method, request.url!, body) ?? {};
     const xml = typeof answer === 'string';
     response.writeHead(outcome, {
       'Content-Type': xml ? 'application/xml' : 'application/json',

@@ -1252,8 +1252,8 @@
           "message": "Specific leads to retrieve"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.aWRz.desc": {
-          "source": "List of specific lead IDs to retrieve",
-          "message": "List of specific lead IDs to retrieve"
+          "source": "List of specific lead IDs to retrieve. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "List of specific lead IDs to retrieve. The list of choices has at most the first 600 leads; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -1712,8 +1712,8 @@
           "message": "Associated company"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company where this person works",
-          "message": "The company where this person works"
+          "source": "The company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "The company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2192,8 +2192,8 @@
           "message": "Updated company"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated company where this person works",
-          "message": "The updated company where this person works"
+          "source": "The updated company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "The updated company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2516,8 +2516,8 @@
           "message": "Specific people to retrieve"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.aWRz.desc": {
-          "source": "List of specific person IDs to retrieve",
-          "message": "List of specific person IDs to retrieve"
+          "source": "List of specific person IDs to retrieve. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "List of specific person IDs to retrieve. The list of choices has at most the first 600 people; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -2648,8 +2648,8 @@
           "message": "Associated companies"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter people by associated companies",
-          "message": "Filter people by associated companies"
+          "source": "Filter people by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Filter people by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.dGFncw.display_name": {
           "source": "Tags",
@@ -3328,8 +3328,8 @@
           "message": "Specific tasks to retrieve"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.aWRz.desc": {
-          "source": "List of specific task IDs to retrieve",
-          "message": "List of specific task IDs to retrieve"
+          "source": "List of specific task IDs to retrieve. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "List of specific task IDs to retrieve. The list of choices has at most the first 600 tasks; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -3844,8 +3844,8 @@
           "message": "Main contact person"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The primary contact person associated with this company",
-          "message": "The primary contact person associated with this company"
+          "source": "The primary contact person associated with this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "The primary contact person associated with this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4228,8 +4228,8 @@
           "message": "Updated primary contact"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The new primary contact person for this company",
-          "message": "The new primary contact person for this company"
+          "source": "The new primary contact person for this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "The new primary contact person for this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4416,8 +4416,8 @@
           "message": "Specific companies to retrieve"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.aWRz.desc": {
-          "source": "List of specific company IDs to retrieve",
-          "message": "List of specific company IDs to retrieve"
+          "source": "List of specific company IDs to retrieve. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "List of specific company IDs to retrieve. The list of choices has at most the first 600 companies; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -4800,8 +4800,8 @@
           "message": "Associated company"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company associated with this opportunity",
-          "message": "The company associated with this opportunity"
+          "source": "The company associated with this opportunity. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "The company associated with this opportunity. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5036,8 +5036,8 @@
           "message": "Updated primary contact"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The updated primary contact person",
-          "message": "The updated primary contact person"
+          "source": "The updated primary contact person. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "The updated primary contact person. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee",
@@ -5072,8 +5072,8 @@
           "message": "Updated company"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated associated company",
-          "message": "The updated associated company"
+          "source": "The updated associated company. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "The updated associated company. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5284,8 +5284,8 @@
           "message": "Specific opportunities to retrieve"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.aWRz.desc": {
-          "source": "List of specific opportunity IDs to retrieve",
-          "message": "List of specific opportunity IDs to retrieve"
+          "source": "List of specific opportunity IDs to retrieve. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "List of specific opportunity IDs to retrieve. The list of choices has at most the first 600 opportunities; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -5428,8 +5428,8 @@
           "message": "Associated companies"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter opportunities by associated companies",
-          "message": "Filter opportunities by associated companies"
+          "source": "Filter opportunities by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Filter opportunities by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -5488,8 +5488,8 @@
           "message": "Main contacts"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Filter opportunities by primary contact",
-          "message": "Filter opportunities by primary contact"
+          "source": "Filter opportunities by primary contact. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Filter opportunities by primary contact. The list of choices has at most the first 600 people; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -5768,8 +5768,8 @@
           "message": "Specific leads to watch"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.aWRz.desc": {
-          "source": "Only trigger for these specific lead IDs",
-          "message": "Only trigger for these specific lead IDs"
+          "source": "Only trigger for these specific lead IDs. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Only trigger for these specific lead IDs. The list of choices has at most the first 600 leads; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6084,8 +6084,8 @@
           "message": "Specific people to watch"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.aWRz.desc": {
-          "source": "Only trigger for these specific person IDs",
-          "message": "Only trigger for these specific person IDs"
+          "source": "Only trigger for these specific person IDs. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Only trigger for these specific person IDs. The list of choices has at most the first 600 people; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -6216,8 +6216,8 @@
           "message": "Filter by company"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for people associated with these companies",
-          "message": "Only trigger for people associated with these companies"
+          "source": "Only trigger for people associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Only trigger for people associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.dGFncw.display_name": {
           "source": "Tags",
@@ -6344,8 +6344,8 @@
           "message": "Specific opportunities to watch"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.aWRz.desc": {
-          "source": "Only trigger for these specific opportunity IDs",
-          "message": "Only trigger for these specific opportunity IDs"
+          "source": "Only trigger for these specific opportunity IDs. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Only trigger for these specific opportunity IDs. The list of choices has at most the first 600 opportunities; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6436,8 +6436,8 @@
           "message": "Filter by company"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for opportunities associated with these companies",
-          "message": "Only trigger for opportunities associated with these companies"
+          "source": "Only trigger for opportunities associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Only trigger for opportunities associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -6496,8 +6496,8 @@
           "message": "Filter by primary contact"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Only trigger for opportunities with these primary contacts",
-          "message": "Only trigger for opportunities with these primary contacts"
+          "source": "Only trigger for opportunities with these primary contacts. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Only trigger for opportunities with these primary contacts. The list of choices has at most the first 600 people; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -6680,8 +6680,8 @@
           "message": "Specific companies to watch"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.aWRz.desc": {
-          "source": "Only trigger for these specific company IDs",
-          "message": "Only trigger for these specific company IDs"
+          "source": "Only trigger for these specific company IDs. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Only trigger for these specific company IDs. The list of choices has at most the first 600 companies; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6936,8 +6936,8 @@
           "message": "Specific tasks to watch"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.aWRz.desc": {
-          "source": "Only trigger for these specific task IDs",
-          "message": "Only trigger for these specific task IDs"
+          "source": "Only trigger for these specific task IDs. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Only trigger for these specific task IDs. The list of choices has at most the first 600 tasks; for another one, type its ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",

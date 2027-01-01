@@ -360,8 +360,8 @@
           "message": "La page Facebook sur laquelle publier"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Y3JlYXRlX3BhZ2VfcG9zdA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page where the post will be created.",
-          "message": "L'identifiant unique de la page Facebook où la publication sera créée."
+          "source": "The unique identifier of the Facebook page where the post will be created. The list of choices has at most the first 100 pages; for another one, type its ID. Check it: a wrong ID can hit another page.",
+          "message": "L'identifiant unique de la page Facebook où la publication sera créée. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre page."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Y3JlYXRlX3BhZ2VfcG9zdA.option.bWVzc2FnZQ.display_name": {
           "source": "Message",
@@ -500,8 +500,8 @@
           "message": "L'ID de la page Facebook"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "L'identifiant unique de la page Facebook propriétaire de la publication."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook propriétaire de la publication. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -512,8 +512,8 @@
           "message": "La publication pour laquelle obtenir des statistiques"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve insights for.",
-          "message": "L'identifiant unique de la publication Facebook pour laquelle récupérer les statistiques."
+          "source": "The unique identifier of the Facebook post to retrieve insights for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "L'identifiant unique de la publication Facebook pour laquelle récupérer les statistiques. La liste propose au maximum les 100 publications les plus récentes ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdF9pbnNpZ2h0cw.option.bWV0cmljcw.display_name": {
           "source": "Metrics",
@@ -712,8 +712,8 @@
           "message": "L'ID de la page Facebook"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "L'identifiant unique de la page Facebook propriétaire de la publication."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook propriétaire de la publication. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -724,8 +724,8 @@
           "message": "La publication à récupérer"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve details for.",
-          "message": "L'identifiant unique de la publication Facebook dont récupérer les détails."
+          "source": "The unique identifier of the Facebook post to retrieve details for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "L'identifiant unique de la publication Facebook dont récupérer les détails. La liste propose au maximum les 100 publications les plus récentes ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2VfcG9zdA.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -1008,8 +1008,8 @@
           "message": "La page Facebook à récupérer"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page to retrieve details for.",
-          "message": "L'identifiant unique de la page Facebook pour laquelle récupérer les détails."
+          "source": "The unique identifier of the Facebook page to retrieve details for. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook pour laquelle récupérer les détails. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3BhZ2U.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -1652,8 +1652,8 @@
           "message": "La page Facebook dans laquelle rechercher"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.c2VhcmNoX3BhZ2VfcG9zdHM.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page to search for posts.",
-          "message": "L'identifiant unique de la page Facebook où rechercher des publications."
+          "source": "The unique identifier of the Facebook page to search for posts. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook où rechercher des publications. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.c2VhcmNoX3BhZ2VfcG9zdHM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1996,8 +1996,8 @@
           "message": "L'ID de la page Facebook"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "L'identifiant unique de la page Facebook propriétaire de la publication."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook propriétaire de la publication. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2008,8 +2008,8 @@
           "message": "La publication pour laquelle obtenir les commentaires"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post to retrieve comments for.",
-          "message": "L'identifiant unique de la publication Facebook pour laquelle récupérer les commentaires."
+          "source": "The unique identifier of the Facebook post to retrieve comments for. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "L'identifiant unique de la publication Facebook pour laquelle récupérer les commentaires. La liste propose au maximum les 100 publications les plus récentes ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.Z2V0X3Bvc3RfY29tbWVudHM.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2216,8 +2216,8 @@
           "message": "L'ID de la page Facebook"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "L'identifiant unique de la page Facebook propriétaire de la publication."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook propriétaire de la publication. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2228,8 +2228,8 @@
           "message": "La publication contenant le commentaire"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post that contains the comment.",
-          "message": "L'identifiant unique de la publication Facebook contenant le commentaire."
+          "source": "The unique identifier of the Facebook post that contains the comment. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "L'identifiant unique de la publication Facebook contenant le commentaire. La liste propose au maximum les 100 publications les plus récentes ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.Y29tbWVudF9pZA.display_name": {
           "source": "Comment ID",
@@ -2240,8 +2240,8 @@
           "message": "Le commentaire à aimer/ne plus aimer"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.Y29tbWVudF9pZA.desc": {
-          "source": "The unique identifier of the comment to like or unlike.",
-          "message": "L'identifiant unique du commentaire à aimer ou dont il faut retirer la mention J'aime."
+          "source": "The unique identifier of the comment to like or unlike. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.",
+          "message": "L'identifiant unique du commentaire à aimer ou dont il faut retirer la mention J'aime. La liste propose au maximum les 100 commentaires les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre commentaire."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bGlrZV9jb21tZW50.option.YWN0aW9u.display_name": {
           "source": "Action",
@@ -2292,8 +2292,8 @@
           "message": "L'ID de la page Facebook"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cGFnZV9pZA.desc": {
-          "source": "The unique identifier of the Facebook page that owns the post.",
-          "message": "L'identifiant unique de la page Facebook propriétaire de la publication."
+          "source": "The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'identifiant unique de la page Facebook propriétaire de la publication. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2304,8 +2304,8 @@
           "message": "La publication contenant le commentaire"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.cG9zdF9pZA.desc": {
-          "source": "The unique identifier of the Facebook post that contains the comment being replied to.",
-          "message": "L'identifiant unique de la publication Facebook contenant le commentaire auquel vous répondez."
+          "source": "The unique identifier of the Facebook post that contains the comment being replied to. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "L'identifiant unique de la publication Facebook contenant le commentaire auquel vous répondez. La liste propose au maximum les 100 publications les plus récentes ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.Y29tbWVudF9pZA.display_name": {
           "source": "Comment ID",
@@ -2316,8 +2316,8 @@
           "message": "Le commentaire auquel répondre"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.Y29tbWVudF9pZA.desc": {
-          "source": "The unique identifier of the comment to reply to.",
-          "message": "L'identifiant unique du commentaire auquel répondre."
+          "source": "The unique identifier of the comment to reply to. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.",
+          "message": "L'identifiant unique du commentaire auquel répondre. La liste propose au maximum les 100 commentaires les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre commentaire."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.cmVwbHlfdG9fY29tbWVudA.option.bWVzc2FnZQ.display_name": {
           "source": "Message",
@@ -2364,8 +2364,8 @@
           "message": "La page Facebook à surveiller"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3Q.option.cGFnZV9pZA.desc": {
-          "source": "The ID of the Facebook page to monitor for new posts.",
-          "message": "L'ID de la page Facebook à surveiller pour les nouvelles publications."
+          "source": "The ID of the Facebook page to monitor for new posts. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'ID de la page Facebook à surveiller pour les nouvelles publications. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3Q.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -2660,8 +2660,8 @@
           "message": "La page Facebook contenant la publication"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cGFnZV9pZA.desc": {
-          "source": "The ID of the Facebook page that contains the post to monitor for comments.",
-          "message": "L'ID de la page Facebook contenant la publication à surveiller pour les commentaires."
+          "source": "The ID of the Facebook page that contains the post to monitor for comments. The list of choices has at most the first 100 pages; for another one, type its ID.",
+          "message": "L'ID de la page Facebook contenant la publication à surveiller pour les commentaires. La liste propose au maximum les 100 premières pages ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cG9zdF9pZA.display_name": {
           "source": "Post ID",
@@ -2672,8 +2672,8 @@
           "message": "La publication à surveiller pour les commentaires"
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.cG9zdF9pZA.desc": {
-          "source": "The ID of the specific Facebook post to monitor for new comments.",
-          "message": "L'ID de la publication Facebook spécifique à surveiller pour les nouveaux commentaires."
+          "source": "The ID of the specific Facebook post to monitor for new comments. The list of choices has at most the 100 most recent posts; for another one, type its ID.",
+          "message": "L'ID de la publication Facebook spécifique à surveiller pour les nouveaux commentaires. La liste propose au maximum les 100 publications les plus récentes ; pour une autre, saisissez son ID."
         },
         "app.RmFjZWJvb2tQYWdlcw.action.bmV3X3Bvc3RfY29tbWVudA.option.ZmllbGRz.display_name": {
           "source": "Fields",

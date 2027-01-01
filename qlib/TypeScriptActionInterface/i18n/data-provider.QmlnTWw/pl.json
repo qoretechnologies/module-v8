@@ -360,8 +360,8 @@
           "message": "Detektor anomalii do użycia do oceny"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "Wybierz wytrenowany model detektora anomalii, który zostanie użyty do wygenerowania wyniku anomalii dla danych wejściowych."
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Wybierz wytrenowany model detektora anomalii, który zostanie użyty do wygenerowania wyniku anomalii dla danych wejściowych. Do wyboru jest najwyżej pierwszych 500 detektorów anomalii; aby użyć innego, wpisz jego ID (anomaly/abc123). Sprawdź go: błędny ID może dotyczyć innego detektora anomalii."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "Wykrywacz anomalii do użycia w punktacji wsadowej"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "Wybierz wytrenowany model wykrywacza anomalii, który zostanie użyty do wygenerowania wyników anomalii dla wszystkich punktów danych w zbiorze danych."
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "Wybierz wytrenowany model wykrywacza anomalii, który zostanie użyty do wygenerowania wyników anomalii dla wszystkich punktów danych w zbiorze danych. Do wyboru jest najwyżej pierwszych 500 detektorów anomalii; aby użyć innego, wpisz jego ID (anomaly/abc123). Sprawdź go: błędny ID może dotyczyć innego detektora anomalii."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "Zbiór danych do przeanalizowania pod kątem anomalii"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "Wybierz zbiór danych zawierający wiele punktów danych, które chcesz przeanalizować pod kątem anomalii za pomocą wybranego wykrywacza anomalii."
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID (dataset/abc123). Check it: a wrong ID can hit another dataset.",
+          "message": "Wybierz zbiór danych zawierający wiele punktów danych, które chcesz przeanalizować pod kątem anomalii za pomocą wybranego wykrywacza anomalii. Do wyboru jest najwyżej pierwszych 500 zbiorów danych; aby użyć innego, wpisz jego ID (dataset/abc123). Sprawdź go: błędny ID może dotyczyć innego zbioru danych."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "Model klastrów do użycia przy obliczaniu centroidu"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "Wybierz wytrenowany model klastrów, który zostanie użyty do znalezienia najbliższego centroidu dla danych wejściowych."
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID (cluster/abc123). Check it: a wrong ID can hit another cluster.",
+          "message": "Wybierz wytrenowany model klastrów, który zostanie użyty do znalezienia najbliższego centroidu dla danych wejściowych. Do wyboru jest najwyżej pierwszych 500 klastrów; aby użyć innego, wpisz jego ID (cluster/abc123). Sprawdź go: błędny ID może dotyczyć innego klastra."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "Model tematyczny do użycia w analizie dystrybucji"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "Wybierz wytrenowany model tematyczny, który zostanie użyty do wygenerowania dystrybucji tematów dla wejściowych danych tekstowych."
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID (topicmodel/abc123). Check it: a wrong ID can hit another topic model.",
+          "message": "Wybierz wytrenowany model tematyczny, który zostanie użyty do wygenerowania dystrybucji tematów dla wejściowych danych tekstowych. Do wyboru jest najwyżej pierwszych 500 modeli tematycznych; aby użyć innego, wpisz jego ID (topicmodel/abc123). Sprawdź go: błędny ID może dotyczyć innego modelu tematycznego."
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",

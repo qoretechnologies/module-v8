@@ -1252,8 +1252,8 @@
           "message": "Konkretne leady do pobrania"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.aWRz.desc": {
-          "source": "List of specific lead IDs to retrieve",
-          "message": "Lista identyfikatorów konkretnych leadów do pobrania"
+          "source": "List of specific lead IDs to retrieve. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Lista identyfikatorów konkretnych leadów do pobrania. Do wyboru jest najwyżej pierwszych 600 leadów; aby użyć innego, wpisz jego ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -1712,8 +1712,8 @@
           "message": "Powiązana firma"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company where this person works",
-          "message": "Firma, w której pracuje ta osoba"
+          "source": "The company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Firma, w której pracuje ta osoba. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej firmy"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2192,8 +2192,8 @@
           "message": "Zaktualizowana firma"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated company where this person works",
-          "message": "Zaktualizowana firma, w której pracuje ta osoba"
+          "source": "The updated company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Zaktualizowana firma, w której pracuje ta osoba. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej firmy"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2516,8 +2516,8 @@
           "message": "Konkretne osoby do pobrania"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.aWRz.desc": {
-          "source": "List of specific person IDs to retrieve",
-          "message": "Lista identyfikatorów konkretnych osób do pobrania"
+          "source": "List of specific person IDs to retrieve. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Lista identyfikatorów konkretnych osób do pobrania. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -2648,8 +2648,8 @@
           "message": "Powiązane firmy"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter people by associated companies",
-          "message": "Filtruj osoby według powiązanych firm"
+          "source": "Filter people by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Filtruj osoby według powiązanych firm. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.dGFncw.display_name": {
           "source": "Tags",
@@ -3328,8 +3328,8 @@
           "message": "Konkretne zadania do pobrania"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.aWRz.desc": {
-          "source": "List of specific task IDs to retrieve",
-          "message": "Lista identyfikatorów konkretnych zadań do pobrania"
+          "source": "List of specific task IDs to retrieve. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Lista identyfikatorów konkretnych zadań do pobrania. Do wyboru jest najwyżej pierwszych 600 zadań; aby użyć innego, wpisz jego ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -3844,8 +3844,8 @@
           "message": "Główna osoba kontaktowa"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The primary contact person associated with this company",
-          "message": "Główna osoba kontaktowa powiązana z tą firmą"
+          "source": "The primary contact person associated with this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Główna osoba kontaktowa powiązana z tą firmą. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej osoby"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4228,8 +4228,8 @@
           "message": "Zaktualizowany kontakt główny"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The new primary contact person for this company",
-          "message": "Nowa główna osoba kontaktowa dla tej firmy"
+          "source": "The new primary contact person for this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Nowa główna osoba kontaktowa dla tej firmy. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej osoby"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4416,8 +4416,8 @@
           "message": "Konkretne firmy do pobrania"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.aWRz.desc": {
-          "source": "List of specific company IDs to retrieve",
-          "message": "Lista identyfikatorów konkretnych firm do pobrania"
+          "source": "List of specific company IDs to retrieve. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Lista identyfikatorów konkretnych firm do pobrania. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -4800,8 +4800,8 @@
           "message": "Powiązana firma"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company associated with this opportunity",
-          "message": "Firma powiązana z tą szansą sprzedaży"
+          "source": "The company associated with this opportunity. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Firma powiązana z tą szansą sprzedaży. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej firmy"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5036,8 +5036,8 @@
           "message": "Zaktualizowany kontakt główny"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The updated primary contact person",
-          "message": "Zaktualizowana główna osoba kontaktowa"
+          "source": "The updated primary contact person. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Zaktualizowana główna osoba kontaktowa. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej osoby"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee",
@@ -5072,8 +5072,8 @@
           "message": "Zaktualizowana firma"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated associated company",
-          "message": "Zaktualizowana powiązana firma"
+          "source": "The updated associated company. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Zaktualizowana powiązana firma. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej firmy"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5284,8 +5284,8 @@
           "message": "Określone szanse sprzedaży do pobrania"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.aWRz.desc": {
-          "source": "List of specific opportunity IDs to retrieve",
-          "message": "Lista identyfikatorów określonych szans sprzedaży do pobrania"
+          "source": "List of specific opportunity IDs to retrieve. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Lista identyfikatorów określonych szans sprzedaży do pobrania. Do wyboru jest najwyżej pierwszych 600 szans sprzedaży; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -5428,8 +5428,8 @@
           "message": "Powiązane firmy"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter opportunities by associated companies",
-          "message": "Filtruj szanse sprzedaży według powiązanych firm"
+          "source": "Filter opportunities by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Filtruj szanse sprzedaży według powiązanych firm. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -5488,8 +5488,8 @@
           "message": "Główne kontakty"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Filter opportunities by primary contact",
-          "message": "Filtruj szanse sprzedaży według głównego kontaktu"
+          "source": "Filter opportunities by primary contact. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Filtruj szanse sprzedaży według głównego kontaktu. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -5768,8 +5768,8 @@
           "message": "Konkretne leady do obserwowania"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.aWRz.desc": {
-          "source": "Only trigger for these specific lead IDs",
-          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów leadów"
+          "source": "Only trigger for these specific lead IDs. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów leadów. Do wyboru jest najwyżej pierwszych 600 leadów; aby użyć innego, wpisz jego ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6084,8 +6084,8 @@
           "message": "Konkretne osoby do obserwowania"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.aWRz.desc": {
-          "source": "Only trigger for these specific person IDs",
-          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów osób"
+          "source": "Only trigger for these specific person IDs. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów osób. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -6216,8 +6216,8 @@
           "message": "Filtruj według firmy"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for people associated with these companies",
-          "message": "Uruchamiaj tylko dla osób powiązanych z tymi firmami"
+          "source": "Only trigger for people associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla osób powiązanych z tymi firmami. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.dGFncw.display_name": {
           "source": "Tags",
@@ -6344,8 +6344,8 @@
           "message": "Konkretne szanse sprzedaży do obserwowania"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.aWRz.desc": {
-          "source": "Only trigger for these specific opportunity IDs",
-          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów szans sprzedaży"
+          "source": "Only trigger for these specific opportunity IDs. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów szans sprzedaży. Do wyboru jest najwyżej pierwszych 600 szans sprzedaży; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6436,8 +6436,8 @@
           "message": "Filtruj według firmy"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for opportunities associated with these companies",
-          "message": "Uruchamiaj tylko dla szans sprzedaży powiązanych z tymi firmami"
+          "source": "Only trigger for opportunities associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla szans sprzedaży powiązanych z tymi firmami. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -6496,8 +6496,8 @@
           "message": "Filtruj według kontaktu głównego"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Only trigger for opportunities with these primary contacts",
-          "message": "Uruchamiaj tylko dla szans sprzedaży z tymi kontaktami głównymi"
+          "source": "Only trigger for opportunities with these primary contacts. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla szans sprzedaży z tymi kontaktami głównymi. Do wyboru jest najwyżej pierwszych 600 osób; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -6680,8 +6680,8 @@
           "message": "Określone firmy do obserwowania"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.aWRz.desc": {
-          "source": "Only trigger for these specific company IDs",
-          "message": "Uruchamiaj tylko dla tych określonych identyfikatorów firm"
+          "source": "Only trigger for these specific company IDs. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla tych określonych identyfikatorów firm. Do wyboru jest najwyżej pierwszych 600 firm; aby użyć innej, wpisz jej ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6936,8 +6936,8 @@
           "message": "Konkretne zadania do obserwowania"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.aWRz.desc": {
-          "source": "Only trigger for these specific task IDs",
-          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów zadań"
+          "source": "Only trigger for these specific task IDs. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Uruchamiaj tylko dla tych konkretnych identyfikatorów zadań. Do wyboru jest najwyżej pierwszych 600 zadań; aby użyć innego, wpisz jego ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",

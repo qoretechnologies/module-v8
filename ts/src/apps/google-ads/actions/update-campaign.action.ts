@@ -8,6 +8,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'update_campaign';
 
@@ -16,6 +17,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -60,7 +62,7 @@ const updateCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const campaignResource: GoogleAdsMessage = {
-        resource_name: `customers/${customerId}/campaigns/${campaign_id}`,
+        resource_name: `customers/${customerId}/campaigns/${googleAdsId(campaign_id, 'campaign_id')}`,
       };
 
       if (name) {
@@ -83,7 +85,9 @@ const updateCampaign = QoreAppCreator.createLocalizedAction<typeof options>({
         response.mutate_operation_responses?.[0]?.campaign_result?.resource_name;
 
       return {
-        resource_name: updatedResourceName ?? `customers/${customerId}/campaigns/${campaign_id}`,
+        resource_name:
+          updatedResourceName ??
+          `customers/${customerId}/campaigns/${googleAdsId(campaign_id, 'campaign_id')}`,
         campaign_id: campaign_id,
         ...(name && { name }),
         ...(status && { status }),

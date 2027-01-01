@@ -420,8 +420,8 @@
           "message": "Nur die Datensätze dieses Partners"
         },
         "app.T2Rvbw.action.dXBkYXRlZF90cmFuc2Zlcg.option.cGFydG5lcl9pZA.desc": {
-          "source": "Reports only the records of this partner. Leave it empty for all of them.",
-          "message": "Meldet nur die Datensätze dieses Partners. Leer lassen für alle."
+          "source": "Reports only the records of this partner. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Meldet nur die Datensätze dieses Partners. Leer lassen für alle. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.dXBkYXRlZF9zYWxlX29yZGVy.display_name": {
           "source": "Updated sales order",
@@ -472,8 +472,8 @@
           "message": "Nur die Datensätze dieses Kunden"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9zYWxlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "Reports only the records of this customer. Leave it empty for all of them.",
-          "message": "Meldet nur die Datensätze dieses Kunden. Leer lassen für alle."
+          "source": "Reports only the records of this customer. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Meldet nur die Datensätze dieses Kunden. Leer lassen für alle. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.dXBkYXRlZF9wdXJjaGFzZV9vcmRlcg.display_name": {
           "source": "Updated purchase order",
@@ -532,8 +532,8 @@
           "message": "Nur die Datensätze dieses Lieferanten"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9wdXJjaGFzZV9vcmRlcg.option.cGFydG5lcl9pZA.desc": {
-          "source": "Reports only the records of this vendor. Leave it empty for all of them.",
-          "message": "Meldet nur die Datensätze dieses Lieferanten. Leer lassen für alle."
+          "source": "Reports only the records of this vendor. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Meldet nur die Datensätze dieses Lieferanten. Leer lassen für alle. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.dXBkYXRlZF9wYXJ0bmVy.display_name": {
           "source": "Updated partner",
@@ -720,8 +720,8 @@
           "message": "Nur die Datensätze dieses Partners"
         },
         "app.T2Rvbw.action.bmV3X3RyYW5zZmVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "Reports only the records of this partner. Leave it empty for all of them.",
-          "message": "Meldet nur die Datensätze dieses Partners. Leer lassen für alle."
+          "source": "Reports only the records of this partner. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Meldet nur die Datensätze dieses Partners. Leer lassen für alle. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bmV3X3NhbGVfb3JkZXI.display_name": {
           "source": "New sales order",
@@ -744,8 +744,8 @@
           "message": "Nur die Datensätze dieses Kunden"
         },
         "app.T2Rvbw.action.bmV3X3NhbGVfb3JkZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "Reports only the records of this customer. Leave it empty for all of them.",
-          "message": "Meldet nur die Datensätze dieses Kunden. Leer lassen für alle."
+          "source": "Reports only the records of this customer. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Meldet nur die Datensätze dieses Kunden. Leer lassen für alle. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bmV3X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "New purchase order",
@@ -768,8 +768,8 @@
           "message": "Nur die Datensätze dieses Lieferanten"
         },
         "app.T2Rvbw.action.bmV3X3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "Reports only the records of this vendor. Leave it empty for all of them.",
-          "message": "Meldet nur die Datensätze dieses Lieferanten. Leer lassen für alle."
+          "source": "Reports only the records of this vendor. Leave it empty for all of them. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Meldet nur die Datensätze dieses Lieferanten. Leer lassen für alle. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bmV3X3BhcnRuZXI.display_name": {
           "source": "New partner",
@@ -1252,8 +1252,8 @@
           "message": "Muttergesellschaft oder Organisation"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.desc": {
-          "source": "Parent company or organization this partner belongs to.",
-          "message": "Muttergesellschaft oder Organisation, zu der dieser Partner gehört."
+          "source": "Parent company or organization this partner belongs to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Muttergesellschaft oder Organisation, zu der dieser Partner gehört. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Partner treffen."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.display_name": {
           "source": "Assigned user",
@@ -1852,8 +1852,8 @@
           "message": "Zugehöriger Partner-Datensatz"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.cGFydG5lcl9pZA.desc": {
-          "source": "Link this lead to an existing partner/customer record.",
-          "message": "Verknüpft diesen Lead mit einem bestehenden Partner-/Kundendatensatz."
+          "source": "Link this lead to an existing partner/customer record. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Verknüpft diesen Lead mit einem bestehenden Partner-/Kundendatensatz. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Partner treffen."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.Y29tcGFueV9pZA.display_name": {
           "source": "Company",
@@ -2004,8 +2004,8 @@
           "message": "Nur Transfers dieses Partners"
         },
         "app.T2Rvbw.action.bGlzdF90cmFuc2ZlcnM.option.cGFydG5lcl9pZA.desc": {
-          "source": "Lists only the transfers from or to this vendor or customer.",
-          "message": "Listet nur die Transfers von oder an diesen Lieferanten oder Kunden auf."
+          "source": "Lists only the transfers from or to this vendor or customer. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Listet nur die Transfers von oder an diesen Lieferanten oder Kunden auf. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bGlzdF90cmFuc2ZlcnM.option.b3JpZ2lu.display_name": {
           "source": "Source document",
@@ -2116,8 +2116,8 @@
           "message": "Nur Aufträge dieses Kunden"
         },
         "app.T2Rvbw.action.bGlzdF9zYWxlX29yZGVycw.option.cGFydG5lcl9pZA.desc": {
-          "source": "Lists only the orders of this customer.",
-          "message": "Listet nur die Aufträge dieses Kunden auf."
+          "source": "Lists only the orders of this customer. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Listet nur die Aufträge dieses Kunden auf. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bGlzdF9zYWxlX29yZGVycw.option.ZGVsaXZlcnlfc3RhdHVz.display_name": {
           "source": "Delivery status",
@@ -2264,8 +2264,8 @@
           "message": "Nur Bestellungen dieses Lieferanten"
         },
         "app.T2Rvbw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.option.cGFydG5lcl9pZA.desc": {
-          "source": "Lists only the orders of this vendor.",
-          "message": "Listet nur die Bestellungen dieses Lieferanten auf."
+          "source": "Lists only the orders of this vendor. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Listet nur die Bestellungen dieses Lieferanten auf. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.option.cmVjZWlwdF9zdGF0dXM.display_name": {
           "source": "Receipt status",
@@ -2688,8 +2688,8 @@
           "message": "Nach einer einzelnen Partner-ID filtern"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZA.desc": {
-          "source": "Returns only bank accounts belonging to the specified partner.",
-          "message": "Gibt nur Bankkonten zurück, die zum angegebenen Partner gehören."
+          "source": "Returns only bank accounts belonging to the specified partner. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Gibt nur Bankkonten zurück, die zum angegebenen Partner gehören. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.display_name": {
           "source": "Partners",
@@ -2700,8 +2700,8 @@
           "message": "Nach mehreren Partner-IDs filtern"
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.cGFydG5lcl9pZHM.desc": {
-          "source": "Returns bank accounts belonging to any of the specified partner IDs.",
-          "message": "Gibt Bankkonten zurück, die zu einer der angegebenen Partner-IDs gehören."
+          "source": "Returns bank accounts belonging to any of the specified partner IDs. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "Gibt Bankkonten zurück, die zu einer der angegebenen Partner-IDs gehören. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein."
         },
         "app.T2Rvbw.action.bGlzdF9wYXJ0bmVyX2JhbmtfYWNjb3VudHM.option.aW5jbHVkZV9hcmNoaXZlZA.display_name": {
           "source": "Include archived",
@@ -3204,8 +3204,8 @@
           "message": "Nur der Bestand dieses Produkts"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.cHJvZHVjdF9pZA.desc": {
-          "source": "Returns only the stock of this product. Leave it empty for all products.",
-          "message": "Gibt nur den Bestand dieses Produkts zurück. Leer lassen für alle Produkte."
+          "source": "Returns only the stock of this product. Leave it empty for all products. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "Gibt nur den Bestand dieses Produkts zurück. Leer lassen für alle Produkte. Zur Auswahl stehen höchstens die ersten 1000 Produkte; geben Sie für ein anderes dessen ID ein."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.bG9jYXRpb25faWQ.display_name": {
           "source": "Location",
@@ -4228,8 +4228,8 @@
           "message": "Muttergesellschaft oder Organisation"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.cGFyZW50X2lk.desc": {
-          "source": "Parent company or organization this partner belongs to.",
-          "message": "Muttergesellschaft oder Organisation, zu der dieser Partner gehört."
+          "source": "Parent company or organization this partner belongs to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Muttergesellschaft oder Organisation, zu der dieser Partner gehört. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Partner treffen."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.display_name": {
           "source": "Assigned user",
@@ -4816,8 +4816,8 @@
           "message": "ID des bestehenden Kunden-/Partnerdatensatzes"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.cGFydG5lcl9pZA.desc": {
-          "source": "The ID of an existing customer or partner record if this lead is associated with an existing contact.",
-          "message": "Die ID eines bestehenden Kunden- oder Partnerdatensatzes, falls dieser Lead einem bestehenden Kontakt zugeordnet ist."
+          "source": "The ID of an existing customer or partner record if this lead is associated with an existing contact. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Die ID eines bestehenden Kunden- oder Partnerdatensatzes, falls dieser Lead einem bestehenden Kontakt zugeordnet ist. Zur Auswahl stehen höchstens die ersten 1000 Partner; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Partner treffen."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.Y29tcGFueV9pZA.display_name": {
           "source": "Company",

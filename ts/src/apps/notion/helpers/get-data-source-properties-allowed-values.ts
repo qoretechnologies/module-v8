@@ -2,6 +2,7 @@ import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnolo
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { NotionError } from '../constants';
 import { createNotionClient } from './constants';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 export const getNotionDataSourcePropertiesAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -18,7 +19,7 @@ export const getNotionDataSourcePropertiesAllowedValues: TQoreGetAllowedValuesFu
     const client = createNotionClient(token);
 
     const response = await client.dataSources.retrieve({
-      data_source_id,
+      data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
     });
 
     return Object.keys(response.properties).map((key) => ({

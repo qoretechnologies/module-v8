@@ -106,5 +106,26 @@ exports.actionsCatalogue = {
             "oauth2_auth_url": "https://auth.example.com/authorize",
             "oauth2_token_url": "https://auth.example.com/token",
         }));
+        // a login's function that counts its calls, gives values of the answer, and fails if the answer says so; the
+        // address in the answer is given as the URL, which the app's own URL replaces
+        let due_calls = 0;
+        const due = app("state-due", {"set_options_post_auth": async (ctx) => {
+            if (ctx.oauth2_answer.fail) {
+                throw new Error("refused");
+            }
+            return {"first": String(++due_calls), "second": String(ctx.oauth2_answer.instance_url),
+                "any": ctx.oauth2_answer.access_token + "/" + ctx.oauth2_answer.refresh_token,
+                "url": ctx.oauth2_answer.instance_url, "headers": {"X-Due": "1"}};
+        }}, {
+            "url": "https://rest.example.com",
+            "oauth2_grant_type": "authorization_code",
+            "oauth2_auth_url": "https://auth.example.com/authorize",
+            "oauth2_token_url": "https://auth.example.com/token",
+        });
+        due.rest_modifiers.options.url = opt("url", {});
+        api.registerApp(due);
+        // the same function for an app without a URL of its own: the address in the answer is the URL
+        const open = app("state-due-open", due.rest_modifiers, Object.assign({}, due.rest, {"url": undefined}));
+        api.registerApp(open);
     },
 };

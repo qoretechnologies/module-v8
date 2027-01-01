@@ -16,7 +16,8 @@ const GoogleFormsAppEn = {
         form_id: {
           displayName: 'Form ID',
           shortDesc: 'The Google Form to monitor',
-          longDesc: 'The unique identifier of the Google Form to monitor for new responses.',
+          longDesc:
+            'The unique identifier of the Google Form to monitor for new responses. The list of choices has at most the 1000 most recent forms; for another one, type its ID.',
         },
         include_questions: {
           displayName: 'Include questions',
@@ -46,7 +47,8 @@ const GoogleFormsAppEn = {
         form_id: {
           displayName: 'Form ID',
           shortDesc: 'The Google Form to get the response from',
-          longDesc: 'The unique identifier of the Google Form that contains the response.',
+          longDesc:
+            'The unique identifier of the Google Form that contains the response. The list of choices has at most the 1000 most recent forms; for another one, type its ID.',
         },
         response_id: {
           displayName: 'Response ID',
@@ -96,7 +98,8 @@ const GoogleFormsAppEn = {
         form_id: {
           displayName: 'Form ID',
           shortDesc: 'Google Form ID',
-          longDesc: 'The unique identifier of the Google Form to retrieve.',
+          longDesc:
+            'The unique identifier of the Google Form to retrieve. The list of choices has at most the 1000 most recent forms; for another one, type its ID.',
         },
         include_questions: {
           displayName: 'Include questions',
@@ -121,7 +124,8 @@ const GoogleFormsAppEn = {
         form_id: {
           displayName: 'Form ID',
           shortDesc: 'The Google Form to get responses from',
-          longDesc: 'The unique identifier of the Google Form to retrieve responses from.',
+          longDesc:
+            'The unique identifier of the Google Form to retrieve responses from. The list of choices has at most the 1000 most recent forms; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',

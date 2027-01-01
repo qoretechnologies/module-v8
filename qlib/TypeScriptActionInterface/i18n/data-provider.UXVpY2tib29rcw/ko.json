@@ -544,8 +544,8 @@
           "message": "계정의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "The QuickBooks account ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 계정 ID"
+          "source": "The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 계정 ID. 선택 항목에는 최근 500개까지의 계정만 표시됩니다. 다른 계정은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -884,8 +884,8 @@
           "message": "청구서를 발행하는 공급업체"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who is issuing this bill",
-          "message": "이 청구서를 발행하는 공급업체의 고유 식별자"
+          "source": "The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "이 청구서를 발행하는 공급업체의 고유 식별자. 선택 항목에는 최근 500개까지의 공급업체만 표시됩니다. 다른 공급업체는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 공급업체에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -928,8 +928,8 @@
           "message": "삭제할 청구서의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID that you want to permanently remove",
-          "message": "영구적으로 제거할 QuickBooks 청구서 ID"
+          "source": "The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "영구적으로 제거할 QuickBooks 청구서 ID. 선택 항목에는 최근 500개까지의 청구서만 표시됩니다. 다른 청구서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 청구서에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.display_name": {
           "source": "Get bill",
@@ -952,8 +952,8 @@
           "message": "청구서의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 청구서 ID"
+          "source": "The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 청구서 ID. 선택 항목에는 최근 500개까지의 청구서만 표시됩니다. 다른 청구서는 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9iaWxscw.display_name": {
           "source": "List bills",
@@ -1276,8 +1276,8 @@
           "message": "업데이트할 청구서의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.YmlsbF9pZA.desc": {
-          "source": "The QuickBooks bill ID that you want to update",
-          "message": "업데이트하려는 QuickBooks 청구서 ID"
+          "source": "The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "업데이트하려는 QuickBooks 청구서 ID. 선택 항목에는 최근 500개까지의 청구서만 표시됩니다. 다른 청구서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 청구서에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.display_name": {
           "source": "Vendor ID",
@@ -1288,8 +1288,8 @@
           "message": "청구서와 연결된 공급업체"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who issued the bill",
-          "message": "청구서를 발행한 공급업체의 고유 식별자"
+          "source": "The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "청구서를 발행한 공급업체의 고유 식별자. 선택 항목에는 최근 500개까지의 공급업체만 표시됩니다. 다른 공급업체는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 공급업체에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -1332,8 +1332,8 @@
           "message": "크레딧 메모의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2NyZWRpdF9tZW1v.option.aWQ.desc": {
-          "source": "The QuickBooks credit memo ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 크레딧 메모 ID"
+          "source": "The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 크레딧 메모 ID. 선택 항목에는 최근 500개까지의 크레딧 메모만 표시됩니다. 다른 크레딧 메모는 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jcmVkaXRfbWVtb3M.display_name": {
           "source": "List credit memos",
@@ -1956,8 +1956,8 @@
           "message": "고객의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2N1c3RvbWVy.option.aWQ.desc": {
-          "source": "The QuickBooks customer ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 고객 ID"
+          "source": "The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 고객 ID. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -2352,8 +2352,8 @@
           "message": "업데이트할 고객의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The QuickBooks customer ID that you want to update",
-          "message": "업데이트하려는 QuickBooks 고객 ID"
+          "source": "The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "업데이트하려는 QuickBooks 고객 ID. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
@@ -2640,8 +2640,8 @@
           "message": "입금의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2RlcG9zaXQ.option.aWQ.desc": {
-          "source": "The QuickBooks deposit ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 입금 ID"
+          "source": "The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 입금 ID. 선택 항목에는 최근 500개까지의 입금만 표시됩니다. 다른 입금은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9kZXBvc2l0cw.display_name": {
           "source": "List deposits",
@@ -2924,8 +2924,8 @@
           "message": "이 견적서의 고객"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this estimate",
-          "message": "이 견적서를 받을 고객의 고유 식별자"
+          "source": "The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "이 견적서를 받을 고객의 고유 식별자. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -2984,8 +2984,8 @@
           "message": "이 줄의 항목"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being estimated",
-          "message": "추정할 항목의 고유 식별자"
+          "source": "The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "추정할 항목의 고유 식별자. 선택 항목에는 최근 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3056,8 +3056,8 @@
           "message": "삭제할 견적서의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID that you want to permanently remove",
-          "message": "영구적으로 제거할 QuickBooks 견적서 ID"
+          "source": "The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "영구적으로 제거할 QuickBooks 견적서 ID. 선택 항목에는 최근 500개까지의 견적서만 표시됩니다. 다른 견적서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 견적서에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.display_name": {
           "source": "Get estimate",
@@ -3080,8 +3080,8 @@
           "message": "견적서의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 견적서 ID"
+          "source": "The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 견적서 ID. 선택 항목에는 최근 500개까지의 견적서만 표시됩니다. 다른 견적서는 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9lc3RpbWF0ZXM.display_name": {
           "source": "List estimates",
@@ -3428,8 +3428,8 @@
           "message": "이 송장의 고객"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "이 송장을 받을 고객의 고유 식별자"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "이 송장을 받을 고객의 고유 식별자. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -3488,8 +3488,8 @@
           "message": "이 줄의 항목"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "청구할 항목의 고유 식별자"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "청구할 항목의 고유 식별자. 선택 항목에는 최근 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3560,8 +3560,8 @@
           "message": "변환할 견적서"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2VfZnJvbV9lc3RpbWF0ZQ.option.ZXN0aW1hdGVfaWQ.desc": {
-          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted",
-          "message": "송장으로 변환할 견적서의 고유 식별자입니다. Pending(대기 중) 및 Accepted(수락됨) 견적서만 변환할 수 있습니다"
+          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "송장으로 변환할 견적서의 고유 식별자입니다. Pending(대기 중) 및 Accepted(수락됨) 견적서만 변환할 수 있습니다. 선택 항목에는 최근 500개까지의 견적서만 표시됩니다. 다른 견적서는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 견적서에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.display_name": {
           "source": "Delete invoice",
@@ -3584,8 +3584,8 @@
           "message": "삭제할 인보이스의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID that you want to permanently remove",
-          "message": "영구적으로 제거할 QuickBooks 인보이스 ID"
+          "source": "The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "영구적으로 제거할 QuickBooks 인보이스 ID. 선택 항목에는 최근 500개까지의 송장만 표시됩니다. 다른 송장은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 송장에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.display_name": {
           "source": "Get invoice",
@@ -3608,8 +3608,8 @@
           "message": "인보이스의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 인보이스 ID"
+          "source": "The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 인보이스 ID. 선택 항목에는 최근 500개까지의 송장만 표시됩니다. 다른 송장은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pbnZvaWNlcw.display_name": {
           "source": "List invoices",
@@ -4028,8 +4028,8 @@
           "message": "업데이트할 인보이스의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.aW52b2ljZV9pZA.desc": {
-          "source": "The QuickBooks invoice ID that you want to update",
-          "message": "업데이트할 QuickBooks 인보이스 ID"
+          "source": "The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "업데이트할 QuickBooks 인보이스 ID. 선택 항목에는 최근 500개까지의 송장만 표시됩니다. 다른 송장은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 송장에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.display_name": {
           "source": "Customer",
@@ -4040,8 +4040,8 @@
           "message": "이 송장의 고객"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "이 송장을 받을 고객의 고유 식별자"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "이 송장을 받을 고객의 고유 식별자. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -4100,8 +4100,8 @@
           "message": "이 줄의 항목"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "청구할 항목의 고유 식별자"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "청구할 항목의 고유 식별자. 선택 항목에는 최근 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4208,8 +4208,8 @@
           "message": "이 항목의 수익 계정"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.aW5jb21lX2FjY291bnRfaWQ.desc": {
-          "source": "The unique identifier of the account that will be credited when this item is sold",
-          "message": "이 항목을 판매할 때 대변에 기입될 계정의 고유 식별자"
+          "source": "The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "이 항목을 판매할 때 대변에 기입될 계정의 고유 식별자. 선택 항목에는 최근 500개까지의 계정만 표시됩니다. 다른 계정은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 계정에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.display_name": {
           "source": "Expense account ID",
@@ -4220,8 +4220,8 @@
           "message": "이 항목의 비용 계정"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.desc": {
-          "source": "The unique identifier of the account that will be debited when this item is purchased",
-          "message": "이 항목을 구매할 때 차변에 기입될 계정의 고유 식별자"
+          "source": "The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "이 항목을 구매할 때 차변에 기입될 계정의 고유 식별자. 선택 항목에는 최근 500개까지의 계정만 표시됩니다. 다른 계정은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 계정에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.display_name": {
           "source": "Get item",
@@ -4244,8 +4244,8 @@
           "message": "품목의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.option.aWQ.desc": {
-          "source": "The QuickBooks item ID to retrieve detailed information for",
-          "message": "세부 정보를 검색할 QuickBooks 품목 ID"
+          "source": "The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID",
+          "message": "세부 정보를 검색할 QuickBooks 품목 ID. 선택 항목에는 최근 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pdGVtcw.display_name": {
           "source": "List items",
@@ -4576,8 +4576,8 @@
           "message": "분개장의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2pvdXJuYWxfZW50cnk.option.aWQ.desc": {
-          "source": "The QuickBooks journal entry ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 분개장 ID"
+          "source": "The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 분개장 ID. 선택 항목에는 최근 500개까지의 분개 항목만 표시됩니다. 다른 분개 항목은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9qb3VybmFsX2VudHJpZXM.display_name": {
           "source": "List journal entries",
@@ -4892,8 +4892,8 @@
           "message": "결제하는 고객"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who is making this payment",
-          "message": "이 결제를 진행하는 고객의 고유 식별자"
+          "source": "The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "이 결제를 진행하는 고객의 고유 식별자. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.dG90YWxfYW1vdW50.display_name": {
           "source": "Total amount",
@@ -4916,8 +4916,8 @@
           "message": "결제를 적용할 송장"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.aW52b2ljZV9pZHM.desc": {
-          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices",
-          "message": "이 결제에 연결할 송장 ID 목록입니다. 결제 금액은 지정된 송장에 균등하게 분배됩니다"
+          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "이 결제에 연결할 송장 ID 목록입니다. 결제 금액은 지정된 송장에 균등하게 분배됩니다. 선택 항목에는 최근 500개까지의 송장만 표시됩니다. 다른 송장은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 송장에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.cGF5bWVudF9kYXRl.display_name": {
           "source": "Payment date",
@@ -4964,8 +4964,8 @@
           "message": "결제의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 결제 ID"
+          "source": "The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 결제 ID. 선택 항목에는 최근 500개까지의 결제만 표시됩니다. 다른 결제는 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wYXltZW50cw.display_name": {
           "source": "List payments",
@@ -5280,8 +5280,8 @@
           "message": "삭제할 결제의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID that you want to permanently remove",
-          "message": "영구적으로 제거할 QuickBooks 결제 ID"
+          "source": "The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment",
+          "message": "영구적으로 제거할 QuickBooks 결제 ID. 선택 항목에는 최근 500개까지의 결제만 표시됩니다. 다른 결제는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 결제에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -5304,8 +5304,8 @@
           "message": "구매 주문서의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.aWQ.desc": {
-          "source": "The QuickBooks purchase order ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 구매 주문서 ID"
+          "source": "The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 구매 주문서 ID. 선택 항목에는 최근 500개까지의 구매 주문만 표시됩니다. 다른 구매 주문은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.display_name": {
           "source": "List purchase orders",
@@ -5612,8 +5612,8 @@
           "message": "구매의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNl.option.aWQ.desc": {
-          "source": "The QuickBooks purchase ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 구매 ID"
+          "source": "The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 구매 ID. 선택 항목에는 최근 500개까지의 구매만 표시됩니다. 다른 구매는 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZXM.display_name": {
           "source": "List purchases",
@@ -5920,8 +5920,8 @@
           "message": "환불을 받는 고객"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this refund",
-          "message": "이 환불을 받을 고객의 고유 식별자"
+          "source": "The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "이 환불을 받을 고객의 고유 식별자. 선택 항목에는 최근 500개까지의 고객만 표시됩니다. 다른 고객은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 고객에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -5980,8 +5980,8 @@
           "message": "이 줄의 항목"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being refunded",
-          "message": "환불할 항목의 고유 식별자"
+          "source": "The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "환불할 항목의 고유 식별자. 선택 항목에는 최근 500개까지의 항목만 표시됩니다. 다른 항목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 항목에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -6052,8 +6052,8 @@
           "message": "환불 영수증의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3JlZnVuZF9yZWNlaXB0.option.aWQ.desc": {
-          "source": "The QuickBooks refund receipt ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 환불 영수증 ID"
+          "source": "The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 환불 영수증 ID. 선택 항목에는 최근 500개까지의 환불 영수증만 표시됩니다. 다른 환불 영수증은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9yZWZ1bmRfcmVjZWlwdHM.display_name": {
           "source": "List refund receipts",
@@ -6376,8 +6376,8 @@
           "message": "매출 영수증의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3NhbGVzX3JlY2VpcHQ.option.aWQ.desc": {
-          "source": "The QuickBooks sales receipt ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 매출 영수증 ID"
+          "source": "The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 매출 영수증 ID. 선택 항목에는 최근 500개까지의 판매 영수증만 표시됩니다. 다른 판매 영수증은 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9zYWxlc19yZWNlaXB0cw.display_name": {
           "source": "List sales receipts",
@@ -6860,8 +6860,8 @@
           "message": "공급업체의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID to retrieve detailed information for",
-          "message": "세부 정보를 가져올 QuickBooks 공급업체 ID"
+          "source": "The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID",
+          "message": "세부 정보를 가져올 QuickBooks 공급업체 ID. 선택 항목에는 최근 500개까지의 공급업체만 표시됩니다. 다른 공급업체는 ID를 입력하세요"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF92ZW5kb3Jz.display_name": {
           "source": "List vendors",
@@ -7208,8 +7208,8 @@
           "message": "업데이트할 공급업체의 고유 식별자"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID that you want to update",
-          "message": "업데이트할 QuickBooks 공급업체 ID"
+          "source": "The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "업데이트할 QuickBooks 공급업체 ID. 선택 항목에는 최근 500개까지의 공급업체만 표시됩니다. 다른 공급업체는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 공급업체에 영향을 줄 수 있습니다"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",

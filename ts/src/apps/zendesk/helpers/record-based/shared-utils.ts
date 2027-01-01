@@ -1,3 +1,5 @@
+import { nextListPosition } from '../../../../global/helpers/list-position';
+import { ZendeskError } from '../../constants';
 import { zendeskApiClient } from '../constants';
 import {
   applyZendeskWhereCondition,
@@ -83,11 +85,13 @@ const fetchCustomObjectRecordIds = async (options: {
 }): Promise<void> => {
   const { token, url, tableName, whereConditions, recordIds } = options;
 
-  let hasMoreRecords = true;
-  let afterCursor: string | undefined = undefined;
+  // a record can come again if the list changes between two pages
+  const found = new Set<string>();
+  const seen = new Set<string>();
+  let afterCursor: string | undefined;
   const customObjectFilter = applyZendeskCustomObjectWhereCondition(whereConditions, tableName);
 
-  while (hasMoreRecords) {
+  do {
     const params: Record<string, string> = {
       'page[size]': String(ZENDESK_PAGE_SIZE),
     };
@@ -105,17 +109,19 @@ const fetchCustomObjectRecordIds = async (options: {
       body: customObjectFilter ? { filter: customObjectFilter } : {},
     });
 
-    const records = response?.custom_object_records || [];
+    const records = response?.custom_object_records;
 
-    if (records.length === 0) {
-      hasMoreRecords = false;
-      break;
+    if (!Array.isArray(records)) {
+      throw new ZendeskError('The answer has no list of records');
     }
 
-    recordIds.push(...records.map((record) => record.id));
-    hasMoreRecords = response?.meta?.has_more || false;
-    afterCursor = response?.meta?.after_cursor;
-  }
+    records.forEach((record) => found.add(record.id));
+    afterCursor = response?.meta?.has_more
+      ? nextListPosition(response.meta.after_cursor, seen, 'Zendesk, records of a custom object')
+      : undefined;
+  } while (afterCursor);
+
+  recordIds.push(...found);
 };
 
 const fetchStandardTableRecordIds = async (options: {
@@ -151,7 +157,7 @@ const fetchStandardTableRecordIds = async (options: {
       });
 
       records = response?.results || [];
-      hasMoreRecords = response?.next_page !== null;
+      hasMoreRecords = Boolean(response?.next_page);
     } else {
       const response = await zendeskApiClient<TZendeskListResponse>({
         path: `${tableName}.json`,
@@ -165,7 +171,7 @@ const fetchStandardTableRecordIds = async (options: {
       });
 
       records = getRecordsFromResponse(response, tableName);
-      hasMoreRecords = response?.next_page !== null;
+      hasMoreRecords = Boolean(response?.next_page);
     }
 
     if (records.length === 0) {

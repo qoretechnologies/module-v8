@@ -19,6 +19,7 @@ import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-value
 import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-values';
 import { getCopperCrmCompanyAllowedValues } from '../helpers/get-company-allowed-values';
 import { getCopperCrmContactTypeAllowedValues } from '../helpers/get-contact-type-allowed-values';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'new_person';
 
@@ -28,6 +29,7 @@ const options = {
       type: 'list',
       element_type: 'integer',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmPersonAllowedValues,
   },
   name: {
@@ -79,6 +81,7 @@ const options = {
         type: 'number',
       },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmCompanyAllowedValues,
   },
   tags: {
@@ -123,6 +126,10 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+/** The options as the filters of a search, with checked IDs. */
+const getFilters = (opts?: Record<string, any>): Record<string, any> =>
+  withTypedIds<Record<string, any>>({ ...opts }, ['ids', 'company_ids']);
+
 /** The newest items, which each poll looks at. */
 const ITEMS_PER_POLL = 20;
 
@@ -138,7 +145,7 @@ const NewPerson = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: CopperCrmError,
     });
 
-    const opts = context.opts || {};
+    const opts = getFilters(context.opts);
 
     const getItems = () => {
       return fetchLatestRecords({
@@ -165,7 +172,7 @@ const NewPerson = QoreAppCreator.createLocalizedTrigger({
 
     const records = await fetchLatestRecords({
       token,
-      filters: context.opts || {},
+      filters: getFilters(context.opts),
     });
 
     return records?.length > 0 ? records[0] : null;

@@ -360,8 +360,8 @@
           "message": "スコアリングに使用する異常検知器"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "入力データの異常スコア生成に使用する学習済み異常検知器モデルを選択します。"
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "入力データの異常スコア生成に使用する学習済み異常検知器モデルを選択します。選択肢に表示されるのは最初の 500 件までの異常検知器です。それ以外は ID (anomaly/abc123) を入力してください。ID を確認してください。誤った ID は別の異常検知器に影響することがあります。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "バッチスコアリングに使用する異常検出器"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "データセット内のすべてのデータポイントの異常スコア生成に使用する、学習済みの異常検出器モデルを選択します。"
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "データセット内のすべてのデータポイントの異常スコア生成に使用する、学習済みの異常検出器モデルを選択します。選択肢に表示されるのは最初の 500 件までの異常検知器です。それ以外は ID (anomaly/abc123) を入力してください。ID を確認してください。誤った ID は別の異常検知器に影響することがあります。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "異常検出対象として分析するデータセット"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "選択した異常検出器を使用して異常検出分析を行う複数のデータポイントを含むデータセットを選択します。"
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID (dataset/abc123). Check it: a wrong ID can hit another dataset.",
+          "message": "選択した異常検出器を使用して異常検出分析を行う複数のデータポイントを含むデータセットを選択します。選択肢に表示されるのは最初の 500 件までのデータセットです。それ以外は ID (dataset/abc123) を入力してください。ID を確認してください。誤った ID は別のデータセットに影響することがあります。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "重心計算に使用するクラスタモデル"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "入力データに最も近い重心の検索に使用する学習済みクラスタモデルを選択します。"
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID (cluster/abc123). Check it: a wrong ID can hit another cluster.",
+          "message": "入力データに最も近い重心の検索に使用する学習済みクラスタモデルを選択します。選択肢に表示されるのは最初の 500 件までのクラスターです。それ以外は ID (cluster/abc123) を入力してください。ID を確認してください。誤った ID は別のクラスターに影響することがあります。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "分布分析に使用するトピック モデル"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "入力テキスト データのトピック分布を生成するために使用するトレーニング済みトピック モデルを選択します。"
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID (topicmodel/abc123). Check it: a wrong ID can hit another topic model.",
+          "message": "入力テキスト データのトピック分布を生成するために使用するトレーニング済みトピック モデルを選択します。選択肢に表示されるのは最初の 500 件までのトピックモデルです。それ以外は ID (topicmodel/abc123) を入力してください。ID を確認してください。誤った ID は別のトピックモデルに影響することがあります。"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",

@@ -3,12 +3,14 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksVendorIdAllowedValues } from '../../helpers/get-vendor-id-allowed-values';
+import { typedId, typedPathId } from '../../helpers/typed-id';
 
 const options = {
   id: {
     type: 'string',
     required: false,
     get_allowed_values: getQuickbooksVendorIdAllowedValues,
+    allowed_values_creatable: true,
   },
   display_name: {
     type: 'string',
@@ -54,6 +56,8 @@ const updateVendor = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
+    const checkedId = typedId(id, 'id');
+    const pathId = typedPathId(id, 'id');
     const DisplayName = obj?.display_name;
     const PrimaryPhone = obj?.phone;
     const PrimaryEmailAddr = obj?.email;
@@ -67,11 +71,11 @@ const updateVendor = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const vendor = await client.getVendor(id);
+      const vendor = await client.getVendor(pathId);
 
       const response = await client.updateVendor({
         SyncToken: vendor.Vendor.SyncToken,
-        Id: id,
+        Id: checkedId,
         ...(DisplayName && { DisplayName }),
         ...(PrimaryPhone && { PrimaryPhone: { FreeFormNumber: PrimaryPhone } }),
         ...(PrimaryEmailAddr && { PrimaryEmailAddr: { Address: PrimaryEmailAddr } }),

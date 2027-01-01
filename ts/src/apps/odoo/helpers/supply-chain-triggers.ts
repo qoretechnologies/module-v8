@@ -106,6 +106,7 @@ export const fetchLatestOdooRecords = async (options: {
 export const ODOO_TRIGGER_PARTNER_OPTION = {
   type: 'integer',
   required: false,
+  allowed_values_creatable: true,
   get_allowed_values: getOdooPartnerAllowedValues,
 } as const;
 
@@ -156,6 +157,8 @@ export const createOdooRecordTrigger = <TOptions extends TQoreOptions>(definitio
     action_code: EQoreAppActionCode.EVENT,
     options,
     event_function: async (context, update, should_stop) => {
+      // a wrong option ends the trigger at once: a poll that fails is only repeated
+      getDomain(context.opts ?? {});
       if (kind === 'new') {
         await pollCreatedItemsForTrigger({
           trigger_name,

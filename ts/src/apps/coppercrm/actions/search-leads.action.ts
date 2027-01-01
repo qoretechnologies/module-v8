@@ -18,6 +18,7 @@ import { getCopperCrmLeadStatusAllowedValues } from '../helpers/get-lead-status-
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmLeadResponseType } from '../response-types/lead';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'search_leads';
 
@@ -27,6 +28,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmLeadAllowedValues,
   },
   page_number: {
@@ -157,7 +159,7 @@ const SearchLeads = QoreAppCreator.createLocalizedAction<typeof options>({
         path: `leads/search`,
         method: 'POST',
         token,
-        ...(obj && { body: obj }),
+        ...(obj && { body: withTypedIds(obj, ['ids']) }),
       });
 
       const formattedLeads = await mapCopperCrmRecordsCustomFieldsResponseArray({

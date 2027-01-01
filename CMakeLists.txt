@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.21)
 project(qore-v8-module)
 
 set (VERSION_MAJOR 2)
-set (VERSION_MINOR 5)
+set (VERSION_MINOR 6)
 set (VERSION_PATCH 0)
 
 set(PROJECT_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}")
@@ -69,6 +69,7 @@ set(QPP_SRC
     src/QC_JavaScriptObject.qpp
     src/QC_JavaScriptPromise.qpp
     src/QC_SandboxCapture.qpp
+    src/QC_JavaScriptEntryLimit.qpp
 )
 
 set(CPP_SRC

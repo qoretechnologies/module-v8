@@ -5,6 +5,7 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath, checkPathId } from '../../../global/helpers/path-id';
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridGlobalSuppressionAllowedValues } from '../helpers/get-global-suppression-allowed-values';
@@ -15,6 +16,7 @@ const options = {
   email: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSendGridGlobalSuppressionAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -44,11 +46,12 @@ const getSendGridGlobalSuppression = QoreAppCreator.createLocalizedAction<typeof
       ErrorClass: SendGridError,
     });
 
+    checkPathId(email, 'email', SendGridError);
     const client = createSendGridClient(token);
 
     try {
       const [response] = await client.request({
-        url: `/v3/asm/suppressions/global/${email}`,
+        url: apiPath`/v3/asm/suppressions/global/${email}`,
         method: 'GET',
       });
 

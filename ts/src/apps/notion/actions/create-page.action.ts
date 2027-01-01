@@ -2,6 +2,7 @@ import { BlockObjectRequest } from '@notionhq/client';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { idText } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionPageAllowedValues } from '../helpers/get-page-allowed-values';
@@ -12,6 +13,7 @@ const options = {
   page: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getNotionPageAllowedValues,
   },
   title: {
@@ -79,7 +81,7 @@ const createPage = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const response = await client.pages.create({
         parent: {
-          page_id: page,
+          page_id: idText(page, 'page', NotionError),
         },
         properties: pageProperties,
         children: children,

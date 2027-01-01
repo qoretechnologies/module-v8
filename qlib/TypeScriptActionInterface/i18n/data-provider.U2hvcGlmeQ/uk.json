@@ -4020,8 +4020,8 @@
           "message": "Унікальний ідентифікатор для товарної позиції"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.desc": {
-          "source": "The specific identifier for an individual line item",
-          "message": "Унікальний ідентифікатор для окремого товару"
+          "source": "The specific identifier for an individual line item. The list of choices has at most the first 100 line items; for another one, type its ID. Check it: a wrong ID can hit another line item",
+          "message": "Унікальний ідентифікатор для окремого товару. Для вибору доступні щонайбільше перші 100 позицій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої позиції"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",

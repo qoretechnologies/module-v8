@@ -7,6 +7,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { ZENDESK_CONN_OPTIONS } from '../conn-options';
 import { getQoreContextRequiredValues, normalizeName } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ZendeskError } from '../constants';
 import { fetchZendeskPaginatedRecords } from './constants';
 import { getAgentIdAllowedValues } from './get-agent-id-allowed-values';
@@ -95,7 +96,7 @@ export const getZendeskFields = async (options: {
     const fields = await fetchZendeskPaginatedRecords<any, TZendeskField>({
       ...requestOptions,
       path: isCustomObject
-        ? `custom_objects/${object}/fields`
+        ? apiPath`custom_objects/${object}/fields`
         : `${tableNameToFieldsPathMap[object]}.json`,
       method: 'GET',
       object: isCustomObject ? 'custom_object_fields' : tableNameToFieldsPathMap[object],

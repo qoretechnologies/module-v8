@@ -8,6 +8,7 @@ import { cloneDeep } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { AZURE_DEVOPS_API_VERSION, AZURE_DEVOPS_APP_NAME, AzureDevOpsError } from '../constants';
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { DeregisterAzureDevOpsWebhook } from './constants';
 
 const action = 'new_work_item';
@@ -16,6 +17,7 @@ const options = {
   project: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAzureDevOpsProjectAllowedValues,
   },
   itemType: {
@@ -117,10 +119,11 @@ const NewWorkItem = QoreAppCreator.createLocalizedTrigger({
     const { itemType } = context?.opts || {};
 
     try {
+      const checkedProject = typedId(project, 'project');
       const subscriptionId = await createSubscription({
         token,
         organization,
-        project,
+        project: checkedProject,
         itemType,
         url,
       });

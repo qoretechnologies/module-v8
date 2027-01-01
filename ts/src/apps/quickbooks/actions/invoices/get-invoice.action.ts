@@ -3,12 +3,14 @@ import { getQoreContextRequiredValues } from '../../../../global/helpers';
 import { QUICKBOOKS_APP_NAME, QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../../helpers/constants';
 import { getQuickbooksInvoiceIdAllowedValues } from '../../helpers/get-invoice-id-allowed-values';
+import { typedPathId } from '../../helpers/typed-id';
 
 const options = {
   id: {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksInvoiceIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -25,6 +27,7 @@ const getInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: QuickbooksError,
     });
 
+    const pathId = typedPathId(id, 'id');
     const client = createQuickbooksClient({
       token,
       realm_id,
@@ -32,7 +35,7 @@ const getInvoice = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await client.getInvoice(id);
+      const response = await client.getInvoice(pathId);
 
       return response.Invoice;
     } catch (error) {

@@ -64,10 +64,72 @@
         "says": "The list of choices has at most the first 500 records; for another one, type its ID"
       }
     },
+    "azure-devops": {
+      "getAzureDevOpsProjectAllowedValues": {
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 projects; for another one, type its ID"
+      }
+    },
     "baserow": {
       "getBaserowTableRowsAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 rows; for another one, type its ID"
+      }
+    },
+    "bigml": {
+      "getBigMlAnomalyDetectorAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 anomaly detectors; for another one, type its ID"
+      },
+      "getBigMlClusterAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 clusters; for another one, type its ID"
+      },
+      "getBigMlDatasetAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 datasets; for another one, type its ID"
+      },
+      "getBigMlTopicModelAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 topic models; for another one, type its ID"
+      }
+    },
+    "brevo": {
+      "getBrevoCompanyAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 companies; for another one, type its ID"
+      },
+      "getBrevoDealAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 deals; for another one, type its ID"
+      }
+    },
+    "business-central": {
+      "getBusinessCentralObjectAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 objects; for another one, type its ID"
+      }
+    },
+    "calendly": {
+      "getCalendlyEventIdAllowedValues": {
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 events; for another one, type its ID"
+      },
+      "getCalendlyEventInviteeIdAllowedValues": {
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 invitees; for another one, type its ID"
+      },
+      "getCalendlyEventTypeAllowedValues": {
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 event types; for another one, type its ID"
+      },
+      "getCalendlyEventTypeIdAllowedValues": {
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 event types; for another one, type its ID"
+      },
+      "getCalendlyGroupIdAllowedValues": {
+        "limit": 200,
+        "says": "The list of choices has at most the first 200 groups; for another one, type its ID"
       }
     },
     "canva": {
@@ -104,6 +166,30 @@
         "says": "The list of choices has at most the first 600 tasks; for another one, type its ID"
       }
     },
+    "facebook-pages": {
+      "getFacebookCommentIdAllowedValues": {
+        "limit": 100,
+        "says": "The list of choices has at most the 100 most recent comments; for another one, type its ID"
+      },
+      "getFacebookPageIdAllowedValues": {
+        "limit": 100,
+        "says": "The list of choices has at most the first 100 pages; for another one, type its ID"
+      },
+      "getFacebookPostIdAllowedValues": {
+        "limit": 100,
+        "says": "The list of choices has at most the 100 most recent posts; for another one, type its ID"
+      }
+    },
+    "firestore": {
+      "getFirestoreCollectionPathAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 collections; for another one, type its ID (users/anna/orders)"
+      },
+      "getFirestoreDocumentIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 documents; for another one, type its ID"
+      }
+    },
     "front": {
       "getFrontAccountAllowedValues": {
         "limit": 500,
@@ -128,6 +214,102 @@
       "getFrontTeammateAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 teammates; for another one, type its ID"
+      }
+    },
+    "google-ads": {
+      "getGoogleAdsAdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 ads; for another one, type its ID"
+      },
+      "getGoogleAdsAdGroupAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 ad groups; for another one, type its ID"
+      },
+      "getGoogleAdsBiddingStrategyAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 bidding strategies; for another one, type its ID"
+      },
+      "getGoogleAdsBudgetAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 budgets; for another one, type its ID"
+      },
+      "getGoogleAdsCampaignAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 campaigns; for another one, type its ID"
+      },
+      "getGoogleAdsConversionActionAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 conversion actions; for another one, type its ID"
+      },
+      "getGoogleAdsCustomerListAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 customer lists; for another one, type its ID"
+      },
+      "getGoogleAdsKeywordAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 keywords; for another one, type its ID"
+      }
+    },
+    "google-chat": {
+      "getGoogleChatMemberIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 members; for another one, type its ID (spaces/AAAA/members/123)"
+      },
+      "getGoogleChatSpaceIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 spaces; for another one, type its ID (spaces/AAAA)"
+      }
+    },
+    "google-contacts": {
+      "getGoogleContactsContactAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contacts; for another one, type its ID (people/c123)"
+      },
+      "getGoogleContactsGroupAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contact groups; for another one, type its ID (contactGroups/123)"
+      }
+    },
+    "google-docs": {
+      "getGoogleDocsDocumentIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 documents; for another one, type its ID"
+      }
+    },
+    "google-forms": {
+      "getGoogleFormIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent forms; for another one, type its ID"
+      }
+    },
+    "google-sheets": {
+      "getGoogleDriveFileIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID"
+      }
+    },
+    "google-tasks": {
+      "getGoogleTasksListAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 task lists; for another one, type its ID"
+      }
+    },
+    "helpscout": {
+      "getHelpScoutConversationAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 conversations; for another one, type its ID"
+      },
+      "getHelpScoutCustomerAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 customers; for another one, type its ID"
+      },
+      "getHelpScoutMailboxAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 mailboxes; for another one, type its ID"
+      },
+      "getHelpScoutThreadAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 threads; for another one, type its ID"
       }
     },
     "hubspot": {
@@ -161,9 +343,24 @@
         "says": "The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID"
       }
     },
+    "nocodb": {
+      "getNocoDBRecordAllowedValues": {
+        "limit": 100,
+        "says": "The list of choices has at most the first 100 records; for another one, type its ID"
+      }
+    },
     "notion": {
       "getNotionDataSourceItemAllowedValues": {
-        "limit": 500
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recently changed items; for another one, type its ID"
+      },
+      "getNotionDiscussionsAllowedValues": {
+        "limit": 5000,
+        "says": "The list of choices has at most 5000 discussions, from the 100 most recently changed pages; for another one, type its ID"
+      },
+      "getNotionPageAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recently changed pages; for another one, type its ID"
       }
     },
     "odoo": {
@@ -192,6 +389,82 @@
         "says": "The list of choices has at most the 1000 most recent transfers; for another one, type its ID"
       }
     },
+    "quickbooks": {
+      "getQuickbooksAccountIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent accounts; for another one, type its ID"
+      },
+      "getQuickbooksBillIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent bills; for another one, type its ID"
+      },
+      "getQuickbooksCreditMemoIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent credit memos; for another one, type its ID"
+      },
+      "getQuickbooksCustomerIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent customers; for another one, type its ID"
+      },
+      "getQuickbooksDepositIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent deposits; for another one, type its ID"
+      },
+      "getQuickbooksEstimateIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent estimates; for another one, type its ID"
+      },
+      "getQuickbooksInvoiceIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent invoices; for another one, type its ID"
+      },
+      "getQuickbooksItemIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent items; for another one, type its ID"
+      },
+      "getQuickbooksJournalEntryIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent journal entries; for another one, type its ID"
+      },
+      "getQuickbooksPaymentIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent payments; for another one, type its ID"
+      },
+      "getQuickbooksPurchaseIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent purchases; for another one, type its ID"
+      },
+      "getQuickbooksPurchaseOrderIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent purchase orders; for another one, type its ID"
+      },
+      "getQuickbooksRefundReceiptIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent refund receipts; for another one, type its ID"
+      },
+      "getQuickbooksSalesReceiptIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent sales receipts; for another one, type its ID"
+      },
+      "getQuickbooksVendorIdAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the 500 most recent vendors; for another one, type its ID"
+      }
+    },
+    "sendgrid": {
+      "getSendGridBlockAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 addresses; for another one, type its ID"
+      },
+      "getSendGridContactAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contacts; for another one, type its ID"
+      },
+      "getSendGridGlobalSuppressionAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 addresses; for another one, type its ID"
+      }
+    },
     "sentry": {
       "getSentryProjectAllowedValues": {
         "limit": 500,
@@ -200,6 +473,12 @@
       "getSentryTeamAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 teams; for another one, type its ID"
+      }
+    },
+    "shopify": {
+      "getShopifyFulfillmentOrderLineItemIdAllowedValues": {
+        "limit": 100,
+        "says": "The list of choices has at most the first 100 line items; for another one, type its ID"
       }
     },
     "survey-monkey": {
@@ -240,6 +519,12 @@
         "says": "The list of choices has at most the first 500 orders; for another one, type its ID"
       }
     },
+    "zendesk": {
+      "getCustomObjectAllowedValues": {
+        "limit": 500,
+        "says": "The list of choices has at most the first 500 custom objects; for another one, type its ID"
+      }
+    },
     "zohocrm": {
       "getZohoCrmRecordIdAllowedValues": {
         "limit": 600,
@@ -248,21 +533,25 @@
     }
   },
   "open": {
-    "hubspot": ["get_list_records/listId"],
-    "notion": ["update_database_item/item_id"]
+    "hubspot": ["get_list_records/listId"]
   },
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused",
-    "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags"
+    "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags",
+    "facebook-pages/like_comment/post_id": "it only chooses the list of the comments; the address has the comment",
+    "facebook-pages/reply_to_comment/post_id": "it only chooses the list of the comments; the address has the comment"
   },
   "first_page": {
     "active-directory": [
       "getActiveDirectoryGroupAllowedValues",
       "getActiveDirectoryUserAllowedValues"
     ],
+    "airtable": ["getAirtableBaseIdAllowedValues"],
+    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
     "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
+    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
     "clickup": ["getClickUpChannelIdAllowedValues", "getClickUpDocumentIdAllowedValues"],
     "contentful": [
       "getContentfulAssetAllowedValues",
@@ -270,6 +559,8 @@
       "getContentfulEntryAllowedValues",
       "getContentfulSpaceAllowedValues"
     ],
+    "patreon": ["getPatreonCampaignAllowedValues"],
+    "sendgrid": ["getSendGridTemplateAllowedValues"],
     "youtube": [
       "getYouTubeUserChannelsAllowedValues",
       "getYouTubeUserPlaylistsAllowedValues",
@@ -282,37 +573,13 @@
     "clickup": ["getClickUpWorkspaceIdAllowedValues"]
   },
   "others": {
-    "airtable": [
-      "getAirtableBaseIdAllowedValues",
-      "getAirtableTableFieldsAllowedValues",
-      "getAirtableTableIdAllowedValues"
-    ],
-    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
-    "azure-devops": ["getAzureDevOpsProjectAllowedValues"],
+    "airtable": ["getAirtableTableFieldsAllowedValues", "getAirtableTableIdAllowedValues"],
     "bamboohr": ["getCompanyFileCategoriesAllowedValues", "getEmployeeFileCategoriesAllowedValues"],
-    "bigml": [
-      "getBigMlAnomalyDetectorAllowedValues",
-      "getBigMlClusterAllowedValues",
-      "getBigMlDatasetAllowedValues",
-      "getBigMlTopicModelAllowedValues"
-    ],
     "brevo": [
       "(identifier)",
-      "getBrevoCompanyAllowedValues",
       "getBrevoCompanyAttributesAllowedValues",
-      "getBrevoContactAttributesAllowedValues",
-      "getBrevoDealAllowedValues"
+      "getBrevoContactAttributesAllowedValues"
     ],
-    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
-    "business-central": ["getBusinessCentralObjectAllowedValues"],
-    "calendly": [
-      "getCalendlyEventIdAllowedValues",
-      "getCalendlyEventInviteeIdAllowedValues",
-      "getCalendlyEventTypeAllowedValues",
-      "getCalendlyEventTypeIdAllowedValues",
-      "getCalendlyGroupIdAllowedValues"
-    ],
-    "claude": ["getClaudeModelAllowedValues"],
     "clickup": [
       "getClickUpFolderIdAllowedValues",
       "getClickUpListIdAllowedValues",
@@ -321,40 +588,12 @@
     "contentful": ["getContentfulFieldAllowedValues"],
     "craft": ["(id)", "getCraftCollectionAllowedValues", "getCraftCollectionItemAllowedValues"],
     "esignature": ["(accountId)"],
-    "facebook-pages": [
-      "getFacebookCommentIdAllowedValues",
-      "getFacebookPageIdAllowedValues",
-      "getFacebookPostIdAllowedValues"
-    ],
-    "firestore": ["getFirestoreCollectionPathAllowedValues", "getFirestoreDocumentIdAllowedValues"],
     "freshdesk": ["getFreshdeskTicketStatusAllowedValues"],
-    "google-ads": [
-      "getGoogleAdsAdAllowedValues",
-      "getGoogleAdsAdGroupAllowedValues",
-      "getGoogleAdsBiddingStrategyAllowedValues",
-      "getGoogleAdsBudgetAllowedValues",
-      "getGoogleAdsCampaignAllowedValues",
-      "getGoogleAdsConversionActionAllowedValues",
-      "getGoogleAdsCustomerAllowedValues",
-      "getGoogleAdsCustomerListAllowedValues",
-      "getGoogleAdsKeywordAllowedValues"
-    ],
+    "google-ads": ["getGoogleAdsCustomerAllowedValues"],
     "google-analytics": ["getGoogleAnalyticsPropertyIdAllowedValues"],
-    "google-chat": ["getGoogleChatMemberIdAllowedValues", "getGoogleChatSpaceIdAllowedValues"],
-    "google-contacts": [
-      "getGoogleContactsContactAllowedValues",
-      "getGoogleContactsGroupAllowedValues"
-    ],
-    "google-docs": ["getGoogleDocsDocumentIdAllowedValues"],
-    "google-forms": ["getGoogleFormIdAllowedValues", "getGoogleFormQuestionIdAllowedValues"],
-    "google-sheets": ["getGoogleDriveFileIdAllowedValues", "getGoogleSheetIdAllowedValues"],
-    "google-tasks": ["getGoogleTaskAllowedValues", "getGoogleTasksListAllowedValues"],
-    "helpscout": [
-      "getHelpScoutConversationAllowedValues",
-      "getHelpScoutCustomerAllowedValues",
-      "getHelpScoutMailboxAllowedValues",
-      "getHelpScoutThreadAllowedValues"
-    ],
+    "google-forms": ["getGoogleFormQuestionIdAllowedValues"],
+    "google-sheets": ["getGoogleSheetIdAllowedValues"],
+    "google-tasks": ["getGoogleTaskAllowedValues"],
     "jira": ["getJiraProjectIdAllowedValues"],
     "mailchimp": ["getMailchimpListIdAllowedValues"],
     "nocodb": [
@@ -362,56 +601,24 @@
       "getNocoDBBaseAllowedValues",
       "getNocoDBButtonFieldAllowedValues",
       "getNocoDBLinkFieldAllowedValues",
-      "getNocoDBRecordAllowedValues",
       "getNocoDBTableAllowedValues",
       "getNocoDBTableIdAllowedValues",
       "getNocoDBWorkspaceAllowedValues"
     ],
-    "notion": [
-      "getNotionDataSourceAllowedValues",
-      "getNotionDiscussionsAllowedValues",
-      "getNotionPageAllowedValues",
-      "getNotionUserAllowedValues"
-    ],
+    "notion": ["getNotionDataSourceAllowedValues", "getNotionUserAllowedValues"],
     "odoo": ["(field)"],
     "outlook": [
       "getOutlookCalendarIdAllowedValues",
       "getOutlookContactIdAllowedValues",
       "getOutlookEventIdAllowedValues"
     ],
-    "patreon": ["getPatreonCampaignAllowedValues"],
-    "quickbooks": [
-      "getQuickbooksAccountIdAllowedValues",
-      "getQuickbooksBillIdAllowedValues",
-      "getQuickbooksCreditMemoIdAllowedValues",
-      "getQuickbooksCustomerIdAllowedValues",
-      "getQuickbooksDepositIdAllowedValues",
-      "getQuickbooksEstimateIdAllowedValues",
-      "getQuickbooksInvoiceIdAllowedValues",
-      "getQuickbooksItemIdAllowedValues",
-      "getQuickbooksJournalEntryIdAllowedValues",
-      "getQuickbooksPaymentIdAllowedValues",
-      "getQuickbooksPurchaseIdAllowedValues",
-      "getQuickbooksPurchaseOrderIdAllowedValues",
-      "getQuickbooksRefundReceiptIdAllowedValues",
-      "getQuickbooksSalesReceiptIdAllowedValues",
-      "getQuickbooksVendorIdAllowedValues"
-    ],
     "seatable": ["getSeaTableTableAllowedValues"],
-    "sendgrid": [
-      "getSendGridBlockAllowedValues",
-      "getSendGridContactAllowedValues",
-      "getSendGridGlobalSuppressionAllowedValues",
-      "getSendGridListAllowedValues",
-      "getSendGridSenderAllowedValues",
-      "getSendGridTemplateAllowedValues"
-    ],
+    "sendgrid": ["getSendGridListAllowedValues", "getSendGridSenderAllowedValues"],
     "serenity": ["(agentCode)", "getSerenityConversationAllowedValues"],
     "shopify": [
       "getShopifyBlogIdAllowedValues",
       "getShopifyCustomerIdAllowedValues",
       "getShopifyFulfillmentOrderIdAllowedValues",
-      "getShopifyFulfillmentOrderLineItemIdAllowedValues",
       "getShopifyOrderIdAllowedValues",
       "getShopifyProductVariantIdAllowedValues"
     ],
@@ -434,7 +641,6 @@
     "typeform": ["getTypeformFormIdAllowedValues", "getTypeformImageIdAllowedValues"],
     "webflow": ["getWebflowCollectionAllowedValues", "getWebflowSiteIdAllowedValues"],
     "youtube": ["getYouTubeCategoryAllowedValues"],
-    "zendesk": ["getCustomObjectAllowedValues"],
     "zohocrm": ["(module)"]
   }
 }

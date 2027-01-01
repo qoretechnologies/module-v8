@@ -1,9 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
 import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoCompanyAllowedValues } from '../helpers/get-company-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'delete_company';
 
@@ -11,6 +11,7 @@ const options = {
   companyId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoCompanyAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -31,9 +32,7 @@ const deleteCompany = QoreAppCreator.createLocalizedAction<typeof options>({
     const client = createBrevoClient(token);
 
     try {
-      await client.companiesClient.companiesIdDelete(
-        checkPathId(companyId, 'companyId', BrevoError)
-      );
+      await client.companiesClient.companiesIdDelete(typedId(companyId, 'companyId'));
 
       return { success: true };
     } catch (error) {

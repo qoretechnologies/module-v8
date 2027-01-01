@@ -34,10 +34,10 @@ export const getClickUpChannelIdAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: ClickUpError,
   });
 
-  return await clickUpClient.fetchAllowedValues<TClickUpItem>({
+  return await clickUpClient.readV3Choices(
     token,
-    path: clickUpClient.v3(`workspaces/${workspace}/chat/channels`),
-    itemsPath: 'data',
-    mapItemToAllowedValue: mapClickUpItemToAllowedValue,
-  });
+    `workspaces/${workspace}/chat/channels`,
+    'data',
+    mapClickUpItemToAllowedValue
+  );
 };

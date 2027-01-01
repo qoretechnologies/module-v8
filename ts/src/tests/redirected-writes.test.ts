@@ -309,3 +309,21 @@ describe('the address of a redirect', () => {
     expect(next(from, location)).toBeUndefined();
   });
 });
+
+describe('fetchConfirmed() with a Request object', () => {
+  it('refuses one that writes before it is sent', async () => {
+    const { requests, url } = await serve([{ status: 200 }]);
+    const request = new Request(url, { method: 'POST', headers: LOGIN, body: 'b' });
+    await expect(fetchConfirmed(request)).rejects.toThrow('not a Request object');
+    await expect(fetchConfirmed(new Request(url), { method: 'DELETE' })).rejects.toThrow(
+      'not a Request object'
+    );
+    expect(requests).toHaveLength(0);
+  });
+
+  it('sends one that reads', async () => {
+    const { requests, url } = await serve([{ status: 200 }]);
+    const response = await fetchConfirmed(new Request(url, { headers: LOGIN }));
+    expect([response.status, requests.map(({ method }) => method)]).toEqual([200, ['GET']]);
+  });
+});

@@ -6,6 +6,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getOutlookCalendarIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -27,12 +28,13 @@ export const getOutlookCalendarIdAllowedValues: TQoreGetAllowedValuesFunction<
 
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
-  let response: PageCollection = await client
+  const seen = new Set<string>();
+  let response: PageCollection | undefined = await client
     .api('/me/calendars')
     .select('id,name,owner,canShare,canEdit')
     .get();
 
-  while (response.value.length > 0) {
+  while (response) {
     for (const calendar of response.value as Calendar[]) {
       allowedValues.push({
         display_name: calendar.name!,
@@ -43,11 +45,7 @@ export const getOutlookCalendarIdAllowedValues: TQoreGetAllowedValuesFunction<
           `Can Edit: ${calendar.canEdit ? 'Yes' : 'No'}\n`,
       });
     }
-    if (response['@odata.nextLink']) {
-      response = await client.api(response['@odata.nextLink']).get();
-    } else {
-      break;
-    }
+    response = await readNextGraphPage(client, response, seen, 'Outlook, calendars');
   }
 
   return allowedValues;

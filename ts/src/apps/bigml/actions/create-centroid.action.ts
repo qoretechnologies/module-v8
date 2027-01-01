@@ -8,6 +8,7 @@ import { bigMlApiClient } from '../helpers/constants';
 import { getBigMlClusterAllowedValues } from '../helpers/get-cluster-allowed-values';
 import { mapBigMlDatasetFieldsToQoreOptions } from '../helpers/get-dataset-fields';
 import { getBigMlProjectAllowedValues } from '../helpers/get-project-id-allowed-values';
+import { resourcePath, typedId } from '../helpers/typed-id';
 
 const action = 'create_centroid';
 
@@ -15,6 +16,7 @@ const options = {
   cluster: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBigMlClusterAllowedValues,
   },
   input_data: {
@@ -34,7 +36,7 @@ const options = {
         token,
         username,
         method: 'GET',
-        path: cluster,
+        path: resourcePath(cluster, 'cluster', 'cluster'),
       });
 
       if (!response.dataset) {
@@ -91,13 +93,14 @@ const createCentroid = QoreAppCreator.createLocalizedAction<typeof options>({
     const { description, project, name, tags } = obj || {};
 
     try {
+      const checkedCluster = typedId(cluster, 'cluster');
       const response = await bigMlApiClient({
         token,
         username,
         method: 'POST',
         path: `centroid`,
         body: {
-          cluster,
+          cluster: checkedCluster,
           input_data,
           ...(name && { name }),
           ...(description && { description }),

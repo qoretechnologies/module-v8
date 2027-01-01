@@ -245,17 +245,22 @@ function setenv(vr, value) {
 
         #! The code that precedes each action script of the main system: the rule for redirects
         /** A redirect to another server (another scheme, host or port) gets no login: the headers that carry one are
-            removed for the rest of the redirects, and a request that would repeat its body there fails.  It is the
-            rule of the bridge of the tenants' programs (TenantActionRunner::doRequest(), keepsCredentials()), which
-            do not get this code.  It runs before the script, so that the script and its packages cannot take a
-            reference to a function without the rule.
+            removed for the rest of the redirects, and a request that writes, which its method decides, or that would
+            repeat its body there fails.  It is the rule of the bridge of the tenants' programs
+            (TenantActionRunner::doRequest(), keepsCredentials()), which do not get this code.  It runs
+            before the script, so that the script and its packages cannot take a reference to a function without the
+            rule.
 
             @see createPool()
         */
         const RedirectCode = "// The rule for redirects: no login goes to another server
 (() => {
-  const message = 'The service redirected the request to another server. Enter the final address of the service in ' +
-    'the connection.';
+  // the server only: the rest of the address can hold a login
+  const message = (url, wrote) => 'The service redirected the request to another server (' + url.origin + '), so the ' +
+    'request was not sent there.' +
+    (wrote ? ' The first server may already have carried it out: check before you send it again.' : '') +
+    ' Check the address in the connection; change it only if you know that this server belongs to the service.';
+  const writes = (method) => !/^(GET|HEAD|OPTIONS|TRACE)$/i.test(method);
   const names = new Set(['host', 'cookie', 'set-cookie', 'ocp-apim-subscription-key', 'x-key']);
   // true for a header that names or authenticates the server (HTTPClient::isOriginBoundHeader()), or a proxy
   const isLogin = (name) => /token|secret|api-?key|password|auth/i.test(name) || names.has(name.toLowerCase());
@@ -287,6 +292,8 @@ function setenv(vr, value) {
     let body = given.body ?? undefined;
     let hasBody = body !== undefined || copy !== undefined;
     let method = given.method ?? request?.method ?? 'GET';
+    // also after a status that makes it a GET request, whose answer would tell that the data is written
+    const wrote = writes(method);
     const headers = new Headers(given.headers ?? request?.headers);
     // the argument can be an iterator, which was read here: the first request gets what was read
     if (given.headers) given.headers = headers;
@@ -321,7 +328,7 @@ function setenv(vr, value) {
         }
       }
       if (other) {
-        if (hasBody) throw new Error(message);
+        if (wrote || hasBody) throw new Error(message(next, wrote));
         for (const name of [...headers.keys()]) {
           if (isLogin(name)) headers.delete(name);
         }
@@ -356,17 +363,19 @@ function setenv(vr, value) {
       }
       let request;
       let left = false;
+      let wrote = false;
       const rule = {
         ...options,
         beforeRedirect(target, response, source) {
           // what is given here is the address of the service also when a proxy is used
-          const other = !keeps(new URL(source.url), new URL(target.href));
+          const next = new URL(target.href);
+          const other = !keeps(new URL(source.url), next);
+          // the method before a status that makes it GET
+          wrote ||= writes(source.method ?? target.method);
           if (other) {
             left = true;
-            // without its internal list, each method that can have a body counts as one with a body
-            const parts = request?._requestBodyBuffers;
-            if (parts ? parts.some((i) => i.data.length) : !/^(GET|HEAD)$/i.test(target.method)) {
-              throw new Error(message);
+            if (wrote || request?._requestBodyBuffers?.some((i) => i.data.length)) {
+              throw new Error(message(next, wrote));
             }
             drop(target.headers, isLogin);
             delete target.auth;
@@ -406,6 +415,22 @@ function setenv(vr, value) {
             return default_limit;
         }
         return seconds(secs.toInt());
+    }
+
+    #! Returns the number set in the given environment variable, which can be 0, or the default
+    /** An invalid value is reported on stderr and the default is used, so that the module can still be loaded
+    */
+    static int getEnvNumber(string var, int default_number) {
+        *string value = getenv(var);
+        if (!value.val()) {
+            return default_number;
+        }
+        if (value !~ /^[0-9]{1,9}$/) {
+            stderr.printf("TypeScriptActionInterface: ignoring %s=%y: expecting a number from 0 to 999999999; "
+                "using the default (%d)\n", var, value, default_number);
+            return default_number;
+        }
+        return value.toInt();
     }
 
     #! Returns the module's logger
@@ -538,6 +563,33 @@ function setenv(vr, value) {
     #! Returns the master pool, if any
     static *JavaScriptProgramPool getMaster() {
         return master;
+    }
+
+    #! Loads an app that the master catalogue loads from its directory into another program of the master's pool
+    /** The programs that are made from a pool with \c createProgramForPool() run only the catalogue's
+        \c registerAppActions(), and the master catalogue loads its apps only on demand, with \c loadAppFromPath():
+        such a program has none of these apps until one is loaded into it.  The app is loaded in pool clone mode, as
+        for the program of a tenant (see TenantActionRunner), so no process-wide registry is changed.
+
+        @param pool the pool that \a pgm was made from
+        @param pgm a program of \a pool
+        @param app the name of the app; a call that is no app's has none
+
+        @return the calls of the app in \a pgm by their keys, or @ref nothing if \a pool is not the master's, or
+        there is no app or it is not loaded from a directory
+    */
+    static *hash<string, code> loadAppIntoPoolProgram(JavaScriptProgramPool pool, JavaScriptProgram pgm,
+            *string app) {
+        if (!app) {
+            return;
+        }
+        *string path = TsaiProcessState::app_load_paths{app};
+        if (!path || pool != master) {
+            return;
+        }
+        PoolCloneModeHelper clone_helper();
+        pgm.getGlobal().exports.actionsCatalogue.loadAppFromPath(TsaiProcessState::CloneApi, path);
+        return PoolCloneModeHelper::getClosures() ?? {};
     }
 
     #! Creates a pool and returns the pool if created
@@ -2175,6 +2227,13 @@ class TsaiProcessState {
         try {
             JavaScriptProgram::spinFunctionOnce(c);
         } catch (hash<ExceptionInfo> ex) {
+            # an error that stops the call, also one that ends the wait for the program while another thread uses it,
+            # is the call's: a cancellation or an interrupt must not be lost, and the call would wait again
+            # (qoretechnologies/qore#10082); the stack's limit is met by the call itself
+            if (ex.err == "JAVASCRIPT-PROGRAM-BUSY"
+                    || (ex.err != "STACK-LIMIT-EXCEEDED" && inlist(ex.err, TsaiProcessState::StopErrors))) {
+                rethrow;
+            }
             if (ex.err != "STACK-LIMIT-EXCEEDED") {
                 try {
                     TSAI::error("%y: ignored an exception raised before the call by work left in the program: %s",

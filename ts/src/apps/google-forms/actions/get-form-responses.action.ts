@@ -11,6 +11,7 @@ import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { mapGoogleFormsQuestions } from '../helpers/map-form-questions.helper';
 import { getGoogleFormQuestionIdAllowedValues } from '../helpers/get-form-question-id-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const options = {
   form_id: {
@@ -171,6 +172,7 @@ const getFormResponses = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
+    checkPathId(form_id, 'form_id', GoogleFormsError);
 
     const limit = Math.min(obj?.limit || 50, 5000);
     const page_token = obj?.page_token || undefined;

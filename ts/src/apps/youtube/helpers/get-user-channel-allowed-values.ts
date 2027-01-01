@@ -4,6 +4,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { readChoices } from '../../../global/helpers/choice-list';
 import { YouTubeError } from '../constants';
 import { createYouTubeClient } from './constants';
 
@@ -19,24 +20,25 @@ export const getYouTubeUserChannelsAllowedValues: TQoreGetAllowedValuesFunction<
 
   const client = createYouTubeClient(token);
   try {
-    const userChannelResponse = await client.channels.list({
-      mine: true,
-      part: ['snippet'],
-      maxResults: 50,
-    });
-
-    const allowedValues: IQoreAllowedValue<string>[] =
-      userChannelResponse.data.items?.map((item) => {
-        return {
-          value: item.id!,
-          display_name: item.snippet?.title || 'No title',
-          ...(item.snippet?.thumbnails?.default && {
-            image: item.snippet.thumbnails.default.url as string,
-          }),
-        };
-      }) || [];
-
-    return allowedValues;
+    return await readChoices(
+      'YouTube, channels',
+      async (pageToken) => {
+        const { data } = await client.channels.list({
+          mine: true,
+          part: ['snippet'],
+          maxResults: 50,
+          pageToken,
+        });
+        return { items: data.items, next: data.nextPageToken };
+      },
+      (item): IQoreAllowedValue<string> => ({
+        value: item.id!,
+        display_name: item.snippet?.title || 'No title',
+        ...(item.snippet?.thumbnails?.default && {
+          image: item.snippet.thumbnails.default.url as string,
+        }),
+      })
+    );
   } catch (error) {
     throw new YouTubeError(`Failed to fetch video categories: ${error.message || error}`);
   }

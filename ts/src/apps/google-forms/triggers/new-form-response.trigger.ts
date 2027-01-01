@@ -7,6 +7,7 @@ import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { mapGoogleFormsQuestions } from '../helpers/map-form-questions.helper';
 import { forms_v1 } from '@googleapis/forms';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_FORMS_APP_NAME,
@@ -16,6 +17,7 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
     form_id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getGoogleFormIdAllowedValues,
     },
     include_questions: {
@@ -36,6 +38,7 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
+    checkPathId(form_id, 'form_id', GoogleFormsError);
 
     const include_questions = context.opts?.include_questions === true;
     const include_answers = context.opts?.include_answers === true;
@@ -81,6 +84,7 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
+    checkPathId(form_id, 'form_id', GoogleFormsError);
 
     const include_questions = context.opts?.include_questions === true;
     const include_answers = context.opts?.include_answers === true;

@@ -8,7 +8,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'delete_conversation';
 
@@ -17,6 +18,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutConversationAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -43,15 +45,16 @@ const deleteHelpScoutConversation = QoreAppCreator.createLocalizedAction<typeof 
     });
 
     try {
+      const checkedConversationId = typedId(conversationId, 'conversationId');
       await helpScoutApiClient({
         token,
-        path: `conversations/${encodePathId(conversationId, 'conversationId', HelpScoutError)}`,
+        path: apiPath`conversations/${checkedConversationId}`,
         method: 'DELETE',
       });
 
       return {
         success: true,
-        conversationId,
+        conversationId: checkedConversationId,
       };
     } catch (error) {
       throw new HelpScoutError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);

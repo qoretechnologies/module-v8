@@ -18,6 +18,7 @@ import { getCopperCrmPersonAllowedValues } from '../helpers/get-person-allowed-v
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import CopperCrmPersonResponseType from '../response-types/person';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'search_people';
 
@@ -27,6 +28,7 @@ const options: TQoreOptions = {
       type: 'list',
       element_type: 'integer',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmPersonAllowedValues,
   },
   name: {
@@ -78,6 +80,7 @@ const options: TQoreOptions = {
         type: 'number',
       },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmCompanyAllowedValues,
   },
   tags: {
@@ -171,7 +174,7 @@ const SearchPeople = QoreAppCreator.createLocalizedAction<typeof options>({
         path: `people/search`,
         method: 'POST',
         token,
-        ...(obj && { body: obj }),
+        ...(obj && { body: withTypedIds(obj, ['ids', 'company_ids']) }),
       });
 
       const results = response.results || [];

@@ -60,8 +60,10 @@ class RedirectLoginHandler inherits AbstractHttpRequestHandler {
 class RedirectLoginTest inherits QUnit::Test {
     public {
         const App = "redirect-login";
-        const Advice = "The service redirected the request to another server. Enter the final address of the service "
-            "in the connection.";
+        #! the message of a refused request; %s: the other server
+        const Advice = "The service redirected the request to another server (%s), so the request was not sent there. "
+            "The first server may already have carried it out: check before you send it again. Check "
+            "the address in the connection; change it only if you know that this server belongs to the service.";
         const Clients = ("fetch", "early fetch", "Request", "axios", "early axios");
         const Statuses = (301, 302, 303, 307, 308);
 
@@ -251,14 +253,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
                 rv = go({"via": client, "method": "POST", "url": hop(own, status, other + "/end"),
                     "headers": Login + {"X-Plain": "p", "Content-Type": "text/plain"}, "body": "made-up body"});
-                l = RedirectLoginHandler::take();
-                if (status > 303) {
-                    assertEq((), l, info);
-                    assertTrue((rv.error ?? "").contains(Advice), info + sprintf(": %y", rv));
-                    continue;
-                }
-                assertEq((("GET", NOTHING),), (map ($1.method, $1.body), l), info);
-                assertEq((), loginOf(l[0]), info);
+                # also with a status that makes it a GET request
+                assertEq((), RedirectLoginHandler::take(), info);
+                assertTrue((rv.error ?? "").contains(sprintf(Advice, other)), info + sprintf(": %y", rv));
             }
         }
     }
@@ -306,7 +303,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         assertEq((), loginOf(l[0]));
     }
 
-    #! The action fails with the advice, without the address or the login
+    #! The action fails with the advice and the other server, without the rest of the address or the login
     errorTest(string client) {
         checkClient(client);
         try {
@@ -314,9 +311,9 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                 "body": "made-up body", "fail": True});
             fail("no exception");
         } catch (hash<ExceptionInfo> ex) {
-            assertTrue(ex.desc.contains(Advice), ex.desc);
+            assertTrue(ex.desc.contains(sprintf(Advice, other_port)), ex.desc);
             string first = (ex.desc =~ x/^([^\n]*)/)[0];
-            assertFalse(first.contains(other_port), first);
+            assertFalse(first.contains("/end"), first);
             assertFalse(first.contains("made-up"), first);
         }
         assertEq((), RedirectLoginHandler::take());
@@ -324,7 +321,22 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
     noBodyTest(string client) {
         checkClient(client);
-        foreach string method in (("DELETE", "POST")) {
+        foreach string method in (("DELETE", "POST", "PUT", "PATCH")) {
+            foreach int status in (Statuses) {
+                string info = sprintf("%s %d", method, status);
+                hash<auto> rv = go({"via": client, "method": method, "url": hop(own, status, other_port + "/end"),
+                    "headers": Login});
+                assertTrue((rv.error ?? "").contains(sprintf(Advice, other_port)), info + sprintf(": %y", rv));
+                assertEq((), RedirectLoginHandler::take(), info);
+            }
+            # a redirect at the same server before it
+            hash<auto> rv = go({"via": client, "method": method, "headers": Login,
+                "url": hop(own, 303, hop(own, 302, other_port + "/end"))});
+            assertTrue((rv.error ?? "").contains(sprintf(Advice, other_port)), sprintf("%s: %y", method, rv));
+            assertEq((), RedirectLoginHandler::take(), method);
+        }
+        # methods that write nothing
+        foreach string method in (("HEAD", "OPTIONS")) {
             hash<auto> rv = go({"via": client, "method": method, "url": hop(own, 307, other_port + "/end"),
                 "headers": Login});
             assertEq(200, rv.status, sprintf("%s: %y", method, rv));
@@ -332,6 +344,12 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             assertEq((method,), (map $1.method, l));
             assertEq((), loginOf(l[0]), method);
         }
+        # but a body is not sent there: it can carry a login too
+        hash<auto> rv = go({"via": client, "method": "OPTIONS", "url": hop(own, 307, other_port + "/end"),
+            "headers": Login, "body": "made-up body"});
+        assertTrue((rv.error ?? "").contains(sprintf("another server (%s), so the request was not sent there. Check",
+            other_port)), sprintf("OPTIONS with a body: %y", rv));
+        assertEq((), RedirectLoginHandler::take(), "OPTIONS with a body");
     }
 
     modeTest(string client) {
@@ -396,7 +414,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
                     assertRegex("made-up", l[0].body, info);
                 }
                 rv = go(request + {"url": hop(own, 307, other_port + "/end")});
-                assertEq(Advice, rv.error, info);
+                assertEq(sprintf(Advice, other_port), rv.error, info);
                 assertEq((), RedirectLoginHandler::take(), info);
             }
         }
@@ -433,7 +451,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         # an empty text is a body
         hash<auto> rv = go({"via": "fetch", "method": "POST", "url": hop(own, 307, other_port + "/end"),
             "headers": Login, "body": ""});
-        assertEq(Advice, rv.error, sprintf("%y", rv));
+        assertEq(sprintf(Advice, other_port), rv.error, sprintf("%y", rv));
         assertEq((), RedirectLoginHandler::take());
     }
 
@@ -502,11 +520,11 @@ globalThis.fetch = async (url, init) => {
     const rv = [];
     for (const [from, target] of JSON.parse(json)) {
         const row = [];
-        for (const body of [undefined, 'b']) {
+        for (const [method, body] of [['GET'], ['POST', 'b']]) {
             sent.length = 0;
             to = target;
             try {
-                await fetch(from, {method: 'POST', headers: {'xc-token': 't'}, body});
+                await fetch(from, {method, headers: {'xc-token': 't'}, body});
             } catch (e) {
                 row.push('refused');
                 continue;
@@ -562,7 +580,7 @@ globalThis.fetch = async (url, init) => {
     const own = (o) => { o.hostname = 'proxy.example'; o.headers['Proxy-Authorization'] = 'new'; };
     f.http.request({auth: 'u:p', beforeRedirect: own});
     const o = {href: to, hostname: 'own.example', method, headers: {'xc-token': 't', 'Proxy-Authorization': 'old'}};
-    try { f.last.beforeRedirect(o, {}, {url: 'http://own.example/a'}); } catch (e) { return e.message; }
+    try { f.last.beforeRedirect(o, {}, {url: 'http://own.example/a', method}); } catch (e) { return e.message; }
     return JSON.stringify([Object.keys(o.headers).sort().join(), o.headers['Proxy-Authorization'], o.auth ?? '']);
 };
 ");
@@ -571,10 +589,15 @@ globalThis.fetch = async (url, init) => {
         assertEq(("Proxy-Authorization", "new", ""),
             parse_json(r("http://b.example/", "GET", "[]")));
         assertEq(("Proxy-Authorization", "new", ""),
-            parse_json(r("http://b.example/", "DELETE", "[{\"data\": \"\"}]")));
-        assertEq(Advice, r("http://b.example/", "PUT", "[{\"data\": \"x\"}]"));
+            parse_json(r("http://b.example/", "GET", "[{\"data\": \"\"}]")));
+        string error = sprintf(Advice, "http://b.example");
+        assertEq(error, r("http://b.example/", "DELETE", "[]"));
+        # a request that reads changed nothing at the first server
+        assertEq(replace(error, " The first server may already have carried it out: check before you send it "
+            "again.", ""),
+            r("http://b.example/", "GET", "[{\"data\": \"x\"}]"));
         # a version of the package without the list of the body's parts
-        assertEq(Advice, r("http://b.example/", "PUT", "null"));
+        assertEq(error, r("http://b.example/", "PUT", "null"));
         assertEq(("Proxy-Authorization", "new", ""),
             parse_json(r("http://b.example/", "GET", "null")));
     }
@@ -590,26 +613,27 @@ globalThis.fetch = async (url, init) => {
         p.setSandboxManager(sm);
         hash<auto> request = {"via": "fetch", "method": "POST", "headers": Login, "body": "made-up", "fail": True};
         # the bridge's refusal says what to do
-        assertThrows("TS-TENANT-EGRESS-DENIED", "^" + Advice, \p.callFunction(), ("run",
-            conn(request + {"url": hop(own, 307, other_port + "/end")})));
+        assertThrows("TS-TENANT-EGRESS-DENIED",
+            "^The service redirected the request to another server \\(" + other_port + "\\), so",
+            \p.callFunction(), ("run", conn(request + {"url": hop(own, 307, other_port + "/end")})));
         assertEq((), RedirectLoginHandler::take());
         # other refusals keep their text
         assertThrows("TS-TENANT-EGRESS-DENIED", "refused by the network policy", \p.callFunction(), ("run",
             conn(request + {"url": hop(own, 307, "/end"), "init": {"redirect": "error"}})));
         # an app's own error with the text of the bridge or of the advice is no refusal for this reason
         assertThrows("TS-TENANT-EGRESS-DENIED", "refused by the network policy", \p.callFunction(), ("run",
-            conn({"raise": "TS-TENANT-EGRESS-DENIED: its body is not sent there"})));
+            conn({"raise": "TS-TENANT-EGRESS-DENIED: it is not repeated there"})));
         # nor is another refusal after a redirect whose error the action handled
         assertThrows("TS-TENANT-EGRESS-DENIED", "refused by the network policy", \p.callFunction(), ("run",
             conn(request + {"url": hop(own, 307, other_port + "/end"),
                 "raise": "TS-TENANT-EGRESS-DENIED: another refusal"})));
         assertEq((), RedirectLoginHandler::take());
         try {
-            p.callFunction("run", conn({"raise": Advice}));
+            p.callFunction("run", conn({"raise": sprintf(Advice, other_port)}));
             fail("no exception");
         } catch (hash<ExceptionInfo> ex) {
             assertNeq("TS-TENANT-EGRESS-DENIED", ex.err);
-            assertTrue(ex.desc.equalPartial(Advice), ex.desc);
+            assertTrue(ex.desc.equalPartial(sprintf(Advice, other_port)), ex.desc);
         }
     }
 }

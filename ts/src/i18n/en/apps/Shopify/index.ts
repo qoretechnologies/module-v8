@@ -526,17 +526,18 @@ const ShopifyAppEn = {
           type: {
             element_type: {
               fields: {
-              id: {
-                displayName: 'Line item ID',
-                shortDesc: 'Unique identifier for line item',
-                longDesc: 'The specific identifier for an individual line item',
+                id: {
+                  displayName: 'Line item ID',
+                  shortDesc: 'Unique identifier for line item',
+                  longDesc:
+                    'The specific identifier for an individual line item. The list of choices has at most the first 100 line items; for another one, type its ID. Check it: a wrong ID can hit another line item',
+                },
+                quantity: {
+                  displayName: 'Quantity',
+                  shortDesc: 'Number of items to fulfill',
+                  longDesc: 'The quantity of the specific item being fulfilled',
+                },
               },
-              quantity: {
-                displayName: 'Quantity',
-                shortDesc: 'Number of items to fulfill',
-                longDesc: 'The quantity of the specific item being fulfilled',
-              },
-            },
             },
           },
         },

@@ -360,8 +360,8 @@
           "message": "점수 산정에 사용할 이상 감지기"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data.",
-          "message": "입력 데이터에 대한 이상 점수를 생성하는 데 사용할 학습된 이상 감지기 모델을 선택합니다."
+          "source": "Select the trained anomaly detector model that will be used to generate the anomaly score for the input data. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "입력 데이터에 대한 이상 점수를 생성하는 데 사용할 학습된 이상 감지기 모델을 선택합니다. 선택 항목에는 처음 500개까지의 이상 탐지기만 표시됩니다. 다른 이상 탐지기는 ID (anomaly/abc123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 이상 탐지기에 영향을 줄 수 있습니다."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2Fub21hbHlfc2NvcmU.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -444,8 +444,8 @@
           "message": "배치 채점에 사용할 이상 탐지기"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.YW5vbWFseQ.desc": {
-          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset.",
-          "message": "데이터 세트의 모든 데이터 포인트에 대해 이상 점수를 생성하는 데 사용할 학습된 이상 탐지기 모델을 선택합니다."
+          "source": "Select the trained anomaly detector model that will be used to generate anomaly scores for all data points in the dataset. The list of choices has at most the first 500 anomaly detectors; for another one, type its ID (anomaly/abc123). Check it: a wrong ID can hit another anomaly detector.",
+          "message": "데이터 세트의 모든 데이터 포인트에 대해 이상 점수를 생성하는 데 사용할 학습된 이상 탐지기 모델을 선택합니다. 선택 항목에는 처음 500개까지의 이상 탐지기만 표시됩니다. 다른 이상 탐지기는 ID (anomaly/abc123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 이상 탐지기에 영향을 줄 수 있습니다."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.display_name": {
           "source": "Dataset",
@@ -456,8 +456,8 @@
           "message": "이상 여부를 분석할 데이터 세트"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.ZGF0YXNldA.desc": {
-          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector.",
-          "message": "선택한 이상 탐지기를 사용하여 이상 여부를 분석할 여러 데이터 포인트가 포함된 데이터 세트를 선택합니다."
+          "source": "Select the dataset containing multiple data points that you want to analyze for anomalies using the selected anomaly detector. The list of choices has at most the first 500 datasets; for another one, type its ID (dataset/abc123). Check it: a wrong ID can hit another dataset.",
+          "message": "선택한 이상 탐지기를 사용하여 이상 여부를 분석할 여러 데이터 포인트가 포함된 데이터 세트를 선택합니다. 선택 항목에는 처음 500개까지의 데이터세트만 표시됩니다. 다른 데이터세트는 ID (dataset/abc123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 데이터세트에 영향을 줄 수 있습니다."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2JhdGNoX2Fub21hbHlfc2NvcmU.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -4648,8 +4648,8 @@
           "message": "센트로이드 계산에 사용할 클러스터 모델"
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.Y2x1c3Rlcg.desc": {
-          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data.",
-          "message": "입력 데이터에 가장 가까운 센트로이드를 찾는 데 사용할 학습된 클러스터 모델을 선택합니다."
+          "source": "Select the trained cluster model that will be used to find the closest centroid for the input data. The list of choices has at most the first 500 clusters; for another one, type its ID (cluster/abc123). Check it: a wrong ID can hit another cluster.",
+          "message": "입력 데이터에 가장 가까운 센트로이드를 찾는 데 사용할 학습된 클러스터 모델을 선택합니다. 선택 항목에는 처음 500개까지의 클러스터만 표시됩니다. 다른 클러스터는 ID (cluster/abc123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 클러스터에 영향을 줄 수 있습니다."
         },
         "app.QmlnTWw.action.Y3JlYXRlX2NlbnRyb2lk.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",
@@ -5368,8 +5368,8 @@
           "message": "분포 분석에 사용할 토픽 모델"
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.dG9waWNtb2RlbA.desc": {
-          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data.",
-          "message": "입력 텍스트 데이터에 대한 토픽 분포를 생성하는 데 사용할 학습된 토픽 모델을 선택합니다."
+          "source": "Select the trained topic model that will be used to generate topic distributions for the input text data. The list of choices has at most the first 500 topic models; for another one, type its ID (topicmodel/abc123). Check it: a wrong ID can hit another topic model.",
+          "message": "입력 텍스트 데이터에 대한 토픽 분포를 생성하는 데 사용할 학습된 토픽 모델을 선택합니다. 선택 항목에는 처음 500개까지의 토픽 모델만 표시됩니다. 다른 토픽 모델은 ID (topicmodel/abc123)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 토픽 모델에 영향을 줄 수 있습니다."
         },
         "app.QmlnTWw.action.Y3JlYXRlX3RvcGljX2Rpc3RyaWJ1dGlvbg.option.aW5wdXRfZGF0YQ.display_name": {
           "source": "Input data",

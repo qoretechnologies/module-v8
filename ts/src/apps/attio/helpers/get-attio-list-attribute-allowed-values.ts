@@ -7,6 +7,7 @@ import { AttioError } from '../constants';
 import { fetchAttioAllowedValues } from './client';
 import { getAttioTokenRequired } from './constants';
 import { TAttioAttribute } from './get-object-properties';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const mapAttioListAttributeToAllowedValue = (item: TAttioAttribute): IQoreAllowedValue<string> => {
   return {
@@ -34,7 +35,7 @@ export const getAttioListAttributesAllowedValues: TQoreGetAllowedValuesFunction<
 
     return await fetchAttioAllowedValues<TAttioAttribute>({
       token,
-      path: `lists/${list}/attributes`,
+      path: `lists/${encodePathId(list, 'list', AttioError)}/attributes`,
       method: 'GET',
       mapItemToAllowedValue: mapAttioListAttributeToAllowedValue,
     });

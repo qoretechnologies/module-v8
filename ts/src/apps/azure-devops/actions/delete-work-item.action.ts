@@ -5,6 +5,7 @@ import { AZURE_DEVOPS_APP_NAME, AzureDevOpsError } from '../constants';
 import { createAzureDevOpsClient } from '../helpers/constants';
 import { getAzureDevOpsProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getAzureDevOpsWorkItemAllowedValues } from '../helpers/get-work-item-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const action = 'delete_work_item';
 
@@ -13,6 +14,7 @@ const options = {
     type: 'string',
     required: false,
     preselected: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAzureDevOpsProjectAllowedValues,
     on_change: ['refetch'],
   },
@@ -41,14 +43,12 @@ const DeleteWorkItem = QoreAppCreator.createLocalizedAction<typeof options>({
       const { project } = obj || {};
       // the client encodes both, but takes "." and ".."
       checkPathId(id, 'id', AzureDevOpsError);
-      if (project) {
-        checkPathId(project, 'project', AzureDevOpsError);
-      }
+      const checkedProject = optionalTypedId(project, 'project');
 
       const client = createAzureDevOpsClient({ token, organization });
       const coreApi = await client.getWorkItemTrackingApi();
 
-      await coreApi.deleteWorkItem(id, project);
+      await coreApi.deleteWorkItem(id, checkedProject);
 
       return {
         id,

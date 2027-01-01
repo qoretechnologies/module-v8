@@ -624,8 +624,8 @@
           "message": "Користувач, який буде власником цього облікового запису"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "Виберіть користувача, який відповідатиме за керування цим обліковим записом"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Виберіть користувача, який відповідатиме за керування цим обліковим записом. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого користувача"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1100,8 +1100,8 @@
           "message": "Фільтрувати за підпискою з форми"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.Zm9ybWlk.desc": {
-          "source": "Filter contacts who subscribed through a specific form",
-          "message": "Фільтрувати контакти, які підписалися через певну форму"
+          "source": "Filter contacts who subscribed through a specific form. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "Фільтрувати контакти, які підписалися через певну форму. Для вибору доступні щонайбільше перші 500 форм; для іншої введіть її ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.display_name": {
           "source": "List ID",
@@ -1112,8 +1112,8 @@
           "message": "Фільтрувати за членством у списку"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.desc": {
-          "source": "Filter contacts who are members of a specific list",
-          "message": "Фільтрувати контакти, які є учасниками певного списку"
+          "source": "Filter contacts who are members of a specific list. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Фільтрувати контакти, які є учасниками певного списку. Для вибору доступні щонайбільше перші 500 списків; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.c29ydA.display_name": {
           "source": "Sort options",
@@ -1476,8 +1476,8 @@
           "message": "Фільтрувати за виконавцем завдання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.YXNzaWduZWU.desc": {
-          "source": "Filter tasks by the user they are assigned to",
-          "message": "Фільтрувати завдання за користувачем, якому їх призначено"
+          "source": "Filter tasks by the user they are assigned to. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Фільтрувати завдання за користувачем, якому їх призначено. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.display_name": {
           "source": "User ID",
@@ -1488,8 +1488,8 @@
           "message": "Фільтрувати за творцем завдання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.desc": {
-          "source": "Filter tasks by the user who created them",
-          "message": "Фільтрувати завдання за користувачем, який їх створив"
+          "source": "Filter tasks by the user who created them. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Фільтрувати завдання за користувачем, який їх створив. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1632,8 +1632,8 @@
           "message": "Оновлений власник облікового запису"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "Виберіть користувача, який відповідатиме за керування цим обліковим записом"
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Виберіть користувача, який відповідатиме за керування цим обліковим записом. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого користувача"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1860,8 +1860,8 @@
           "message": "Оновлений обліковий запис, пов'язаний з цією угодою"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the new account/company that this deal is associated with",
-          "message": "Виберіть новий обліковий запис/компанію, з якою пов'язана ця угода"
+          "source": "Select the new account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Виберіть новий обліковий запис/компанію, з якою пов'язана ця угода. Для вибору доступні щонайбільше перші 500 облікових записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого облікового запису"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1872,8 +1872,8 @@
           "message": "Оновлений основний контакт для цієї угоди"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the new main contact person for this deal",
-          "message": "Виберіть нову головну контактну особу для цієї угоди"
+          "source": "Select the new main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть нову головну контактну особу для цієї угоди. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -1964,8 +1964,8 @@
           "message": "Оновлений користувач, відповідальний за цю угоду"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the new user who will be responsible for managing this deal",
-          "message": "Виберіть нового користувача, який буде відповідальним за управління цією угодою"
+          "source": "Select the new user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Виберіть нового користувача, який буде відповідальним за управління цією угодою. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого користувача"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",
@@ -2048,8 +2048,8 @@
           "message": "Обліковий запис, пов'язаний з цією угодою"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the account/company that this deal is associated with",
-          "message": "Виберіть обліковий запис/компанію, з якою пов'язана ця угода"
+          "source": "Select the account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Виберіть обліковий запис/компанію, з якою пов'язана ця угода. Для вибору доступні щонайбільше перші 500 облікових записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого облікового запису"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -2060,8 +2060,8 @@
           "message": "Основний контакт для цієї угоди"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the main contact person for this deal",
-          "message": "Виберіть головну контактну особу для цієї угоди"
+          "source": "Select the main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть головну контактну особу для цієї угоди. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -2152,8 +2152,8 @@
           "message": "Користувач, відповідальний за цю угоду"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this deal",
-          "message": "Виберіть користувача, який відповідатиме за керування цією угодою"
+          "source": "Select the user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "Виберіть користувача, який відповідатиме за керування цією угодою. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого користувача"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",

@@ -4,7 +4,7 @@ import {
   TQoreAppActionOption,
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
-import { createClient, Typeform } from '@typeform/api-client';
+import { Typeform } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { extractTypeformErrorMessage, TYPEFORM_APP_NAME, TypeformError } from '../constants';
 import {
@@ -14,6 +14,7 @@ import {
   TypeformLanguageAllowedValues,
   TypeformPaymentCurrencyAllowedValues,
 } from '../helpers/get-form-field-type-allowed-values';
+import { createTypeformClient } from '../helpers/create-client';
 
 const AttachmentType = {
   type: {
@@ -534,7 +535,7 @@ const createForm = QoreAppCreator.createLocalizedAction<typeof options>({
       obj || {};
 
     try {
-      const client = createClient({ token });
+      const client = createTypeformClient({ token });
 
       const data = {
         title,

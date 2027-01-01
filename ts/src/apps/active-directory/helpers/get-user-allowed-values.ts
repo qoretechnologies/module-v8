@@ -1,11 +1,7 @@
-import {
-  IQoreAllowedValue,
-  TCustomConnOptions,
-  TQoreGetAllowedValuesFunction,
-} from '@qoretechnologies/ts-toolkit';
+import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ActiveDirectoryError } from '../constants';
-import { createActiveDirectoryClient } from './constants';
+import { readActiveDirectoryChoices } from './constants';
 
 type TActiveDirectoryItem = {
   id: string;
@@ -25,29 +21,15 @@ export const getActiveDirectoryUserAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   try {
-    const client = createActiveDirectoryClient(token);
-
-    const response: { value: TActiveDirectoryItem[] } = await client
-      .api('/users')
-      .select('*')
-      .top(100)
-      .orderby('createdDateTime desc')
-      .headers({ ConsistencyLevel: 'eventual' })
-      .count(true)
-      .get();
-
-    const allowedValues = response.value.map(
-      (user: TActiveDirectoryItem): IQoreAllowedValue<string> => {
-        const userMail = user.mail || user.userPrincipalName || '';
-
-        return {
-          value: user.id,
-          display_name: `${user.displayName} (${userMail})`,
-        };
-      }
+    return await readActiveDirectoryChoices(
+      token,
+      'users',
+      '/users',
+      (user: TActiveDirectoryItem) => ({
+        value: user.id,
+        display_name: `${user.displayName} (${user.mail || user.userPrincipalName || ''})`,
+      })
     );
-
-    return allowedValues;
   } catch (error) {
     throw new ActiveDirectoryError(`Failed to fetch users: ${error.message || error}`);
   }

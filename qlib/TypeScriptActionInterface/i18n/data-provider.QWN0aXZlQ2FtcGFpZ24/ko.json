@@ -624,8 +624,8 @@
           "message": "이 계정을 소유할 사용자"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "이 계정 관리를 담당할 사용자를 선택합니다."
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "이 계정 관리를 담당할 사용자를 선택합니다. 선택 항목에는 처음 500개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1100,8 +1100,8 @@
           "message": "양식 구독으로 필터링"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.Zm9ybWlk.desc": {
-          "source": "Filter contacts who subscribed through a specific form",
-          "message": "특정 양식을 통해 구독한 연락처 필터링"
+          "source": "Filter contacts who subscribed through a specific form. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "특정 양식을 통해 구독한 연락처 필터링. 선택 항목에는 처음 500개까지의 폼만 표시됩니다. 다른 폼은 ID를 입력하세요"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.display_name": {
           "source": "List ID",
@@ -1112,8 +1112,8 @@
           "message": "목록 멤버십으로 필터링"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.bGlzdGlk.desc": {
-          "source": "Filter contacts who are members of a specific list",
-          "message": "특정 목록의 멤버인 연락처 필터링"
+          "source": "Filter contacts who are members of a specific list. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "특정 목록의 멤버인 연락처 필터링. 선택 항목에는 처음 500개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9jb250YWN0cw.option.c29ydA.display_name": {
           "source": "Sort options",
@@ -1476,8 +1476,8 @@
           "message": "작업 담당자로 필터링"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.YXNzaWduZWU.desc": {
-          "source": "Filter tasks by the user they are assigned to",
-          "message": "담당 사용자로 작업 필터링"
+          "source": "Filter tasks by the user they are assigned to. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "담당 사용자로 작업 필터링. 선택 항목에는 처음 500개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.display_name": {
           "source": "User ID",
@@ -1488,8 +1488,8 @@
           "message": "작업 작성자로 필터링"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dXNlcmlk.desc": {
-          "source": "Filter tasks by the user who created them",
-          "message": "작업을 작성한 사용자로 작업 필터링"
+          "source": "Filter tasks by the user who created them. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "작업을 작성한 사용자로 작업 필터링. 선택 항목에는 처음 500개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF90YXNrcw.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1632,8 +1632,8 @@
           "message": "업데이트된 계정 소유자"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this account",
-          "message": "이 계정 관리를 담당할 사용자를 선택합니다."
+          "source": "Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "이 계정 관리를 담당할 사용자를 선택합니다. 선택 항목에는 처음 500개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.ZmllbGRPcHRpb25z.display_name": {
           "source": "Custom fields",
@@ -1860,8 +1860,8 @@
           "message": "이 거래와 연결된 업데이트된 계정"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the new account/company that this deal is associated with",
-          "message": "이 거래와 연결할 새 계정/회사를 선택하세요"
+          "source": "Select the new account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "이 거래와 연결할 새 계정/회사를 선택하세요. 선택 항목에는 처음 500개까지의 계정만 표시됩니다. 다른 계정은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 계정에 영향을 줄 수 있습니다"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1872,8 +1872,8 @@
           "message": "이 거래의 업데이트된 주연락처"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the new main contact person for this deal",
-          "message": "이 거래의 새 주요 주연락처를 선택하세요"
+          "source": "Select the new main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "이 거래의 새 주요 주연락처를 선택하세요. 선택 항목에는 처음 500개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -1964,8 +1964,8 @@
           "message": "이 거래를 담당하는 업데이트된 사용자"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the new user who will be responsible for managing this deal",
-          "message": "이 거래 관리를 담당할 새 사용자를 선택하세요"
+          "source": "Select the new user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "이 거래 관리를 담당할 새 사용자를 선택하세요. 선택 항목에는 처음 500개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",
@@ -2048,8 +2048,8 @@
           "message": "이 딜과 연결된 계정"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.YWNjb3VudA.desc": {
-          "source": "Select the account/company that this deal is associated with",
-          "message": "이 딜과 연결된 계정/회사를 선택합니다."
+          "source": "Select the account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "이 딜과 연결된 계정/회사를 선택합니다. 선택 항목에는 처음 500개까지의 계정만 표시됩니다. 다른 계정은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 계정에 영향을 줄 수 있습니다."
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -2060,8 +2060,8 @@
           "message": "이 딜의 기본 연락처"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.Y29udGFjdA.desc": {
-          "source": "Select the main contact person for this deal",
-          "message": "이 딜의 주 연락처 담당자를 선택합니다."
+          "source": "Select the main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "이 딜의 주 연락처 담당자를 선택합니다. 선택 항목에는 처음 500개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.dmFsdWU.display_name": {
           "source": "Deal value",
@@ -2152,8 +2152,8 @@
           "message": "이 딜을 담당하는 사용자"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.b3duZXI.desc": {
-          "source": "Select the user who will be responsible for managing this deal",
-          "message": "이 딜의 관리를 담당할 사용자를 선택하세요"
+          "source": "Select the user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "이 딜의 관리를 담당할 사용자를 선택하세요. 선택 항목에는 처음 500개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2RlYWw.option.cGVyY2VudA.display_name": {
           "source": "Completion percentage",

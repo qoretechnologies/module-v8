@@ -6,6 +6,7 @@ import {
 import { delay, getQoreContextRequiredValues } from '../../../global/helpers';
 import { NotionError } from '../constants';
 import { createNotionClient, NOTION_FETCH_DELAY } from './constants';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const getNotionUserAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -21,6 +22,7 @@ export const getNotionUserAllowedValues: TQoreGetAllowedValuesFunction<
     const client = createNotionClient(token);
     const allUsers: IQoreAllowedValue<string>[] = [];
     let nextCursor: string | undefined = undefined;
+    const seen = new Set<string>();
 
     do {
       const response = await client.users.list({
@@ -37,7 +39,9 @@ export const getNotionUserAllowedValues: TQoreGetAllowedValuesFunction<
         }))
       );
 
-      nextCursor = response.next_cursor || undefined;
+      nextCursor = response.has_more
+        ? nextListPosition(response.next_cursor, seen, 'Notion, users', response.results.length)
+        : undefined;
 
       if (nextCursor) {
         await delay(NOTION_FETCH_DELAY);

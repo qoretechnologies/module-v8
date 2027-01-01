@@ -1252,8 +1252,8 @@
           "message": "Конкретні ліди для отримання"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.aWRz.desc": {
-          "source": "List of specific lead IDs to retrieve",
-          "message": "Список конкретних ID лідів для отримання"
+          "source": "List of specific lead IDs to retrieve. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Список конкретних ID лідів для отримання. Для вибору доступні щонайбільше перші 600 лідів; для іншого введіть його ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -1712,8 +1712,8 @@
           "message": "Пов'язана компанія"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company where this person works",
-          "message": "Компанія, де працює ця особа"
+          "source": "The company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Компанія, де працює ця особа. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2192,8 +2192,8 @@
           "message": "Оновлена компанія"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated company where this person works",
-          "message": "Оновлена компанія, де працює ця особа"
+          "source": "The updated company where this person works. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Оновлена компанія, де працює ця особа. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -2516,8 +2516,8 @@
           "message": "Конкретні особи для отримання"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.aWRz.desc": {
-          "source": "List of specific person IDs to retrieve",
-          "message": "Список ID конкретних осіб для отримання"
+          "source": "List of specific person IDs to retrieve. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Список ID конкретних осіб для отримання. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -2648,8 +2648,8 @@
           "message": "Пов'язані компанії"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter people by associated companies",
-          "message": "Фільтрувати людей за пов'язаними компаніями"
+          "source": "Filter people by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Фільтрувати людей за пов'язаними компаніями. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.dGFncw.display_name": {
           "source": "Tags",
@@ -3328,8 +3328,8 @@
           "message": "Конкретні завдання для отримання"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.aWRz.desc": {
-          "source": "List of specific task IDs to retrieve",
-          "message": "Список ID конкретних завдань для отримання"
+          "source": "List of specific task IDs to retrieve. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Список ID конкретних завдань для отримання. Для вибору доступні щонайбільше перші 600 завдань; для іншого введіть його ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -3844,8 +3844,8 @@
           "message": "Головна контактна особа"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The primary contact person associated with this company",
-          "message": "Основна контактна особа, пов'язана з цією компанією"
+          "source": "The primary contact person associated with this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Основна контактна особа, пов'язана з цією компанією. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої фізичної особи"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4228,8 +4228,8 @@
           "message": "Оновлений основний контакт"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The new primary contact person for this company",
-          "message": "Нова основна контактна особа для цієї компанії"
+          "source": "The new primary contact person for this company. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Нова основна контактна особа для цієї компанії. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої фізичної особи"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.c29jaWFscw.display_name": {
           "source": "Social media",
@@ -4416,8 +4416,8 @@
           "message": "Конкретні компанії для отримання"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.aWRz.desc": {
-          "source": "List of specific company IDs to retrieve",
-          "message": "Список конкретних ID компаній для отримання"
+          "source": "List of specific company IDs to retrieve. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Список конкретних ID компаній для отримання. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -4800,8 +4800,8 @@
           "message": "Пов'язана компанія"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The company associated with this opportunity",
-          "message": "Компанія, пов'язана з цією потенційною угодою"
+          "source": "The company associated with this opportunity. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Компанія, пов'язана з цією потенційною угодою. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5036,8 +5036,8 @@
           "message": "Оновлений основний контакт"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The updated primary contact person",
-          "message": "Оновлена основна контактна особа"
+          "source": "The updated primary contact person. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Оновлена основна контактна особа. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої фізичної особи"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee",
@@ -5072,8 +5072,8 @@
           "message": "Оновлена компанія"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y29tcGFueV9pZA.desc": {
-          "source": "The updated associated company",
-          "message": "Оновлена пов'язана компанія"
+          "source": "The updated associated company. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Оновлена пов'язана компанія. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої компанії"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lk.display_name": {
           "source": "Customer source",
@@ -5284,8 +5284,8 @@
           "message": "Конкретні угоди для отримання"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.aWRz.desc": {
-          "source": "List of specific opportunity IDs to retrieve",
-          "message": "Список ідентифікаторів конкретних угод для отримання"
+          "source": "List of specific opportunity IDs to retrieve. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Список ідентифікаторів конкретних угод для отримання. Для вибору доступні щонайбільше перші 600 угод; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -5428,8 +5428,8 @@
           "message": "Пов'язані компанії"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Filter opportunities by associated companies",
-          "message": "Фільтрація угод за пов'язаними компаніями"
+          "source": "Filter opportunities by associated companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Фільтрація угод за пов'язаними компаніями. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -5488,8 +5488,8 @@
           "message": "Основні контакти"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Filter opportunities by primary contact",
-          "message": "Фільтрація угод за первинним контактом"
+          "source": "Filter opportunities by primary contact. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Фільтрація угод за первинним контактом. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -5768,8 +5768,8 @@
           "message": "Конкретні ліди для відстеження"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.aWRz.desc": {
-          "source": "Only trigger for these specific lead IDs",
-          "message": "Спрацьовувати лише для цих конкретних ID лідів"
+          "source": "Only trigger for these specific lead IDs. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Спрацьовувати лише для цих конкретних ID лідів. Для вибору доступні щонайбільше перші 600 лідів; для іншого введіть його ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6084,8 +6084,8 @@
           "message": "Конкретні особи для відстеження"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.aWRz.desc": {
-          "source": "Only trigger for these specific person IDs",
-          "message": "Спрацьовувати лише для цих конкретних ID осіб"
+          "source": "Only trigger for these specific person IDs. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Спрацьовувати лише для цих конкретних ID осіб. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -6216,8 +6216,8 @@
           "message": "Фільтр за компанією"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for people associated with these companies",
-          "message": "Спрацьовувати лише для людей, пов'язаних із цими компаніями"
+          "source": "Only trigger for people associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Спрацьовувати лише для людей, пов'язаних із цими компаніями. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.dGFncw.display_name": {
           "source": "Tags",
@@ -6344,8 +6344,8 @@
           "message": "Конкретні угоди для відстеження"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.aWRz.desc": {
-          "source": "Only trigger for these specific opportunity IDs",
-          "message": "Запускати лише для цих конкретних ID угод"
+          "source": "Only trigger for these specific opportunity IDs. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Запускати лише для цих конкретних ID угод. Для вибору доступні щонайбільше перші 600 угод; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6436,8 +6436,8 @@
           "message": "Фільтр за компанією"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y29tcGFueV9pZHM.desc": {
-          "source": "Only trigger for opportunities associated with these companies",
-          "message": "Запускати лише для угод, пов'язаних із цими компаніями"
+          "source": "Only trigger for opportunities associated with these companies. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Запускати лише для угод, пов'язаних із цими компаніями. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y3VzdG9tZXJfc291cmNlX2lkcw.display_name": {
           "source": "Customer sources",
@@ -6496,8 +6496,8 @@
           "message": "Фільтр за основным контактом"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lkcw.desc": {
-          "source": "Only trigger for opportunities with these primary contacts",
-          "message": "Запускати лише для угод із цими основними контактами"
+          "source": "Only trigger for opportunities with these primary contacts. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Запускати лише для угод із цими основними контактами. Для вибору доступні щонайбільше перші 600 фізичних осіб; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.cHJpb3JpdGllcw.display_name": {
           "source": "Priorities",
@@ -6680,8 +6680,8 @@
           "message": "Конкретні компанії для відстеження"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.aWRz.desc": {
-          "source": "Only trigger for these specific company IDs",
-          "message": "Запускати лише для цих конкретних ID компаній"
+          "source": "Only trigger for these specific company IDs. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Запускати лише для цих конкретних ID компаній. Для вибору доступні щонайбільше перші 600 компаній; для іншої введіть її ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",
@@ -6936,8 +6936,8 @@
           "message": "Конкретні завдання для відстеження"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.aWRz.desc": {
-          "source": "Only trigger for these specific task IDs",
-          "message": "Спрацьовувати лише для цих конкретних ID завдань"
+          "source": "Only trigger for these specific task IDs. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Спрацьовувати лише для цих конкретних ID завдань. Для вибору доступні щонайбільше перші 600 завдань; для іншого введіть його ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.cGFnZV9udW1iZXI.display_name": {
           "source": "Page number",

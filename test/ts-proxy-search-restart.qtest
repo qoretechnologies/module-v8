@@ -115,6 +115,7 @@ class TsProxySearchRestartTest inherits QUnit::Test {
             addTestCase(kind + ": the child ends while a block is read", \duringBlockTest(), kind);
             addTestCase(kind + ": a search without records after the end of the child", \noRecordsTest(), kind);
             addTestCase(kind + ": through the pool", \poolTest(), kind);
+            addTestCase(kind + ": a refused read", \refusedReadTest(), kind);
         }
         set_return_value(main());
     }
@@ -302,6 +303,37 @@ class TsProxySearchRestartTest inherits QUnit::Test {
         assertThrows("SEARCH-ERROR", \proxy.getRecords(), search.id);
         assertEq((1,), handler.getRequests());
         checkSearch(proxy, kind);
+    }
+
+    #! Sandboxed code cannot read from the host's search: the host gets all records
+    refusedReadTest(string kind) {
+        assertTrue(TypeScriptActionInterface::startServer());
+        on_exit TypeScriptActionInterface::shutdownServer();
+        handler.reset();
+        TypeScriptAppRestConnection c({
+            "name": "host",
+            "url": sprintf("tsrest-search-ends-%s://x.example.com", kind),
+            "opts": {"token": "x", "service": service},
+            "sandboxed": False,
+        });
+        AbstractDataProviderBulkRecordInterface i = c.getDataProvider().getChildProviderPath("tables/items")
+            .searchRecordsBulk(PagesHandler::PageSize);
+        assertTrue(i instanceof TypeScriptBulkRecordProxyInterface);
+        list<auto> ids = i.getValue().id;
+        assertEq("SANDBOX-REGISTRATION-ERROR", TsProxySearchRestartTest::callSandboxed(i, "getValue"));
+        while (*hash<auto> h = i.getValue()) {
+            ids += h.id;
+        }
+        assertEq(All, ids);
+    }
+
+    #! Returns the error that sandboxed code gets from a method of the object
+    private static *string callSandboxed(object obj, string method) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse("*string sub run(object obj) { try { obj." + method + "(); } catch (hash<ExceptionInfo> ex) { "
+            "return ex.err; } }", "sandboxed");
+        p.setSandboxManager(new SandboxManager());
+        return p.callFunction("run", obj);
     }
 
     poolTest(string kind) {

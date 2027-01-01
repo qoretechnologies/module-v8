@@ -14,7 +14,8 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page to post to',
-          longDesc: 'The unique identifier of the Facebook page where the post will be created.',
+          longDesc:
+            'The unique identifier of the Facebook page where the post will be created. The list of choices has at most the first 100 pages; for another one, type its ID. Check it: a wrong ID can hit another page.',
         },
         message: {
           displayName: 'Message',
@@ -67,12 +68,14 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page ID',
-          longDesc: 'The unique identifier of the Facebook page that owns the post.',
+          longDesc:
+            'The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         post_id: {
           displayName: 'Post ID',
           shortDesc: 'The post to get insights for',
-          longDesc: 'The unique identifier of the Facebook post to retrieve insights for.',
+          longDesc:
+            'The unique identifier of the Facebook post to retrieve insights for. The list of choices has at most the 100 most recent posts; for another one, type its ID.',
         },
         metrics: {
           displayName: 'Metrics',
@@ -98,12 +101,14 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page ID',
-          longDesc: 'The unique identifier of the Facebook page that owns the post.',
+          longDesc:
+            'The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         post_id: {
           displayName: 'Post ID',
           shortDesc: 'The post to retrieve',
-          longDesc: 'The unique identifier of the Facebook post to retrieve details for.',
+          longDesc:
+            'The unique identifier of the Facebook post to retrieve details for. The list of choices has at most the 100 most recent posts; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields',
@@ -123,7 +128,8 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page to retrieve',
-          longDesc: 'The unique identifier of the Facebook page to retrieve details for.',
+          longDesc:
+            'The unique identifier of the Facebook page to retrieve details for. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields',
@@ -143,7 +149,8 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page to search',
-          longDesc: 'The unique identifier of the Facebook page to search for posts.',
+          longDesc:
+            'The unique identifier of the Facebook page to search for posts. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -192,12 +199,14 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page ID',
-          longDesc: 'The unique identifier of the Facebook page that owns the post.',
+          longDesc:
+            'The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         post_id: {
           displayName: 'Post ID',
           shortDesc: 'The post to get comments for',
-          longDesc: 'The unique identifier of the Facebook post to retrieve comments for.',
+          longDesc:
+            'The unique identifier of the Facebook post to retrieve comments for. The list of choices has at most the 100 most recent posts; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields',
@@ -239,17 +248,20 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page ID',
-          longDesc: 'The unique identifier of the Facebook page that owns the post.',
+          longDesc:
+            'The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         post_id: {
           displayName: 'Post ID',
           shortDesc: 'The post containing the comment',
-          longDesc: 'The unique identifier of the Facebook post that contains the comment.',
+          longDesc:
+            'The unique identifier of the Facebook post that contains the comment. The list of choices has at most the 100 most recent posts; for another one, type its ID.',
         },
         comment_id: {
           displayName: 'Comment ID',
           shortDesc: 'The comment to like/unlike',
-          longDesc: 'The unique identifier of the comment to like or unlike.',
+          longDesc:
+            'The unique identifier of the comment to like or unlike. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.',
         },
         action: {
           displayName: 'Action',
@@ -268,18 +280,20 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page ID',
-          longDesc: 'The unique identifier of the Facebook page that owns the post.',
+          longDesc:
+            'The unique identifier of the Facebook page that owns the post. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         post_id: {
           displayName: 'Post ID',
           shortDesc: 'The post containing the comment',
           longDesc:
-            'The unique identifier of the Facebook post that contains the comment being replied to.',
+            'The unique identifier of the Facebook post that contains the comment being replied to. The list of choices has at most the 100 most recent posts; for another one, type its ID.',
         },
         comment_id: {
           displayName: 'Comment ID',
           shortDesc: 'The comment to reply to',
-          longDesc: 'The unique identifier of the comment to reply to.',
+          longDesc:
+            'The unique identifier of the comment to reply to. The list of choices has at most the 100 most recent comments; for another one, type its ID. Check it: a wrong ID can hit another comment.',
         },
         message: {
           displayName: 'Message',
@@ -304,7 +318,8 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page to monitor',
-          longDesc: 'The ID of the Facebook page to monitor for new posts.',
+          longDesc:
+            'The ID of the Facebook page to monitor for new posts. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields',
@@ -329,12 +344,14 @@ const FacebookPagesAppEn = {
         page_id: {
           displayName: 'Page ID',
           shortDesc: 'The Facebook page containing the post',
-          longDesc: 'The ID of the Facebook page that contains the post to monitor for comments.',
+          longDesc:
+            'The ID of the Facebook page that contains the post to monitor for comments. The list of choices has at most the first 100 pages; for another one, type its ID.',
         },
         post_id: {
           displayName: 'Post ID',
           shortDesc: 'The post to monitor for comments',
-          longDesc: 'The ID of the specific Facebook post to monitor for new comments.',
+          longDesc:
+            'The ID of the specific Facebook post to monitor for new comments. The list of choices has at most the 100 most recent posts; for another one, type its ID.',
         },
         fields: {
           displayName: 'Fields',

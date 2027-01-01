@@ -80,6 +80,7 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
 
         @throw INVALID-ITERATOR the iterator is not pointing at a valid element
         @throw SEARCH-ERROR the process server was stopped before the search returned its last records
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code; the search goes on
 
         @note
         - This call moves the internal record pointer forward, therefore multiple calls of this methods will
@@ -107,6 +108,8 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         if (!proxy) {
             throw "SEARCH-ERROR", sprintf("Search %y was interrupted as the process server was stopped", id);
         }
+        # the proxy refuses such a caller: checked before the search counts as failed
+        TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         *hash<auto> rv;
         # the search counts as failed until the block is there; see TypeScriptBulkRecordInterface::getValueImpl()
         failure = TSAI::SearchEndedError;

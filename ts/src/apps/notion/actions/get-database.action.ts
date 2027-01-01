@@ -9,6 +9,7 @@ import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient, getNotionRickTextFieldPlainText } from '../helpers/constants';
 import { omit } from 'lodash';
 import { DatabaseObjectResponse } from '@notionhq/client';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'get_database';
 
@@ -35,7 +36,7 @@ const getDatabase = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createNotionClient(token);
       const response = (await client.databases.retrieve({
-        database_id,
+        database_id: encodePathId(database_id, 'database_id', NotionError),
       })) as DatabaseObjectResponse;
 
       return {

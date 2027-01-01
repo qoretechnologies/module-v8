@@ -30,10 +30,17 @@ const TEXT =
   "The service didn't confirm the request. It may have been carried out: check before you send it again.";
 const NOW = { 'retry-after': '0', etag: 'E1' };
 
+/** Actions whose app does not offer them, by the file that has them */
+const NOT_OFFERED: Record<string, string> = {
+  update_form_publish_settings: 'update-form-publish-settings.action',
+};
+
 const run = (app: string, action: string, opts: Record<string, any>, scenario: IScenario) => {
-  const found = require(`../apps/${app}`)
-    .default('en')
-    .actions.find((item: any) => item.action === action);
+  const found = NOT_OFFERED[action]
+    ? require(`../apps/${app}/actions/${NOT_OFFERED[action]}`).default
+    : require(`../apps/${app}`)
+        .default('en')
+        .actions.find((item: any) => item.action === action);
 
   return service.run({ headers: NOW, answer: answerOf(app), ...scenario }, () =>
     found.api_function
@@ -63,6 +70,12 @@ const FROM_TEMPLATE = {
   new_document_name: 'n',
   replacements: [{ placeholder: 'p', replacement_text: 'r' }],
   remove_unused_fields: true,
+};
+const EVENT_OF_GRAPH = {
+  calendarId: 'c',
+  start: '2026-01-01T10:00:00Z',
+  timezone: 'UTC',
+  title: 't',
 };
 const entry = { space_id: 's', environment_id: 'master', entry_id: 'e' };
 
@@ -231,9 +244,12 @@ const CLIENTS: TCall[] = [
   ['google-contacts', 'create_group', { name: 'n' }],
 ];
 
+const GRAPH_APPS = ['outlook', 'teams', 'active-directory'];
+const GRAPH_ADDRESS = 'https://graph.microsoft.com/v1.0/other';
+
 describe.each(CLIENTS)('%s %s, answered with a redirect', (app, action, opts) => {
-  /** if the redirect to another host is followed; the others end there */
-  const follows = !['claude', 'google-tasks', 'google-contacts'].includes(app);
+  const graph = GRAPH_APPS.includes(app);
+  const sameHost = graph ? GRAPH_ADDRESS : '/other';
 
   it.each<[string, string]>([
     ['a relative address', '/other'],
@@ -244,29 +260,108 @@ describe.each(CLIENTS)('%s %s, answered with a redirect', (app, action, opts) =>
     for (const status of [301, 302, 303, 307, 308]) {
       const { reads, writes, error } = await run(app, action, opts, {
         headers: { ...NOW, location },
-        write: (count) => (count === 1 ? status : location === '/other' ? 200 : 'refuse'),
+        write: (count) => (count === 1 ? status : 200),
       });
-      const arrived = [...reads, ...writes.filter((write) => write !== 'refused')];
-      // Microsoft's library does not resolve a relative address, and sends a GET request to the first one after 303
-      const confirmed =
-        location === '/other' &&
-        (!['outlook', 'teams', 'active-directory'].includes(app) || status === 303);
-      expect([status, arrived.length]).toEqual([status, confirmed ? 2 : 1]);
+      // Microsoft's library does not resolve a relative address
+      const confirmed = location === '/other' && !graph;
+      expect([status, reads.length + writes.length]).toEqual([status, confirmed ? 2 : 1]);
       expect([status, !!error?.message.includes(TEXT)]).toEqual([status, !confirmed]);
-      if (!follows && !confirmed) {
-        expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+      if (location !== '/other') {
+        // Contentful's library ends at an invalid address by itself
+        const own = app === 'contentful' && location === 'http://[';
+        const detail = own ? 'no answer after a redirect' : `HTTP status ${status}`;
+        expect(error?.message).toContain(`${TEXT} (${detail})`);
       }
     }
   });
 
+  it('to another host: nothing is sent there', async () => {
+    const host =
+      {
+        claude: 'api.anthropic.com',
+        contentful: 'api.contentful.com',
+        'google-tasks': 'tasks.googleapis.com',
+        'google-contacts': 'people.googleapis.com',
+      }[app] ?? 'graph.microsoft.com';
+    for (const location of [
+      'https://service.example.com/x',
+      '//service.example.com/x',
+      `http://${host}/x`,
+      `https://${host}:8443/x`,
+      `https://${host}.example.com/x`,
+      `https://a:b@${host}/x`,
+    ]) {
+      for (const status of [301, 302, 303, 307, 308]) {
+        const { hosts, error } = await run(app, action, opts, {
+          headers: { ...NOW, location },
+          write: (count) => (count === 1 ? status : 200),
+        });
+        expect([location, status, hosts.length]).toEqual([location, status, 1]);
+        expect(hosts[0]?.replace(':443', '')).toBe(host);
+        expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+        expect(error?.message).not.toContain('example.com');
+      }
+    }
+  });
+
+  it('to an address that names another host only if it is read by itself: nothing is sent there', async () => {
+    for (const location of [
+      'https:service.example.com/x',
+      'https:/service.example.com/x',
+      'HTTPS:service.example.com/x',
+      'https:\\service.example.com/x',
+      'https:\\\\service.example.com/x',
+      'https:/\tservice.example.com/x',
+      'https:service.example.com/x?u=https://a.example.com',
+      '/x?u=https://service.example.com',
+      'x?u=https://service.example.com',
+    ]) {
+      for (const status of [301, 302, 303, 307, 308]) {
+        const { hosts, error } = await run(app, action, opts, {
+          headers: { ...NOW, location },
+          write: (count) => (count === 1 ? status : 200),
+        });
+        expect([location, status, hosts.filter((host) => host !== hosts[0])]).toEqual([
+          location,
+          status,
+          [],
+        ]);
+        expect(error?.message ?? '').not.toContain('example.com');
+        if (graph) {
+          // Microsoft's library does not resolve an address
+          expect([location, status, hosts.length]).toEqual([location, status, 1]);
+          expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+        }
+      }
+    }
+  });
+
+  it('again and again: it ends after five redirects', async () => {
+    const { writes, error } = await run(app, action, opts, {
+      headers: { ...NOW, location: sameHost },
+      write: (count) => (count === 1 ? 307 : 308),
+    });
+    expect(writes).toHaveLength(6);
+    expect(error?.message).toContain(TEXT);
+  });
+
   it('and then refused by the host of the program: the error has both', async () => {
     const { writes, error } = await run(app, action, opts, {
-      headers: { ...NOW, location: 'https://service.example.com/x' },
+      headers: { ...NOW, location: sameHost },
       write: (count) => (count === 1 ? 307 : 'deny'),
     });
-    expect(writes).toHaveLength(follows ? 2 : 1);
+    expect(writes).toHaveLength(2);
     expect(error?.message).toContain(TEXT);
-    expect(error!.message.includes("the host's egress policy refused the request")).toBe(follows);
+    expect(error?.message).toContain("the host's egress policy refused the request");
+  });
+
+  it('and then nothing listens at the same host: the service had the request', async () => {
+    const { writes, error } = await run(app, action, opts, {
+      headers: { ...NOW, location: sameHost },
+      write: (count) => (count === 1 ? 307 : 'refuse'),
+    });
+    expect(writes).toHaveLength(2);
+    expect(error?.message).toContain(TEXT);
   });
 
   it('is not sent if nothing listens at the first address', async () => {
@@ -437,7 +532,14 @@ describe('an answer that is not JSON', () => {
 
 it.each<[...TCall, string]>([
   ['outlook', 'list-contacts', {}, 'https://graph.microsoft.com/v1.0/other'],
+  ['outlook', 'list-contacts', {}, 'https://service.example.com/other'],
   ['contentful', 'get_content_type', { ...entry, content_type_id: 'c' }, '/other'],
+  [
+    'contentful',
+    'get_content_type',
+    { ...entry, content_type_id: 'c' },
+    'https://service.example.com/other',
+  ],
   ['claude', 'list_models', {}, '/other'],
   ['patreon', 'list_campaigns', {}, '/other'],
   ['webflow', 'get_order', { site: 's', order: 'o' }, '/other'],
@@ -466,7 +568,6 @@ const REFUSED_AFTER: Array<[...TCall, string, Array<[number, boolean]>]> = [
     'https://graph.microsoft.com/v1.0/other',
     [
       [302, true],
-      [303, false],
       [307, true],
     ],
   ],
@@ -479,7 +580,6 @@ const REFUSED_AFTER: Array<[...TCall, string, Array<[number, boolean]>]> = [
     'https://graph.microsoft.com/v1.0/other',
     [
       [302, true],
-      [303, false],
       [307, true],
     ],
   ],
@@ -574,6 +674,40 @@ describe('Contentful create_entry', () => {
   );
 });
 
+/** One for each method that the apps use, and one for each kind of body */
+const GRAPH_WRITES: TCall[] = [
+  ['outlook', 'create-event', EVENT_OF_GRAPH],
+  ['outlook', 'delete-event', { calendarId: 'c', eventId: 'e' }],
+  ['outlook', 'send-email', MAIL_OF_GRAPH],
+  ['outlook', 'update-contact', { contactId: 'c', givenName: 'n' }],
+  ['teams', 'send-chat-message', { chatId: 'c', message: 'm', contentType: 'text' }],
+  ['active-directory', 'update_group', { group_id: 'g', description: 'd' }],
+];
+
+it.each(GRAPH_WRITES)(
+  '%s %s, answered with 303: no other request, as it would go to the first address',
+  async (app, action, opts) => {
+    for (const location of [GRAPH_ADDRESS, '/other']) {
+      const { reads, writes, error } = await run(app, action, opts, {
+        headers: { ...NOW, location },
+        answer: () => ({ id: 'old', value: [{ id: 'old' }] }),
+        write: () => 303,
+      });
+      expect([reads.length, writes.length]).toEqual([0, 1]);
+      expect(error?.message).toContain(`${TEXT} (HTTP status 303)`);
+    }
+  }
+);
+
+it('Outlook: a redirect with 303 after one with 307 is the end, too', async () => {
+  const { reads, writes, error } = await run('outlook', 'create-event', EVENT_OF_GRAPH, {
+    headers: { ...NOW, location: GRAPH_ADDRESS },
+    write: (count) => (count === 1 ? 307 : 303),
+  });
+  expect([reads.length, writes.length]).toEqual([0, 2]);
+  expect(error?.message).toContain(`${TEXT} (HTTP status 303)`);
+});
+
 it('Contentful: a redirect with 303 and the answer 200 is a success', async () => {
   const { reads, writes, error } = await run('contentful', 'archive_entry', entry, {
     headers: { ...NOW, location: '/other' },
@@ -650,6 +784,46 @@ it.each<TCall>([
     const { reads, error, result } = await run(app, action, opts, { read: () => 503 });
     expect(reads.length).toBeGreaterThan(1);
     expect(`${error?.message} ${JSON.stringify(result)}`).not.toContain(TEXT);
+  }
+);
+
+it.each<TCall>([
+  ['outlook', 'list-contacts', {}],
+  ['active-directory', 'get_user', { user_id: 'u' }],
+  ['teams', 'new-chat-message', { chatId: 'c' }],
+])(
+  '%s %s, which only reads, is redirected to another host without the login',
+  async (app, action, opts) => {
+    const names = [
+      'https://service.example.com/x',
+      'https:service.example.com/x',
+      'https:/service.example.com/x',
+      'HTTPS:service.example.com/x',
+      'https:\\service.example.com/x',
+      'https:/\tservice.example.com/x',
+      'https:service.example.com/x?u=https://a.example.com',
+      'https:service.example.com/x?u=://',
+    ];
+    for (const location of names) {
+      for (const status of [301, 302, 307, 308]) {
+        const { hosts, logins } = await run(app, action, opts, {
+          headers: { ...NOW, location },
+          read: (count) => (count === 1 ? status : 200),
+        });
+        expect([location, status, hosts, logins]).toEqual([
+          location,
+          status,
+          ['graph.microsoft.com', 'service.example.com'],
+          [true, false],
+        ]);
+      }
+    }
+    // it stays at the same host
+    const { logins } = await run(app, action, opts, {
+      headers: { ...NOW, location: GRAPH_ADDRESS },
+      read: (count) => (count === 1 ? 307 : 200),
+    });
+    expect(logins).toEqual([true, true]);
   }
 );
 
@@ -1159,8 +1333,11 @@ describe('a request of Google Tasks and YouTube that writes', () => {
   });
 });
 
-/** Each writing request of the Google apps that share these clients, with its number in the action and its host */
-const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
+/**
+ * Each writing request of the Google apps that share these clients, with its number in the action and its host;
+ * "logged" if the action goes on after the error of this request and only logs it
+ */
+const GOOGLE_WRITES: Array<[...TCall, request: number, host: string, error?: 'logged']> = [
   ['google-contacts', 'create_contact', { first_name: 'n' }, 1, 'people.googleapis.com'],
   ['google-contacts', 'create_group', { name: 'n' }, 1, 'people.googleapis.com'],
   [
@@ -1187,8 +1364,38 @@ const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
   ],
   ['google-docs', 'create_document_from_template', FROM_TEMPLATE, 1, 'www.googleapis.com'],
   ['google-docs', 'create_document_from_template', FROM_TEMPLATE, 2, 'docs.googleapis.com'],
+  [
+    'google-docs',
+    'create_document_from_template',
+    { ...FROM_TEMPLATE, share_with_template_collaborators: true },
+    3,
+    'www.googleapis.com',
+    'logged',
+  ],
+  [
+    'google-docs',
+    'create_document_from_text',
+    { document_name: 'n', document_content: 'c', export_format: 'pdf' },
+    2,
+    'www.googleapis.com',
+    'logged',
+  ],
   ['google-forms', 'create_form', { title: 't' }, 1, 'forms.googleapis.com'],
   ['google-forms', 'create_form', { title: 't' }, 2, 'forms.googleapis.com'],
+  [
+    'google-forms',
+    'create_form',
+    { title: 't', questions: [{ title: 'q', type: 'TEXT' }] },
+    3,
+    'forms.googleapis.com',
+  ],
+  [
+    'google-forms',
+    'update_form_publish_settings',
+    { form_id: 'f', is_published: true },
+    1,
+    'forms.googleapis.com',
+  ],
   [
     'google-sheets',
     'create_spreadsheet',
@@ -1198,19 +1405,31 @@ const GOOGLE_WRITES: Array<[...TCall, request: number, host: string]> = [
   ],
 ];
 
-describe.each(GOOGLE_WRITES)('%s %s %j, writing request %i', (app, action, opts, request, host) => {
+describe.each(GOOGLE_WRITES)('%s %s %j, writing request %i', (...row) => {
+  const [app, action, opts, request, host, logged] = row;
   const answer = (method: string, url: string) =>
     app === 'google-forms'
       ? { formId: 'f' }
       : app === 'google-sheets'
         ? { id: 's' }
-        : answerOf(app)?.(method, url);
-  const start = (outcome: TOutcome, location: string, after: TOutcome = 200) =>
-    run(app, action, opts, {
+        : /\/permissions/.test(url)
+          ? { permissions: [{ type: 'user', role: 'writer', emailAddress: 'a@example.com' }] }
+          : answerOf(app)?.(method, url);
+  const start = async (outcome: TOutcome, location: string, after: TOutcome = 200) => {
+    const log = jest.spyOn(console, 'error').mockClear();
+    const { error, ...rest } = await run(app, action, opts, {
       answer,
       headers: { ...NOW, location },
       write: (count) => (count === request ? outcome : count < request ? 200 : after),
     });
+    if (!logged) {
+      return { ...rest, error };
+    }
+    expect(error).toBeUndefined();
+    const errors = log.mock.calls.flat().filter((one) => one instanceof Error);
+
+    return { ...rest, error: errors[0] as Error | undefined };
+  };
 
   it('is sent to the host of the service', async () => {
     const { writes, hosts, error } = await start(200, '/other');
@@ -1312,5 +1531,54 @@ describe('a registration at Patreon', () => {
     if (outcome !== 429) {
       expect(error?.message).toContain(TEXT);
     }
+  });
+});
+
+describe('the host of a request at Patreon', () => {
+  const patreon = require('../apps/patreon').default('en');
+  const trigger = patreon.actions.find((item: any) => item.webhook_register);
+  const opts = { campaignId: 'c', trigger: 'posts:publish' };
+  const context = { conn_opts: inventedConnection, opts, data: opts };
+  const HOST = 'www.patreon.com';
+  const register = () => trigger.webhook_register(context, 'https://hook.example.com/x');
+  const deregister = () =>
+    trigger.webhook_deregister(context, 'https://hook.example.com/x', { webhookId: '1' });
+  const scenario: IScenario = {
+    headers: NOW,
+    answer: () => ({ data: { id: '1', attributes: { secret: 's' } } }),
+  };
+
+  it('is that of the connection', () => {
+    expect(new URL(patreon.rest.url).host).toBe(HOST);
+  });
+
+  it.each([
+    ['a registration', register],
+    ['the end of a registration', deregister],
+  ])('%s: the same, so that a redirect to it does not come first', async (_, code) => {
+    const { writes, hosts, error } = await service.run(
+      {
+        ...scenario,
+        headers: { ...NOW, location: `https://${HOST}/api/oauth2/v2/webhooks` },
+        write: (_count, host) => (host === HOST ? 200 : 308),
+      },
+      code
+    );
+    expect(error).toBeUndefined();
+    expect(hosts).toEqual([HOST]);
+    expect(writes).toHaveLength(1);
+  });
+
+  it.each(
+    patreon.actions.filter((item: any) => item.api_function).map(({ action }: any) => action)
+  )('%s: the same', async (action) => {
+    const { hosts } = await run(
+      'patreon',
+      action,
+      { campaignId: 'c', postId: 'p', memberId: 'm' },
+      scenario
+    );
+    expect(hosts.length).toBeGreaterThan(0);
+    expect(new Set(hosts)).toEqual(new Set([HOST]));
   });
 });

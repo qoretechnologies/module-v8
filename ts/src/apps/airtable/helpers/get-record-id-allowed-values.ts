@@ -5,7 +5,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
-import { createAirtableClient } from './constants';
+import { createAirtableClient, endRepeatedAirtablePages } from './constants';
 
 type Field = {
   id: string;
@@ -19,6 +19,9 @@ type Table = {
   fields: Field[];
   primaryFieldId: string;
 };
+
+/** The list of choices has at most this many records */
+const MAX_CHOICES = 1000;
 
 export const getAirtableRecordAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -53,7 +56,9 @@ export const getAirtableRecordAllowedValues: TQoreGetAllowedValuesFunction<
 
     const primaryField = table.primaryFieldId;
 
-    const client = createAirtableClient(token).base(base_id).table(table_id);
+    const client = endRepeatedAirtablePages(
+      createAirtableClient(token).base(base_id).table(table_id)
+    );
 
     const records: any[] = [];
 
@@ -61,7 +66,7 @@ export const getAirtableRecordAllowedValues: TQoreGetAllowedValuesFunction<
       .select({
         returnFieldsByFieldId: true,
         fields: [primaryField],
-        maxRecords: 500,
+        maxRecords: MAX_CHOICES,
       })
       .eachPage((pageRecords, fetchNextPage) => {
         records.push(...pageRecords);

@@ -11,6 +11,7 @@ import { getHelpScoutConversationAllowedValues } from '../helpers/get-conversati
 import { getHelpScoutCustomerAllowedValues } from '../helpers/get-customer-allowed-values';
 import { getHelpScoutUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { HelpScoutConversationStatusAllowedValues } from './add-note.action';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'send_reply';
@@ -26,6 +27,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getHelpScoutCustomerAllowedValues,
+    allowed_values_creatable: true,
   },
   text: {
     type: 'string',
@@ -93,8 +95,10 @@ const sendHelpScoutReply = QoreAppCreator.createLocalizedAction<typeof options>(
     const { user, status, draft, cc, bcc, assignTo } = obj || {};
 
     try {
+      const checkedConversationId = typedId(conversationId, 'conversationId');
+      const checkedCustomerId = typedId(customerId, 'customerId');
       const body: Record<string, any> = {
-        customer: { id: customerId },
+        customer: { id: checkedCustomerId },
         text,
         ...(user && { user }),
         ...(status && { status }),
@@ -110,7 +114,7 @@ const sendHelpScoutReply = QoreAppCreator.createLocalizedAction<typeof options>(
         headers: { 'resource-id': string };
       }>({
         token,
-        path: apiPath`conversations/${conversationId}/reply`,
+        path: apiPath`conversations/${checkedConversationId}/reply`,
         method: 'POST',
         getHeaderValues: true,
         body,
@@ -118,7 +122,7 @@ const sendHelpScoutReply = QoreAppCreator.createLocalizedAction<typeof options>(
 
       return {
         success: true,
-        conversationId,
+        conversationId: checkedConversationId,
         replyId: parseInt(replyId, 10),
       };
     } catch (error) {

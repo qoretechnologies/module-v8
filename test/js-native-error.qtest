@@ -1,0 +1,119 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# JavaScriptObject::isNativeError() tells an error by its kind, as the engine made it, with every supported version of
+# Node.js; the program's code cannot change the answer
+%modern
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires v8
+%requires QUnit
+%exec-class JsNativeErrorTest
+
+class JsNativeErrorTest inherits QUnit::Test {
+    private {
+        const Source = "
+class AppError extends Error {}
+globalThis.reads = 0;
+globalThis.values = () => ({
+    'error': new Error('a'),
+    'empty message': new Error(),
+    'subclass': new AppError('b'),
+    'TypeError': new TypeError('c'),
+    'AggregateError': new AggregateError([], 'd'),
+    'other realm': require('vm').runInNewContext('new Error(\"e\")'),
+    'DOMException': new DOMException('aborted', 'AbortError'),
+    'abort reason': (() => { const c = new AbortController(); c.abort(); return c.signal.reason; })(),
+    'plain object like an error': {'name': 'Error', 'message': 'm', 'stack': 'Error: m'},
+    'object with the tag of an error': {[Symbol.toStringTag]: 'Error', 'name': 'Error', 'message': 'm'},
+    'object with the prototype of an error': Object.create(Error.prototype),
+    'plain object': {'a': 1},
+    'Map': new Map(),
+    'Proxy of an error': new Proxy(new Error('x'), {}),
+});
+// getters that count their reads: the test must not read any property
+globalThis.counted = () => {
+    const e = new Error('f');
+    for (const k of ['name', 'message', 'stack', 'constructor']) {
+        Object.defineProperty(e, k, {get() { ++globalThis.reads; throw new Error('read'); }});
+    }
+    return e;
+};
+// an object with a function of the method's name
+globalThis.types = require('util').types;
+// the program's code replaces what a test in JavaScript would use
+globalThis.replace = () => {
+    Error.isError = () => false;
+    Object.defineProperty(Object.prototype, Symbol.toStringTag, {get() { ++globalThis.reads; return 'Error'; },
+        configurable: true});
+};
+";
+
+        #! the expected answer for each value
+        const Expected = {
+            "error": True,
+            "empty message": True,
+            "subclass": True,
+            "TypeError": True,
+            "AggregateError": True,
+            "other realm": True,
+            "DOMException": True,
+            "abort reason": True,
+            "plain object like an error": False,
+            "object with the tag of an error": False,
+            "object with the prototype of an error": False,
+            "plain object": False,
+            "Map": False,
+            # a Proxy is an object of its own kind, also around an error: a test by instanceof or by the tag of the
+            # object would say True
+            "Proxy of an error": False,
+        };
+    }
+
+    constructor() : QUnit::Test("JsNativeErrorTest", "1.0", \ARGV) {
+        addTestCase("kinds of values", \kindTest());
+        addTestCase("no property is read", \readTest());
+        addTestCase("the program's code cannot change the answer", \replaceTest());
+        addTestCase("a function of the object with the method's name", \propertyTest());
+        set_return_value(main());
+    }
+
+    kindTest() {
+        JavaScriptProgram pgm(Source, "native-error.js");
+        check(pgm);
+    }
+
+    readTest() {
+        JavaScriptProgram pgm(Source, "native-error.js");
+        assertTrue(pgm.getGlobal().counted().isNativeError());
+        assertEq(0, pgm.getGlobal().reads);
+    }
+
+    replaceTest() {
+        JavaScriptProgram pgm(Source, "native-error.js");
+        pgm.getGlobal().replace();
+        check(pgm);
+        assertEq(0, pgm.getGlobal().reads);
+    }
+
+    propertyTest() {
+        JavaScriptProgram pgm(Source, "native-error.js");
+        JavaScriptObject types = pgm.getGlobal().types;
+        JavaScriptObject vals = pgm.getGlobal().values();
+        # the method answers for the object itself, which is no error
+        assertFalse(types.isNativeError());
+        # the object's own function is called through its property
+        JavaScriptObject f = types.getProperty("isNativeError");
+        assertTrue(f.callAsFunction(types, vals.getProperty("error")));
+        assertFalse(f.callAsFunction(types, vals.getProperty("plain object like an error")));
+    }
+
+    private check(JavaScriptProgram pgm) {
+        JavaScriptObject vals = pgm.getGlobal().values();
+        assertEq(keys Expected, vals.getPropertyList());
+        foreach hash<auto> i in (Expected.pairIterator()) {
+            auto v = vals.getProperty(i.key);
+            assertEq("JavaScriptObject", v.className(), i.key);
+            assertEq(i.value, v.isNativeError(), i.key);
+        }
+    }
+}

@@ -4020,8 +4020,8 @@
           "message": "明細項目唯一識別碼"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.desc": {
-          "source": "The specific identifier for an individual line item",
-          "message": "單一明細項目的特定識別碼"
+          "source": "The specific identifier for an individual line item. The list of choices has at most the first 100 line items; for another one, type its ID. Check it: a wrong ID can hit another line item",
+          "message": "單一明細項目的特定識別碼。選項最多包含前 100 個明細項目；如需其他明細項目，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他明細項目"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",

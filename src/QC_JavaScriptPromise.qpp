@@ -163,12 +163,15 @@ int JavaScriptPromise::getState() {
 }
 
 //! Waits for the promise to resolve
-/** This also ensures that any background I/O is executed by spinning the UV event loop while waiting for the Promise
-    to resolve
+/** Runs queued jobs, then waits for events until the promise settles. An unreferenced timer such as
+    <tt>AbortSignal.timeout()</tt> can fire even when it is the only event. Terminating or deleting the program
+    wakes the wait, as does a cancellation request on systems with Qore cancellation wakeup descriptors.
 
-    @note A wait made by code that a promise job, a \c process.nextTick() callback or a timer of the same program calls
-    may not end if the Promise that it waits for is settled by another such callback, as that one may run only after
-    the callback that waits has returned
+    @note The waiting thread holds the isolate lock. A call from another thread into the same program cannot settle
+    this promise while the wait holds the lock. A job that waits for work queued behind itself can also block forever.
+
+    @throw JAVASCRIPT-PROGRAM-ERROR a callback of the running event loop attempted to wait for a pending promise
+    of the same program after queued jobs ran. Return the promise to JavaScript and await it there instead.
 */
 JavaScriptPromise::wait() {
     QoreV8ProgramHelper v8h(xsink, p->getProgram());

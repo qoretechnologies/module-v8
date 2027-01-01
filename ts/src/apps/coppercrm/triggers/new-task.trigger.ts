@@ -17,6 +17,7 @@ import { CopperCrmTaskResponseType } from '../response-types/task';
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { getCopperCrmTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'new_task';
 
@@ -26,6 +27,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmTaskAllowedValues,
   },
   page_number: {
@@ -94,6 +96,10 @@ const options = {
   },
 } satisfies TQoreOptions;
 
+/** The options as the filters of a search, with checked IDs. */
+const getFilters = (opts?: Record<string, any>): Record<string, any> =>
+  withTypedIds<Record<string, any>>({ ...opts }, ['ids']);
+
 /** The newest items, which each poll looks at. */
 const ITEMS_PER_POLL = 20;
 
@@ -109,7 +115,7 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: CopperCrmError,
     });
 
-    const opts = context.opts || {};
+    const opts = getFilters(context.opts);
 
     const getItems = () => {
       return fetchLatestRecords({
@@ -136,7 +142,7 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
 
     const records = await fetchLatestRecords({
       token,
-      filters: context.opts || {},
+      filters: getFilters(context.opts),
     });
 
     return records?.length > 0 ? records[0] : null;

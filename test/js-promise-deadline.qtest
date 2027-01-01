@@ -1,0 +1,58 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+# test-platform: macos - sandbox deadline wakeup while libuv waits in a child process
+%requires QUnit
+%try-module process
+%define NO_PROCESS
+%endtry
+%exec-class PromiseDeadlineTest
+
+class PromiseDeadlineTest inherits QUnit::Test {
+    constructor() : QUnit::Test("promise deadline", "1.0", \ARGV) {
+        addTestCase("a wall time limit wakes a promise wait with no events", \deadlineTest());
+        set_return_value(main());
+    }
+
+    deadlineTest() {
+%ifdef NO_PROCESS
+        testSkip("the process module is unavailable");
+%else
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        # Only the sandbox deadline can end this wait. The parent bounds the test if that wakeup is lost.
+        Process child(qore, ("-b", "-e", "%modern
+%no-child-restrictions
+%requires v8
+JavaScriptProgram js(\"function never() { return new Promise(() => {}); }\", \"pending.js\");
+JavaScriptPromise pending = js.getGlobal().never();
+Program p(PO_NEW_STYLE);
+SandboxManager sm();
+# Allow the uncontrolled wait method. Only the wall time is restricted.
+sm.setUncontrolledApiPolicy(True);
+sm.setFilesystemDefaultPolicy(True);
+sm.setNetworkDefaultPolicy(True);
+sm.setNetworkBindDefaultPolicy(True);
+sm.setWallTimeLimit(500);
+p.setSandboxManager(sm);
+bool entered = False;
+try {
+    SandboxManager::callGoverned(sub () {
+        entered = True;
+        pending.wait();
+    }, p);
+} catch (hash<ExceptionInfo> ex) {
+    printf(\"entered %y %s\\n\", entered, ex.err);
+}
+"), {"close_fds": True});
+        on_exit if (child.running()) {
+            child.terminate();
+            child.wait();
+        }
+        assertTrue(child.wait(30s), "the sandbox ended the wait");
+        assertEq(0, child.exitCode());
+        assertEq("entered True SANDBOX-TIMEOUT\n", child.readStdout(4096, 1s));
+%endif
+    }
+}

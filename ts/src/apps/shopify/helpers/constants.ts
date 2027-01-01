@@ -2,6 +2,7 @@ import { IQoreAllowedValue, TQoreAppActionFunctionContext } from '@qoretechnolog
 import { ClientResponse, createAdminApiClient } from '@shopify/admin-api-client';
 import { SHOPIFY_API_VERSION, SHOPIFY_CONN_OPTIONS } from '../constants';
 import { getShopifyStoreDomain } from './shop-domain';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export interface TShopifyClient {
   request: (
@@ -146,6 +147,7 @@ export const getShopifyAllowedValues = async <TNodeType, TAllowedValue>(
     const allowedValues: IQoreAllowedValue<TAllowedValue>[] = [];
     let hasNextPage = true;
     let cursor: string | null = null;
+    const seen = new Set<string>();
 
     while (hasNextPage) {
       const query = queryBuilder(cursor);
@@ -158,12 +160,10 @@ export const getShopifyAllowedValues = async <TNodeType, TAllowedValue>(
       const values = edges.map((edge) => mapper(edge.node));
       allowedValues.push(...values);
 
-      if (!pageInfo.endCursor) {
-        break;
-      }
-
       hasNextPage = pageInfo.hasNextPage;
-      cursor = pageInfo.endCursor;
+      if (hasNextPage) {
+        cursor = nextListPosition(pageInfo.endCursor, seen, 'Shopify', edges.length);
+      }
     }
 
     return allowedValues;

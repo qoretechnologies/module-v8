@@ -14,6 +14,7 @@ import { fetchAttioAllowedValues, fetchAttioPaginatedRecords } from './client';
 import { getReferenceAllowedValuesFunction } from './get-reference-allowed-values';
 import { getStatusAttributeAllowedValuesFunction } from './get-status-attribute-allowed-values';
 import { getAttioWorkspaceMemberEmailAllowedValues } from './get-workspace-member-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 export type TAttioAttribute = {
   id: {
@@ -66,7 +67,7 @@ export const getAttioObjectAttributes = async (
   token: string
 ): Promise<TAttioAttribute[]> => {
   const attributes = await fetchAttioPaginatedRecords<TAttioAttribute[], TAttioAttribute>({
-    path: `objects/${object}/attributes`,
+    path: `objects/${encodePathId(object, 'object', AttioError)}/attributes`,
     token,
     object: 'data',
   });
@@ -83,7 +84,7 @@ export const getAttioListAttributes = async (
   token: string
 ): Promise<TAttioAttribute[]> => {
   const attributes = await fetchAttioPaginatedRecords<TAttioAttribute[], TAttioAttribute>({
-    path: `lists/${list}/attributes`,
+    path: `lists/${encodePathId(list, 'list', AttioError)}/attributes`,
     object: 'data',
     token,
   });

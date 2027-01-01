@@ -511,6 +511,11 @@ bool QoreV8Object::isConstructor(QoreV8ProgramHelper& v8h) const {
     return get()->IsConstructor();
 }
 
+bool QoreV8Object::isNativeError(QoreV8ProgramHelper& v8h) const {
+    // the kind of the object as the engine made it: no property is read and no code of the program runs
+    return get()->IsNativeError();
+}
+
 v8::Local<v8::Object> QoreV8Object::get() const {
     return obj.Get(pgm->getIsolate());
 }
@@ -655,6 +660,9 @@ QoreValue QoreV8Object::callAsFunction(QoreV8ProgramHelper& v8h, v8::Local<v8::V
 
     v8::Local<v8::Context> ctxt = v8h.getContext();
 
+    if (pgm->ran_loop && !pgm->restricted && pgm->heap_check_depth == 1 && pgm->drainIdleSockets(xsink)) {
+        return QoreValue();
+    }
     v8::MaybeLocal<v8::Value> rv = self->CallAsFunction(ctxt, recv, (int)size, argv.get());
     if (rv.IsEmpty()) {
         v8h.checkException();

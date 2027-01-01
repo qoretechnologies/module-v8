@@ -5,6 +5,7 @@ import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
 import { get } from 'lodash';
 import { delay } from '../../../../global/helpers';
 import { Debugger } from '../../../../utils/Debugger';
+import { nextListPositionIfAny } from '../../../../global/helpers/list-position';
 import { IRecordPage } from '../../../../global/helpers/record-blocks';
 import { AIRTABLE_APP_NAME, AirtableError } from '../../constants';
 
@@ -132,6 +133,7 @@ export const fetchAirtablePaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
 
   let offset: string | undefined;
 
@@ -160,10 +162,10 @@ export const fetchAirtablePaginatedRecords = async <
       break;
     } else {
       const objectData = get(response, object) as ItemType[] | undefined;
-      if (!objectData?.length) break;
-      items.push(...objectData);
+      items.push(...(objectData ?? []));
       offset = response.offset;
       if (items.length < maxResults && offset) {
+        nextListPositionIfAny(offset, seen, `Airtable, ${object}`, objectData?.length ?? 0);
         await delay(fetchDelay);
       }
     }
@@ -190,6 +192,7 @@ export const createAirtablePageReader = (
   params: Record<string, string>
 ): (() => Promise<IRecordPage<TAirtableRecord>>) => {
   let offset: string | undefined;
+  const seen = new Set<string>();
 
   return async () => {
     const response = await airtableApiClient<{ records?: TAirtableRecord[]; offset?: string }>({
@@ -200,10 +203,13 @@ export const createAirtablePageReader = (
     if (!Array.isArray(response.records)) {
       throw new AirtableError('The answer has no list of records');
     }
-    if (response.offset && response.offset === offset) {
+    if (response.offset && seen.has(response.offset)) {
       throw new AirtableError('The answer names the same page as the next one again');
     }
     offset = response.offset || undefined;
+    if (offset) {
+      seen.add(offset);
+    }
     return { records: response.records, hasMore: !!offset };
   };
 };

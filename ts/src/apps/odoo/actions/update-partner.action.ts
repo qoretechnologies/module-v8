@@ -22,7 +22,7 @@ import {
   getOdooActionError,
   resolveOdooPartnerTitleId,
 } from '../helpers/records';
-import { getOdooId } from '../helpers/supply-chain';
+import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   partner_id: {
@@ -122,6 +122,7 @@ const options = {
       fields: {
         parent_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooPartnerAllowedValues,
         },
         user_id: {
@@ -241,7 +242,11 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
 
       if (obj?.relationship_info) {
         const { parent_id, user_id } = obj.relationship_info;
-        if (parent_id !== undefined) partnerData.parent_id = normalizeRelational(parent_id);
+        if (parent_id !== undefined) {
+          partnerData.parent_id =
+            getOptionalOdooId(parent_id, 'relationship_info.parent_id') ??
+            normalizeRelational(parent_id);
+        }
         if (user_id !== undefined) partnerData.user_id = normalizeRelational(user_id);
       }
 

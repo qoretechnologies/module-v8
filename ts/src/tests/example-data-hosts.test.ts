@@ -41,7 +41,7 @@ const HOSTS: Record<string, string> = {
   odoo: 's.odoo.com',
   'open-weather-map': 'api.openweathermap.org',
   outlook: 'graph.microsoft.com',
-  patreon: 'patreon.com',
+  patreon: 'www.patreon.com',
   paypal: 'sandbox.paypal.com',
   pipedrive: 'api.pipedrive.com',
   quickbooks: 'sandbox-quickbooks.api.intuit.com',
@@ -181,7 +181,13 @@ const conn_opts = {
 };
 
 /** The options that need a particular value */
-const OPTIONS = { accountSid: 'AC1', city: 'x', city_name: 'x', cityName: 'x' };
+const OPTIONS = {
+  accountSid: 'AC1',
+  city: 'x',
+  city_name: 'x',
+  cityName: 'x',
+  spaceId: 'spaces/x',
+};
 
 /** Makes a value for an option */
 const value = (option: any): any => {

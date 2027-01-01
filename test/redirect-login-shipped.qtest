@@ -62,8 +62,10 @@ class ShippedRedirectHandler inherits AbstractHttpRequestHandler {
 
 class RedirectLoginShippedTest inherits QUnit::Test {
     public {
-        const Advice = "The service redirected the request to another server. Enter the final address of the service "
-            "in the connection.";
+        #! the message of a refused request; %s: the other server
+        const Advice = "The service redirected the request to another server (%s), so the request was not sent there. "
+            "The first server may already have carried it out: check before you send it again. Check "
+            "the address in the connection; change it only if you know that this server belongs to the service.";
 
         #! the option with the server, the other options of the connection, an action, and its request
         const Apps = {
@@ -150,12 +152,13 @@ class RedirectLoginShippedTest inherits QUnit::Test {
                 list<hash<auto>> landed = select l, $1.path =~ /landed/;
                 assertTrue((select l, $1.port == own && regex($1.method + " " + $1.path, info.match)).size() > 0,
                     what + sprintf(": the action made its request: %y, %y", l, error.desc));
-                bool refused = info.write && status > 302 && !same;
+                bool refused = info.write && !same;
                 # each request arrives where it is redirected to; Odoo's login is a request of its own
                 hash<string, bool> ports = map {$1.port.toString(): True}, landed;
                 assertEq(refused ? {} : {(same ? own : other).toString(): True}, ports,
                     what + sprintf(": %y, %y", l, error.desc));
-                assertEq(refused, (error.desc ?? "").contains(Advice), what + sprintf(": %y", error.desc));
+                string advice = sprintf(Advice, sprintf("http://127.0.0.1:%d", other));
+                assertEq(refused, (error.desc ?? "").contains(advice), what + sprintf(": %y", error.desc));
                 if (!same) {
                     assertEq((), (select l, $1.port == other && ($1.login || $1.body.val())), what);
                 } else {

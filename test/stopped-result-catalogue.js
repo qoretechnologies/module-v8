@@ -17,7 +17,8 @@ const values = {
     "list": (obj) => [1, number(obj)],
     "hash": (obj) => ({"a": 1, "b": {"c": number(obj)}}),
     "thrown": (obj) => { throw number(obj); },
-    "error": (obj) => { const err = new Error("x"); err.value = number(obj); throw err; },
+    // in a part of the error that the module reads: it reads no other
+    "error": (obj) => { const err = new Error("x"); err.message = number(obj); throw err; },
 };
 
 exports.actionsCatalogue = {

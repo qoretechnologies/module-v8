@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
 import { fetchCalendlyData } from '../helpers/constants';
 import { getCalendlyEventTypeIdAllowedValues } from '../helpers/get-event-type-allowed-values';
@@ -9,6 +10,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getCalendlyEventTypeIdAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -28,7 +30,7 @@ const getEventType = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await fetchCalendlyData<{ resource: Record<string, any> }>({
         token,
-        path: `event_types/${event_type_id}`,
+        path: `event_types/${encodePathId(event_type_id, 'event_type_id', CalendlyError)}`,
       });
 
       return response.resource;

@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { IncomingPhoneNumberInstance } from 'twilio/lib/rest/api/v2010/account/incomingPhoneNumber';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TWILIO_CONN_OPTIONS, TwilioError } from '../constants';
-import { createTwilioClient } from './constants';
+import { createTwilioClient, listTwilioItems } from './constants';
 
 type TTwilioPhoneNumber = IncomingPhoneNumberInstance;
 
@@ -32,7 +32,9 @@ export const getTwilioPhoneNumberAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createTwilioClient(username, password);
 
   try {
-    const phoneNumbers = await client.incomingPhoneNumbers.list({ pageSize: 1000 });
+    const phoneNumbers = await listTwilioItems(client.incomingPhoneNumbers, 'phone numbers', {
+      pageSize: 1000,
+    });
 
     return phoneNumbers.map(mapTwilioPhoneNumberToAllowedValue);
   } catch (error) {

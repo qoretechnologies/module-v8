@@ -2,6 +2,8 @@ import { docs_v1 } from '@googleapis/docs';
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { createGoogleDocsClient } from './constants';
+import { GoogleDocsError } from '../constants';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getGoogleDocsPlaceholdersWithIndex = (
   content: docs_v1.Schema$StructuralElement[] | undefined
@@ -43,7 +45,9 @@ export const getGoogleDocsTemplatePlaceholderAllowedValues: TQoreGetAllowedValue
     context,
     connectionFields: ['token'],
     optionFields: ['template_id'],
+    ErrorClass: GoogleDocsError,
   });
+  checkPathId(template_id, 'template_id', GoogleDocsError);
 
   const client = createGoogleDocsClient(token);
   const document = await client.documents.get({

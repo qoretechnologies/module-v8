@@ -420,8 +420,8 @@
           "message": "Zablokowany adres e-mail do pobrania"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2Jsb2Nr.option.ZW1haWw.desc": {
-          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked.",
-          "message": "Adres e-mail do pobrania z listy blokad. Powinien to być dokładny adres e-mail, który został zablokowany."
+          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "Adres e-mail do pobrania z listy blokad. Powinien to być dokładny adres e-mail, który został zablokowany. Do wyboru jest najwyżej pierwszych 500 adresów; aby użyć innego, wpisz jego ID (name@example.com)."
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.display_name": {
           "source": "Delete blocks",
@@ -456,8 +456,8 @@
           "message": "Lista adresów e-mail do usunięcia"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true.",
-          "message": "Tablica adresów e-mail do usunięcia z listy blokad. Wymagane, jeśli parametr Usuń wszystko nie jest ustawiony na true."
+          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Tablica adresów e-mail do usunięcia z listy blokad. Wymagane, jeśli parametr Usuń wszystko nie jest ustawiony na true. Do wyboru jest najwyżej pierwszych 500 adresów; aby użyć innego, wpisz jego ID (name@example.com). Sprawdź go: błędny ID może dotyczyć innego adresu."
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2FsbF9ib3VuY2Vz.display_name": {
           "source": "Get all bounces",
@@ -636,8 +636,8 @@
           "message": "Adres e-mail do sprawdzenia"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to look up in the global suppression list. Returns the suppression details if found.",
-          "message": "Adres e-mail do wyszukania na liście globalnych wykluczeń. Zwraca szczegóły wykluczenia, jeśli zostanie znaleziony."
+          "source": "The email address to look up in the global suppression list. Returns the suppression details if found. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "Adres e-mail do wyszukania na liście globalnych wykluczeń. Zwraca szczegóły wykluczenia, jeśli zostanie znaleziony. Do wyboru jest najwyżej pierwszych 500 adresów; aby użyć innego, wpisz jego ID (name@example.com)."
         },
         "app.U2VuZEdyaWQ.action.YWRkX2dsb2JhbF9zdXBwcmVzc2lvbnM.display_name": {
           "source": "Add global suppressions",
@@ -684,8 +684,8 @@
           "message": "Adres e-mail do usunięcia"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again.",
-          "message": "Adres e-mail do usunięcia z listy globalnych wykluczeń. Po usunięciu ten adres będzie mógł ponownie otrzymywać wiadomości e-mail."
+          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Adres e-mail do usunięcia z listy globalnych wykluczeń. Po usunięciu ten adres będzie mógł ponownie otrzymywać wiadomości e-mail. Do wyboru jest najwyżej pierwszych 500 adresów; aby użyć innego, wpisz jego ID (name@example.com). Sprawdź go: błędny ID może dotyczyć innego adresu."
         },
         "app.U2VuZEdyaWQ.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create a list",
@@ -888,8 +888,8 @@
           "message": "Identyfikatory kontaktów do usunięcia"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2NvbnRhY3Rz.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed.",
-          "message": "Tablica identyfikatorów kontaktów do usunięcia. Wybierz spośród istniejących kontaktów. Wszystkie wybrane kontakty zostaną trwale usunięte."
+          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Tablica identyfikatorów kontaktów do usunięcia. Wybierz spośród istniejących kontaktów. Wszystkie wybrane kontakty zostaną trwale usunięte. Do wyboru jest najwyżej pierwszych 1000 kontaktów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego kontaktu."
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.display_name": {
           "source": "Remove contacts from list",
@@ -924,8 +924,8 @@
           "message": "Kontakty do usunięcia z listy"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list.",
-          "message": "Tablica identyfikatorów kontaktów do usunięcia z listy. Kontakty pozostaną w bazie danych, ale zostaną odłączone od tej listy."
+          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Tablica identyfikatorów kontaktów do usunięcia z listy. Kontakty pozostaną w bazie danych, ale zostaną odłączone od tej listy. Do wyboru jest najwyżej pierwszych 1000 kontaktów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego kontaktu."
         },
         "app.U2VuZEdyaWQ.action.dmFsaWRhdGVfZW1haWw.display_name": {
           "source": "Validate email",

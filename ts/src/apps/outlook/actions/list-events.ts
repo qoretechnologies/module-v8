@@ -9,6 +9,7 @@ import {
 import { OUTLOOK_APP_NAME } from '../constants';
 import { getOutlookCalendarIdAllowedValues } from '../helpers/get-calendar-id-allowed-values';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 const options = {
   calendarId: {
@@ -167,16 +168,17 @@ const ListOutlookEvents = QoreAppCreator.createLocalizedAction<typeof options>({
         request = request.filter(`end/dateTime le '${end}'`);
       }
 
-      let response: PageCollection = await request.get();
+      const seen = new Set<string>();
+      let response: PageCollection | undefined = await request.get();
 
-      while (response.value.length > 0 && result.length < limit) {
+      while (response && result.length < limit) {
         result.push(...(response.value as Event[]));
 
-        if (result.length < limit && response['@odata.nextLink']) {
-          response = await client.api(response['@odata.nextLink']).get();
-        } else {
+        if (result.length >= limit) {
           break;
         }
+
+        response = await readNextGraphPage(client, response, seen, 'Outlook, events');
       }
 
       return result.slice(0, limit);

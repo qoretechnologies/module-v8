@@ -3,7 +3,7 @@ import { MessageListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/accoun
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
+import { createTwilioClient, listTwilioItems, TWILIO_MAX_PAGE_SIZE } from '../helpers/constants';
 import { TwilioMessageResponseType } from '../response-types/message';
 import { getTwilioPhoneNumberAllowedValues } from '../helpers/get-phone-number-allowed-values';
 
@@ -103,7 +103,7 @@ const fetchLatestMessages = async (
       ...(options.limit ? { limit: options.limit } : { pageSize: TWILIO_MAX_PAGE_SIZE }),
     };
 
-    return await client.messages.list(listOptions);
+    return await listTwilioItems(client.messages, 'messages', listOptions);
   } catch (error) {
     throw new TwilioError(`Failed to fetch latest messages: ${error.message || error}`);
   }

@@ -7,6 +7,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { CANVA_APP_NAME } from '../constants';
+import { nameListByPath, nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 export const CANVA_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const CANVA_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -142,6 +143,7 @@ export const fetchCanvaPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
   let continuation: string | undefined;
 
   do {
@@ -169,15 +171,18 @@ export const fetchCanvaPaginatedRecords = async <
 
     const objectData = get(response, object) as ItemType[] | undefined;
 
-    if (!objectData?.length) {
-      break;
-    }
-
-    items.push(...objectData);
+    items.push(...(objectData ?? []));
 
     if (items.length < maxResults) {
-      continuation = response.continuation;
-      await delay(fetchDelay);
+      continuation = nextListPositionIfAny(
+        response.continuation,
+        seen,
+        nameListByPath('Canva', options.path),
+        objectData?.length ?? 0
+      );
+      if (continuation) {
+        await delay(fetchDelay);
+      }
     } else {
       continuation = undefined;
     }

@@ -5,6 +5,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getGoogleAdsCustomerFromContext } from './constants';
+import { googleAdsId } from './typed-id';
 
 export const getGoogleAdsAdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -25,7 +26,7 @@ export const getGoogleAdsAdAllowedValues: TQoreGetAllowedValuesFunction<
   `;
 
   if (adGroupId) {
-    query += ` AND ad_group.id = ${adGroupId}`;
+    query += ` AND ad_group.id = ${googleAdsId(adGroupId, 'ad_group_id')}`;
   }
 
   query += ` ORDER BY ad_group_ad.ad.id ASC LIMIT 1000`;

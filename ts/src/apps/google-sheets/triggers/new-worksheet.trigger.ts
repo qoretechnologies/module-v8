@@ -4,6 +4,7 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_SHEETS_APP_NAME,
@@ -13,6 +14,7 @@ const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
     spreadsheet_id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getGoogleDriveFileIdAllowedValues,
     },
   },
@@ -23,6 +25,7 @@ const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     const getItems = () => {
       return fetchLatestSheets(token, spreadsheet_id);
@@ -45,6 +48,7 @@ const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     const sheets = await fetchLatestSheets(token, spreadsheet_id);
 

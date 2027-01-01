@@ -6,6 +6,8 @@ import {
 import { delay, getQoreContextRequiredValues } from '../../../global/helpers';
 import { NotionError } from '../constants';
 import { createNotionClient, NOTION_FETCH_DELAY } from './constants';
+import { nextListPosition } from '../../../global/helpers/list-position';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const MAX_ITEMS = 500;
 
@@ -24,10 +26,11 @@ export const getNotionDataSourceItemAllowedValues: TQoreGetAllowedValuesFunction
     const client = createNotionClient(token);
     const allDataSourceItems: IQoreAllowedValue<string>[] = [];
     let nextCursor: string | undefined = undefined;
+    const seen = new Set<string>();
 
     do {
       const response = await client.dataSources.query({
-        data_source_id,
+        data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
         start_cursor: nextCursor,
         page_size: 100,
         sorts: [
@@ -62,12 +65,18 @@ export const getNotionDataSourceItemAllowedValues: TQoreGetAllowedValuesFunction
         })
       );
 
-      nextCursor = response.next_cursor || undefined;
+      nextCursor = undefined;
 
-      if (nextCursor) {
+      if (response.has_more && allDataSourceItems.length < MAX_ITEMS) {
+        nextCursor = nextListPosition(
+          response.next_cursor,
+          seen,
+          'Notion, items of a data source',
+          dataSourceItems.length
+        );
         await delay(NOTION_FETCH_DELAY);
       }
-    } while (nextCursor && allDataSourceItems.length < MAX_ITEMS);
+    } while (nextCursor);
 
     return allDataSourceItems;
   } catch (error) {

@@ -4,8 +4,10 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { extractHelpScoutErrorMessage, HelpScoutError } from '../constants';
 import { fetchHelpScoutAllowedValues } from './constants';
+import { typedId } from './typed-id';
 
 type THelpScoutThread = {
   id: number;
@@ -46,12 +48,14 @@ export const getHelpScoutThreadAllowedValues: TQoreGetAllowedValuesFunction<
       ErrorClass: HelpScoutError,
     });
 
+    const checkedConversationId = typedId(conversationId, 'conversationId');
+
     return await fetchHelpScoutAllowedValues({
       token,
       method: 'GET',
       object: 'threads',
       mapItemToAllowedValue,
-      path: `conversations/${conversationId}/threads`,
+      path: apiPath`conversations/${checkedConversationId}/threads`,
     });
   } catch (error) {
     if (error instanceof HelpScoutError) {

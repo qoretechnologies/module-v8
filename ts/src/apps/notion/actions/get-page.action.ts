@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionPageAllowedValues } from '../helpers/get-page-allowed-values';
@@ -16,6 +17,7 @@ const action = 'get_page';
 const options = {
   page_id: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getNotionPageAllowedValues,
     required: true,
   },
@@ -37,7 +39,7 @@ const getPage = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createNotionClient(token);
       const response = (await client.pages.retrieve({
-        page_id,
+        page_id: encodePathId(page_id, 'page_id', NotionError),
       })) as PageObjectResponse;
 
       const pageProperties = response.properties;

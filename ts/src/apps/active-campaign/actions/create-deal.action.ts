@@ -8,6 +8,7 @@ import { getActiveCampaignGroupAllowedValues } from '../helpers/get-group-allowe
 import { getActiveCampaignDealStageAllowedValues } from '../helpers/get-stage-id-allowed-values';
 import { getActiveCampaignUserAllowedValues } from '../helpers/get-user-id-allowed-values';
 import { CreateUpdateDealResponseType } from '../response-types';
+import { optionalId } from '../helpers/typed-id';
 
 const action = 'create_deal';
 
@@ -19,11 +20,13 @@ const options = {
   account: {
     type: 'string',
     required_groups: ['create_deal'],
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignAccountAllowedValues,
   },
   contact: {
     type: 'string',
     required_groups: ['create_deal'],
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignContactAllowedValues,
   },
   value: {
@@ -59,6 +62,7 @@ const options = {
     type: 'string',
     required: false,
     preselected: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignUserAllowedValues,
   },
   percent: {
@@ -106,11 +110,11 @@ const createContact = QoreAppCreator.createLocalizedAction<typeof options>({
           title,
           value,
           currency,
-          ...(account && { account }),
-          ...(contact && { contact }),
+          ...(account && { account: optionalId(account, 'account') }),
+          ...(contact && { contact: optionalId(contact, 'contact') }),
           ...(stage && { stage }),
           ...(group && { group }),
-          ...(owner && { owner }),
+          ...(owner && { owner: optionalId(owner, 'owner') }),
           ...(percent && { percent }),
           ...(description && { description }),
           ...(status && { status }),

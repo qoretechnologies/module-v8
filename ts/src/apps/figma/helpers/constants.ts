@@ -6,6 +6,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { FIGMA_APP_NAME } from '../constants';
+import { nameListByPath, nextListPositionIfAny } from '../../../global/helpers/list-position';
 
 export const FIGMA_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const FIGMA_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -131,6 +132,7 @@ export const fetchFigmaPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
   let nextPage: string | undefined;
 
   do {
@@ -157,15 +159,18 @@ export const fetchFigmaPaginatedRecords = async <
 
     const objectData = get(response, object) as ItemType[] | undefined;
 
-    if (!objectData?.length) {
-      break;
-    }
-
-    items.push(...objectData);
+    items.push(...(objectData ?? []));
 
     if (items.length < maxResults) {
-      nextPage = response.pagination?.next_page;
-      await delay(fetchDelay);
+      nextPage = nextListPositionIfAny(
+        response.pagination?.next_page,
+        seen,
+        nameListByPath('Figma', options.path),
+        objectData?.length ?? 0
+      );
+      if (nextPage) {
+        await delay(fetchDelay);
+      }
     } else {
       nextPage = undefined;
     }

@@ -544,8 +544,8 @@
           "message": "Унікальний ідентифікатор рахунку"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "The QuickBooks account ID to retrieve detailed information for",
-          "message": "ID рахунку в QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks account ID to retrieve detailed information for. The list of choices has at most the 500 most recent accounts; for another one, type its ID",
+          "message": "ID рахунку в QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших облікових записів; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -884,8 +884,8 @@
           "message": "Постачальник, який виставляє рахунок"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who is issuing this bill",
-          "message": "Унікальний ідентифікатор постачальника, який виставляє цей рахунок"
+          "source": "The unique identifier of the vendor who is issuing this bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "Унікальний ідентифікатор постачальника, який виставляє цей рахунок. Для вибору доступні щонайбільше 500 найновіших постачальників; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого постачальника"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -928,8 +928,8 @@
           "message": "Унікальний ідентифікатор рахунка для видалення"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID that you want to permanently remove",
-          "message": "Ідентифікатор рахунка QuickBooks, який ви хочете назавжди видалити"
+          "source": "The QuickBooks bill ID that you want to permanently remove. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "Ідентифікатор рахунка QuickBooks, який ви хочете назавжди видалити. Для вибору доступні щонайбільше 500 найновіших рахунків до сплати; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рахунка до сплати"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.display_name": {
           "source": "Get bill",
@@ -952,8 +952,8 @@
           "message": "Унікальний ідентифікатор рахунка"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2JpbGw.option.aWQ.desc": {
-          "source": "The QuickBooks bill ID to retrieve detailed information for",
-          "message": "ID рахунка в QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks bill ID to retrieve detailed information for. The list of choices has at most the 500 most recent bills; for another one, type its ID",
+          "message": "ID рахунка в QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших рахунків до сплати; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9iaWxscw.display_name": {
           "source": "List bills",
@@ -1276,8 +1276,8 @@
           "message": "Унікальний ідентифікатор рахунка для оновлення"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.YmlsbF9pZA.desc": {
-          "source": "The QuickBooks bill ID that you want to update",
-          "message": "Ідентифікатор рахунка в QuickBooks, який потрібно оновити"
+          "source": "The QuickBooks bill ID that you want to update. The list of choices has at most the 500 most recent bills; for another one, type its ID. Check it: a wrong ID can hit another bill",
+          "message": "Ідентифікатор рахунка в QuickBooks, який потрібно оновити. Для вибору доступні щонайбільше 500 найновіших рахунків до сплати; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рахунка до сплати"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.display_name": {
           "source": "Vendor ID",
@@ -1288,8 +1288,8 @@
           "message": "Постачальник, пов'язаний із рахунком"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.dmVuZG9yX2lk.desc": {
-          "source": "The unique identifier of the vendor who issued the bill",
-          "message": "Унікальний ідентифікатор постачальника, який виставив рахунок"
+          "source": "The unique identifier of the vendor who issued the bill. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "Унікальний ідентифікатор постачальника, який виставив рахунок. Для вибору доступні щонайбільше 500 найновіших постачальників; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого постачальника"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2JpbGw.option.bGluZV9pdGVtX3R5cGU.display_name": {
           "source": "Line item type",
@@ -1332,8 +1332,8 @@
           "message": "Унікальний ідентифікатор кредит-ноти"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2NyZWRpdF9tZW1v.option.aWQ.desc": {
-          "source": "The QuickBooks credit memo ID to retrieve detailed information for",
-          "message": "ID кредит-ноти в QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks credit memo ID to retrieve detailed information for. The list of choices has at most the 500 most recent credit memos; for another one, type its ID",
+          "message": "ID кредит-ноти в QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших кредит-нот; для іншої введіть її ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jcmVkaXRfbWVtb3M.display_name": {
           "source": "List credit memos",
@@ -1956,8 +1956,8 @@
           "message": "Унікальний ідентифікатор клієнта"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2N1c3RvbWVy.option.aWQ.desc": {
-          "source": "The QuickBooks customer ID to retrieve detailed information for",
-          "message": "ID клієнта в QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks customer ID to retrieve detailed information for. The list of choices has at most the 500 most recent customers; for another one, type its ID",
+          "message": "ID клієнта в QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -2352,8 +2352,8 @@
           "message": "Унікальний ідентифікатор клієнта для оновлення"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The QuickBooks customer ID that you want to update",
-          "message": "Ідентифікатор клієнта в QuickBooks, якого ви хочете оновити"
+          "source": "The QuickBooks customer ID that you want to update. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Ідентифікатор клієнта в QuickBooks, якого ви хочете оновити. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2N1c3RvbWVy.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",
@@ -2640,8 +2640,8 @@
           "message": "Унікальний ідентифікатор депозиту"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2RlcG9zaXQ.option.aWQ.desc": {
-          "source": "The QuickBooks deposit ID to retrieve detailed information for",
-          "message": "ID депозиту в QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks deposit ID to retrieve detailed information for. The list of choices has at most the 500 most recent deposits; for another one, type its ID",
+          "message": "ID депозиту в QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших депозитів; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9kZXBvc2l0cw.display_name": {
           "source": "List deposits",
@@ -2924,8 +2924,8 @@
           "message": "Клієнт для цього кошторису"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this estimate",
-          "message": "Унікальний ідентифікатор клієнта, який отримає цей кошторис"
+          "source": "The unique identifier of the customer who will receive this estimate. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Унікальний ідентифікатор клієнта, який отримає цей кошторис. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -2984,8 +2984,8 @@
           "message": "Товар для цього рядка"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being estimated",
-          "message": "Унікальний ідентифікатор товару, який оцінюється"
+          "source": "The unique identifier of the item being estimated. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Унікальний ідентифікатор товару, який оцінюється. Для вибору доступні щонайбільше 500 найновіших позицій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої позиції"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2VzdGltYXRl.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3056,8 +3056,8 @@
           "message": "Унікальний ідентифікатор кошторису для видалення"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID that you want to permanently remove",
-          "message": "Ідентифікатор кошторису QuickBooks, який ви хочете назавжди видалити"
+          "source": "The QuickBooks estimate ID that you want to permanently remove. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "Ідентифікатор кошторису QuickBooks, який ви хочете назавжди видалити. Для вибору доступні щонайбільше 500 найновіших кошторисів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого кошторису"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.display_name": {
           "source": "Get estimate",
@@ -3080,8 +3080,8 @@
           "message": "Унікальний ідентифікатор кошторису"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2VzdGltYXRl.option.aWQ.desc": {
-          "source": "The QuickBooks estimate ID to retrieve detailed information for",
-          "message": "ID кошторису в QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks estimate ID to retrieve detailed information for. The list of choices has at most the 500 most recent estimates; for another one, type its ID",
+          "message": "ID кошторису в QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших кошторисів; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9lc3RpbWF0ZXM.display_name": {
           "source": "List estimates",
@@ -3428,8 +3428,8 @@
           "message": "Клієнт для цього рахунка-фактури"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "Унікальний ідентифікатор клієнта, який отримає цей рахунок-фактуру"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Унікальний ідентифікатор клієнта, який отримає цей рахунок-фактуру. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -3488,8 +3488,8 @@
           "message": "Товар для цього рядка"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "Унікальний ідентифікатор товару, який включається в рахунок"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Унікальний ідентифікатор товару, який включається в рахунок. Для вибору доступні щонайбільше 500 найновіших позицій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої позиції"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3560,8 +3560,8 @@
           "message": "Кошторис для перетворення"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2ludm9pY2VfZnJvbV9lc3RpbWF0ZQ.option.ZXN0aW1hdGVfaWQ.desc": {
-          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted",
-          "message": "Унікальний ідентифікатор кошторису для перетворення на рахунок-фактуру. Перетворювати можна лише кошториси зі статусом Pending та Accepted"
+          "source": "The unique identifier of the estimate to convert into an invoice. Only Pending and Accepted estimates can be converted. The list of choices has at most the 500 most recent estimates; for another one, type its ID. Check it: a wrong ID can hit another estimate",
+          "message": "Унікальний ідентифікатор кошторису для перетворення на рахунок-фактуру. Перетворювати можна лише кошториси зі статусом Pending та Accepted. Для вибору доступні щонайбільше 500 найновіших кошторисів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого кошторису"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.display_name": {
           "source": "Delete invoice",
@@ -3584,8 +3584,8 @@
           "message": "Унікальний ідентифікатор рахунка-фактури для видалення"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID that you want to permanently remove",
-          "message": "Ідентифікатор рахунка-фактури QuickBooks, який ви хочете назавжди видалити"
+          "source": "The QuickBooks invoice ID that you want to permanently remove. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "Ідентифікатор рахунка-фактури QuickBooks, який ви хочете назавжди видалити. Для вибору доступні щонайбільше 500 найновіших рахунків-фактур; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рахунка-фактури"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.display_name": {
           "source": "Get invoice",
@@ -3608,8 +3608,8 @@
           "message": "Унікальний ідентифікатор рахунка-фактури"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2ludm9pY2U.option.aWQ.desc": {
-          "source": "The QuickBooks invoice ID to retrieve detailed information for",
-          "message": "Ідентифікатор рахунка-фактури QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks invoice ID to retrieve detailed information for. The list of choices has at most the 500 most recent invoices; for another one, type its ID",
+          "message": "Ідентифікатор рахунка-фактури QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших рахунків-фактур; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pbnZvaWNlcw.display_name": {
           "source": "List invoices",
@@ -4028,8 +4028,8 @@
           "message": "Унікальний ідентифікатор рахунка-фактури для оновлення"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.aW52b2ljZV9pZA.desc": {
-          "source": "The QuickBooks invoice ID that you want to update",
-          "message": "Ідентифікатор рахунка-фактури в QuickBooks, який ви хочете оновити"
+          "source": "The QuickBooks invoice ID that you want to update. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "Ідентифікатор рахунка-фактури в QuickBooks, який ви хочете оновити. Для вибору доступні щонайбільше 500 найновіших рахунків-фактур; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рахунка-фактури"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.display_name": {
           "source": "Customer",
@@ -4040,8 +4040,8 @@
           "message": "Клієнт для цього рахунка-фактури"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who will receive this invoice",
-          "message": "Унікальний ідентифікатор клієнта, який отримає цей рахунок-фактуру"
+          "source": "The unique identifier of the customer who will receive this invoice. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Унікальний ідентифікатор клієнта, який отримає цей рахунок-фактуру. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -4100,8 +4100,8 @@
           "message": "Товар для цього рядка"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being invoiced",
-          "message": "Унікальний ідентифікатор товару, який включається в рахунок"
+          "source": "The unique identifier of the item being invoiced. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Унікальний ідентифікатор товару, який включається в рахунок. Для вибору доступні щонайбільше 500 найновіших позицій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої позиції"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX2ludm9pY2U.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4208,8 +4208,8 @@
           "message": "Рахунок доходів для цієї позиції"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.aW5jb21lX2FjY291bnRfaWQ.desc": {
-          "source": "The unique identifier of the account that will be credited when this item is sold",
-          "message": "Унікальний ідентифікатор рахунку, який кредитується під час продажу цієї позиції"
+          "source": "The unique identifier of the account that will be credited when this item is sold. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Унікальний ідентифікатор рахунку, який кредитується під час продажу цієї позиції. Для вибору доступні щонайбільше 500 найновіших облікових записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого облікового запису"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.display_name": {
           "source": "Expense account ID",
@@ -4220,8 +4220,8 @@
           "message": "Рахунок витрат для цієї позиції"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX2l0ZW0.option.ZXhwZW5zZV9hY2NvdW50X2lk.desc": {
-          "source": "The unique identifier of the account that will be debited when this item is purchased",
-          "message": "Унікальний ідентифікатор рахунку, який дебетується під час купівлі цієї позиції"
+          "source": "The unique identifier of the account that will be debited when this item is purchased. The list of choices has at most the 500 most recent accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Унікальний ідентифікатор рахунку, який дебетується під час купівлі цієї позиції. Для вибору доступні щонайбільше 500 найновіших облікових записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого облікового запису"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.display_name": {
           "source": "Get item",
@@ -4244,8 +4244,8 @@
           "message": "Унікальний ідентифікатор елемента"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2l0ZW0.option.aWQ.desc": {
-          "source": "The QuickBooks item ID to retrieve detailed information for",
-          "message": "Ідентифікатор елемента QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks item ID to retrieve detailed information for. The list of choices has at most the 500 most recent items; for another one, type its ID",
+          "message": "Ідентифікатор елемента QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших позицій; для іншої введіть її ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9pdGVtcw.display_name": {
           "source": "List items",
@@ -4576,8 +4576,8 @@
           "message": "Унікальний ідентифікатор запису журналу"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X2pvdXJuYWxfZW50cnk.option.aWQ.desc": {
-          "source": "The QuickBooks journal entry ID to retrieve detailed information for",
-          "message": "Ідентифікатор запису журналу QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks journal entry ID to retrieve detailed information for. The list of choices has at most the 500 most recent journal entries; for another one, type its ID",
+          "message": "Ідентифікатор запису журналу QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших бухгалтерських записів; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9qb3VybmFsX2VudHJpZXM.display_name": {
           "source": "List journal entries",
@@ -4892,8 +4892,8 @@
           "message": "Клієнт, який здійснює платіж"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.Y3VzdG9tZXI.desc": {
-          "source": "The unique identifier of the customer who is making this payment",
-          "message": "Унікальний ідентифікатор клієнта, який здійснює цей платіж"
+          "source": "The unique identifier of the customer who is making this payment. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Унікальний ідентифікатор клієнта, який здійснює цей платіж. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.dG90YWxfYW1vdW50.display_name": {
           "source": "Total amount",
@@ -4916,8 +4916,8 @@
           "message": "Рахунки-фактури для застосування платежу"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.aW52b2ljZV9pZHM.desc": {
-          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices",
-          "message": "Список ID рахунків-фактур, до яких прив'язується цей платіж. Сума платежу буде рівномірно розподілена між зазначеними рахунками-фактурами"
+          "source": "A list of invoice IDs to link this payment to. The payment amount will be distributed evenly across the specified invoices. The list of choices has at most the 500 most recent invoices; for another one, type its ID. Check it: a wrong ID can hit another invoice",
+          "message": "Список ID рахунків-фактур, до яких прив'язується цей платіж. Сума платежу буде рівномірно розподілена між зазначеними рахунками-фактурами. Для вибору доступні щонайбільше 500 найновіших рахунків-фактур; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рахунка-фактури"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3BheW1lbnQ.option.cGF5bWVudF9kYXRl.display_name": {
           "source": "Payment date",
@@ -4964,8 +4964,8 @@
           "message": "Унікальний ідентифікатор платежу"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID to retrieve detailed information for",
-          "message": "Ідентифікатор платежу QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks payment ID to retrieve detailed information for. The list of choices has at most the 500 most recent payments; for another one, type its ID",
+          "message": "Ідентифікатор платежу QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших платежів; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wYXltZW50cw.display_name": {
           "source": "List payments",
@@ -5280,8 +5280,8 @@
           "message": "Унікальний ідентифікатор платежу, який потрібно видалити"
         },
         "app.UXVpY2tib29rcw.action.ZGVsZXRlX3BheW1lbnQ.option.aWQ.desc": {
-          "source": "The QuickBooks payment ID that you want to permanently remove",
-          "message": "Ідентифікатор платежу QuickBooks, який ви хочете назавжди видалити"
+          "source": "The QuickBooks payment ID that you want to permanently remove. The list of choices has at most the 500 most recent payments; for another one, type its ID. Check it: a wrong ID can hit another payment",
+          "message": "Ідентифікатор платежу QuickBooks, який ви хочете назавжди видалити. Для вибору доступні щонайбільше 500 найновіших платежів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого платежу"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -5304,8 +5304,8 @@
           "message": "Унікальний ідентифікатор замовлення на купівлю"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.aWQ.desc": {
-          "source": "The QuickBooks purchase order ID to retrieve detailed information for",
-          "message": "Ідентифікатор замовлення на купівлю QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks purchase order ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchase orders; for another one, type its ID",
+          "message": "Ідентифікатор замовлення на купівлю QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших замовлень на купівлю; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZV9vcmRlcnM.display_name": {
           "source": "List purchase orders",
@@ -5612,8 +5612,8 @@
           "message": "Унікальний ідентифікатор купівлі"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3B1cmNoYXNl.option.aWQ.desc": {
-          "source": "The QuickBooks purchase ID to retrieve detailed information for",
-          "message": "Ідентифікатор купівлі QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks purchase ID to retrieve detailed information for. The list of choices has at most the 500 most recent purchases; for another one, type its ID",
+          "message": "Ідентифікатор купівлі QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших покупок; для іншої введіть її ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9wdXJjaGFzZXM.display_name": {
           "source": "List purchases",
@@ -5920,8 +5920,8 @@
           "message": "Клієнт, який отримує відшкодування"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.Y3VzdG9tZXJfaWQ.desc": {
-          "source": "The unique identifier of the customer who will receive this refund",
-          "message": "Унікальний ідентифікатор клієнта, який отримає це повернення коштів"
+          "source": "The unique identifier of the customer who will receive this refund. The list of choices has at most the 500 most recent customers; for another one, type its ID. Check it: a wrong ID can hit another customer",
+          "message": "Унікальний ідентифікатор клієнта, який отримає це повернення коштів. Для вибору доступні щонайбільше 500 найновіших клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого клієнта"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.display_name": {
           "source": "Line items",
@@ -5980,8 +5980,8 @@
           "message": "Товар для цього рядка"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.aXRlbV9pZA.desc": {
-          "source": "The unique identifier of the item being refunded",
-          "message": "Унікальний ідентифікатор товару, який повертається"
+          "source": "The unique identifier of the item being refunded. The list of choices has at most the 500 most recent items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Унікальний ідентифікатор товару, який повертається. Для вибору доступні щонайбільше 500 найновіших позицій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої позиції"
         },
         "app.UXVpY2tib29rcw.action.Y3JlYXRlX3JlZnVuZF9yZWNlaXB0.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -6052,8 +6052,8 @@
           "message": "Унікальний ідентифікатор квитанції про повернення коштів"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3JlZnVuZF9yZWNlaXB0.option.aWQ.desc": {
-          "source": "The QuickBooks refund receipt ID to retrieve detailed information for",
-          "message": "Ідентифікатор квитанції про повернення коштів QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks refund receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent refund receipts; for another one, type its ID",
+          "message": "Ідентифікатор квитанції про повернення коштів QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших квитанцій про повернення; для іншої введіть її ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9yZWZ1bmRfcmVjZWlwdHM.display_name": {
           "source": "List refund receipts",
@@ -6376,8 +6376,8 @@
           "message": "Унікальний ідентифікатор квитанції про продаж"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3NhbGVzX3JlY2VpcHQ.option.aWQ.desc": {
-          "source": "The QuickBooks sales receipt ID to retrieve detailed information for",
-          "message": "Ідентифікатор квитанції про продаж QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks sales receipt ID to retrieve detailed information for. The list of choices has at most the 500 most recent sales receipts; for another one, type its ID",
+          "message": "Ідентифікатор квитанції про продаж QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших квитанцій про продаж; для іншої введіть її ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF9zYWxlc19yZWNlaXB0cw.display_name": {
           "source": "List sales receipts",
@@ -6860,8 +6860,8 @@
           "message": "Унікальний ідентифікатор постачальника"
         },
         "app.UXVpY2tib29rcw.action.Z2V0X3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID to retrieve detailed information for",
-          "message": "Ідентифікатор постачальника QuickBooks для отримання детальної інформації"
+          "source": "The QuickBooks vendor ID to retrieve detailed information for. The list of choices has at most the 500 most recent vendors; for another one, type its ID",
+          "message": "Ідентифікатор постачальника QuickBooks для отримання детальної інформації. Для вибору доступні щонайбільше 500 найновіших постачальників; для іншого введіть його ID"
         },
         "app.UXVpY2tib29rcw.action.bGlzdF92ZW5kb3Jz.display_name": {
           "source": "List vendors",
@@ -7208,8 +7208,8 @@
           "message": "Унікальний ідентифікатор постачальника для оновлення"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.aWQ.desc": {
-          "source": "The QuickBooks vendor ID that you want to update",
-          "message": "Ідентифікатор постачальника в QuickBooks, якого ви хочете оновити"
+          "source": "The QuickBooks vendor ID that you want to update. The list of choices has at most the 500 most recent vendors; for another one, type its ID. Check it: a wrong ID can hit another vendor",
+          "message": "Ідентифікатор постачальника в QuickBooks, якого ви хочете оновити. Для вибору доступні щонайбільше 500 найновіших постачальників; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого постачальника"
         },
         "app.UXVpY2tib29rcw.action.dXBkYXRlX3ZlbmRvcg.option.ZGlzcGxheV9uYW1l.display_name": {
           "source": "Display name",

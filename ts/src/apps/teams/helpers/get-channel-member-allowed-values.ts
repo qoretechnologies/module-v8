@@ -5,6 +5,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getTeamsChannelMembersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -30,11 +31,12 @@ export const getTeamsChannelMembersAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
-    let response: PageCollection = await client
+    const seen = new Set<string>();
+    let response: PageCollection | undefined = await client
       .api(`/teams/${teamId}/channels/${channelId}/members`)
       .get();
 
-    while (response.value.length > 0) {
+    while (response) {
       for (const member of response.value) {
         allowedValues.push({
           display_name: member.displayName || member.email,
@@ -43,11 +45,7 @@ export const getTeamsChannelMembersAllowedValues: TQoreGetAllowedValuesFunction<
         });
       }
 
-      if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
-      } else {
-        break;
-      }
+      response = await readNextGraphPage(client, response, seen, 'Teams, members of a channel');
     }
 
     return allowedValues;

@@ -420,8 +420,8 @@
           "message": "Zablokovaná e-mailová adresa na načítanie"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2Jsb2Nr.option.ZW1haWw.desc": {
-          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked.",
-          "message": "E-mailová adresa, ktorú chcete načítať zo zoznamu blokovaní. Toto by mala byť presná e-mailová adresa, ktorá bola zablokovaná."
+          "source": "The email address to retrieve from the blocks list. This should be the exact email address that was blocked. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "E-mailová adresa, ktorú chcete načítať zo zoznamu blokovaní. Toto by mala byť presná e-mailová adresa, ktorá bola zablokovaná. Ponuka obsahuje najviac prvých 500 adries; pre inú zadajte jej ID (name@example.com)."
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.display_name": {
           "source": "Delete blocks",
@@ -456,8 +456,8 @@
           "message": "Zoznam e-mailových adries na vymazanie"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2Jsb2Nrcw.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true.",
-          "message": "Pole e-mailových adries na odstránenie zo zoznamu blokovaní. Povinné, ak nie je Delete All nastavené na true."
+          "source": "An array of email addresses to remove from the blocks list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Pole e-mailových adries na odstránenie zo zoznamu blokovaní. Povinné, ak nie je Delete All nastavené na true. Ponuka obsahuje najviac prvých 500 adries; pre inú zadajte jej ID (name@example.com). Skontrolujte ho: nesprávne ID môže zasiahnuť inú adresu."
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2FsbF9ib3VuY2Vz.display_name": {
           "source": "Get all bounces",
@@ -636,8 +636,8 @@
           "message": "E-mailová adresa na kontrolu"
         },
         "app.U2VuZEdyaWQ.action.Z2V0X2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to look up in the global suppression list. Returns the suppression details if found.",
-          "message": "E-mailová adresa, ktorú chcete vyhľadať v globálnom zozname potlačení. Ak sa nájde, vráti podrobnosti o potlačení."
+          "source": "The email address to look up in the global suppression list. Returns the suppression details if found. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com).",
+          "message": "E-mailová adresa, ktorú chcete vyhľadať v globálnom zozname potlačení. Ak sa nájde, vráti podrobnosti o potlačení. Ponuka obsahuje najviac prvých 500 adries; pre inú zadajte jej ID (name@example.com)."
         },
         "app.U2VuZEdyaWQ.action.YWRkX2dsb2JhbF9zdXBwcmVzc2lvbnM.display_name": {
           "source": "Add global suppressions",
@@ -684,8 +684,8 @@
           "message": "E-mailová adresa na odstránenie"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2dsb2JhbF9zdXBwcmVzc2lvbg.option.ZW1haWw.desc": {
-          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again.",
-          "message": "E-mailová adresa, ktorú chcete odstrániť z globálneho zoznamu potlačení. Po odstránení bude táto adresa opäť schopná prijímať e-maily."
+          "source": "The email address to remove from the global suppression list. Once removed, this address will be able to receive emails again. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "E-mailová adresa, ktorú chcete odstrániť z globálneho zoznamu potlačení. Po odstránení bude táto adresa opäť schopná prijímať e-maily. Ponuka obsahuje najviac prvých 500 adries; pre inú zadajte jej ID (name@example.com). Skontrolujte ho: nesprávne ID môže zasiahnuť inú adresu."
         },
         "app.U2VuZEdyaWQ.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create a list",
@@ -888,8 +888,8 @@
           "message": "ID kontaktov na vymazanie"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2NvbnRhY3Rz.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed.",
-          "message": "Pole ID kontaktov na vymazanie. Vyberte zo svojich existujúcich kontaktov. Všetky vybrané kontakty budú natrvalo odstránené."
+          "source": "An array of contact IDs to delete. Select from your existing contacts. All selected contacts will be permanently removed. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Pole ID kontaktov na vymazanie. Vyberte zo svojich existujúcich kontaktov. Všetky vybrané kontakty budú natrvalo odstránené. Ponuka obsahuje najviac prvých 1000 kontaktov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný kontakt."
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.display_name": {
           "source": "Remove contacts from list",
@@ -924,8 +924,8 @@
           "message": "Kontakty, ktoré sa majú odstrániť zo zoznamu"
         },
         "app.U2VuZEdyaWQ.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.Y29udGFjdElkcw.desc": {
-          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list.",
-          "message": "Pole identifikátorov kontaktov (ID), ktoré sa majú odstrániť zo zoznamu. Kontakty zostanú vo vašej databáze, ale ich prepojenie s týmto zoznamom sa zruší."
+          "source": "An array of contact IDs to remove from the list. The contacts will remain in your database but will be unlinked from this list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Pole identifikátorov kontaktov (ID), ktoré sa majú odstrániť zo zoznamu. Kontakty zostanú vo vašej databáze, ale ich prepojenie s týmto zoznamom sa zruší. Ponuka obsahuje najviac prvých 1000 kontaktov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný kontakt."
         },
         "app.U2VuZEdyaWQ.action.dmFsaWRhdGVfZW1haWw.display_name": {
           "source": "Validate email",

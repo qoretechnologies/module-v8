@@ -6,12 +6,14 @@
 
     The @ref V8::TypeScriptProgram "TypeScriptProgram" class extends @ref V8::JavaScriptProgram "JavaScriptProgram"
     to support TypeScript source code. TypeScript is transpiled to JavaScript at runtime using Node.js's built-in
-    \c stripTypeScriptTypes() API (Node.js 22.13+ builds with TypeScript support), which handles type stripping, enum transformation, and
-    namespace transformation. Node.js builds without that compiler use the separate \c typescript package.
+    \c stripTypeScriptTypes() API (Node.js builds with TypeScript support), which handles type stripping, enum
+    transformation, and namespace transformation. Node.js builds without that compiler use the separate
+    \c typescript package.
 
     @section v8_ts_requirements Requirements
 
-    - Node.js 22.13+ provides \c stripTypeScriptTypes() when compiled with TypeScript support.
+    - The module needs Node.js 22.20 or a newer 22.x, or Node.js 24.3 or newer.
+    - Node.js provides \c stripTypeScriptTypes() (from 22.13 on) when compiled with TypeScript support.
       Builds without that support (including Debian/Ubuntu's Node.js) use the separately installed
       \c typescript compiler package; install \c node-typescript on Debian/Ubuntu.
       Both implementations preserve ES module syntax and report syntax errors before execution.

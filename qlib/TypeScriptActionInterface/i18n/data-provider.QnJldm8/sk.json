@@ -1104,8 +1104,8 @@
           "message": "Prepojiť obchody s firmou"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company.",
-          "message": "Pole ID obchodov na prepojenie s touto firmou."
+          "source": "Array of deal IDs to associate with this company. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Pole ID obchodov na prepojenie s touto firmou. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný obchod."
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbXBhbnk.display_name": {
           "source": "Delete company",
@@ -1128,8 +1128,8 @@
           "message": "Spoločnosť na vymazanie"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to delete permanently from your account.",
-          "message": "Jedinečný identifikátor spoločnosti, ktorú chcete trvalo vymazať zo svojho účtu."
+          "source": "Unique identifier of the company to delete permanently from your account. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Jedinečný identifikátor spoločnosti, ktorú chcete trvalo vymazať zo svojho účtu. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť."
         },
         "app.QnJldm8.action.Z2V0X2NvbXBhbnk.display_name": {
           "source": "Get company",
@@ -1152,8 +1152,8 @@
           "message": "Spoločnosť na získanie"
         },
         "app.QnJldm8.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to retrieve details for.",
-          "message": "Jedinečný identifikátor firmy, pre ktorú sa majú získať podrobnosti."
+          "source": "Unique identifier of the company to retrieve details for. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Jedinečný identifikátor firmy, pre ktorú sa majú získať podrobnosti. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.display_name": {
           "source": "List companies",
@@ -1244,8 +1244,8 @@
           "message": "Spoločnosti prepojené s obchodom"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific deal.",
-          "message": "Filtrovať spoločnosti, ktoré sú pridružené k špecifickému obchodu."
+          "source": "Filter companies that are associated with a specific deal. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Filtrovať spoločnosti, ktoré sú pridružené k špecifickému obchodu. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -1304,8 +1304,8 @@
           "message": "Spoločnosť na aktualizáciu"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueUlk.desc": {
-          "source": "Unique identifier of the company to update.",
-          "message": "Jedinečný identifikátor spoločnosti, ktorá sa má aktualizovať."
+          "source": "Unique identifier of the company to update. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Jedinečný identifikátor spoločnosti, ktorá sa má aktualizovať. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bmFtZQ.display_name": {
           "source": "Company name",
@@ -1340,8 +1340,8 @@
           "message": "Aktualizovať prepojenia kontaktov"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Replaces existing associations.",
-          "message": "Pole ID kontaktov na prepojenie s touto spoločnosťou. Nahradí existujúce prepojenia."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
+          "message": "Pole ID kontaktov na prepojenie s touto spoločnosťou. Pridá prepojenia; existujúce zostanú."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1352,8 +1352,8 @@
           "message": "Aktualizovať prepojenia obchodných prípadov"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.desc": {
-          "source": "Array of deal IDs to associate with this company. Replaces existing associations.",
-          "message": "Pole ID obchodných prípadov na prepojenie s touto spoločnosťou. Nahradí existujúce prepojenia."
+          "source": "Array of deal IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Pole ID obchodných prípadov na prepojenie s touto spoločnosťou. Pridá prepojenia; existujúce zostanú. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný obchod."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.display_name": {
           "source": "Create deal",
@@ -1412,8 +1412,8 @@
           "message": "Prepojiť firmy s obchodom"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal.",
-          "message": "Pole ID firiem na prepojenie s týmto obchodom."
+          "source": "Array of company IDs to associate with this deal. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Pole ID firiem na prepojenie s týmto obchodom. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť."
         },
         "app.QnJldm8.action.ZGVsZXRlX2RlYWw.display_name": {
           "source": "Delete deal",
@@ -1436,8 +1436,8 @@
           "message": "Obchod na vymazanie"
         },
         "app.QnJldm8.action.ZGVsZXRlX2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to delete permanently from your pipeline.",
-          "message": "Jedinečný identifikátor obchodu, ktorý sa má trvalo vymazať z vášho predajného kanála."
+          "source": "Unique identifier of the deal to delete permanently from your pipeline. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Jedinečný identifikátor obchodu, ktorý sa má trvalo vymazať z vášho predajného kanála. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný obchod."
         },
         "app.QnJldm8.action.Z2V0X2RlYWw.display_name": {
           "source": "Get deal",
@@ -1460,8 +1460,8 @@
           "message": "Obchod na získanie"
         },
         "app.QnJldm8.action.Z2V0X2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to retrieve details for.",
-          "message": "Jedinečný identifikátor obchodu, pre ktorý sa majú získať podrobnosti."
+          "source": "Unique identifier of the deal to retrieve details for. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Jedinečný identifikátor obchodu, pre ktorý sa majú získať podrobnosti. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.display_name": {
           "source": "List deals",
@@ -1540,8 +1540,8 @@
           "message": "Obchody prepojené so spoločnosťou"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.desc": {
-          "source": "Filter deals that are associated with a specific company.",
-          "message": "Filtrovať obchody, ktoré sú spojené s konkrétnou spoločnosťou."
+          "source": "Filter deals that are associated with a specific company. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Filtrovať obchody, ktoré sú spojené s konkrétnou spoločnosťou. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.ZGVhbE5hbWU.display_name": {
           "source": "Deal name filter",
@@ -1576,8 +1576,8 @@
           "message": "Obchodný prípad na aktualizáciu"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.ZGVhbElk.desc": {
-          "source": "Unique identifier of the deal to update.",
-          "message": "Jedinečný identifikátor obchodného prípadu, ktorý sa má aktualizovať."
+          "source": "Unique identifier of the deal to update. The list of choices has at most the first 1000 deals; for another one, type its ID. Check it: a wrong ID can hit another deal.",
+          "message": "Jedinečný identifikátor obchodného prípadu, ktorý sa má aktualizovať. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID. Skontrolujte ho: nesprávne ID môže zasiahnuť iný obchod."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bmFtZQ.display_name": {
           "source": "Deal name",
@@ -1612,8 +1612,8 @@
           "message": "Aktualizovať prepojenia kontaktov"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Replaces existing associations.",
-          "message": "Pole ID kontaktov na prepojenie s týmto obchodným prípadom. Nahradí existujúce prepojenia."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
+          "message": "Pole ID kontaktov na prepojenie s týmto obchodným prípadom. Pridá prepojenia; existujúce zostanú."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1624,8 +1624,8 @@
           "message": "Aktualizovať prepojenia spoločností"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.desc": {
-          "source": "Array of company IDs to associate with this deal. Replaces existing associations.",
-          "message": "Pole ID spoločností na prepojenie s týmto obchodným prípadom. Nahradí existujúce prepojenia."
+          "source": "Array of company IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 companies; for another one, type its ID. Check it: a wrong ID can hit another company.",
+          "message": "Pole ID spoločností na prepojenie s týmto obchodným prípadom. Pridá prepojenia; existujúce zostanú. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID. Skontrolujte ho: nesprávne ID môže zasiahnuť inú spoločnosť."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.display_name": {
           "source": "New company",
@@ -1660,8 +1660,8 @@
           "message": "Spustiť iba pre spoločnosti prepojené s obchodom"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified deal.",
-          "message": "Voliteľný filter na spustenie iba vtedy, keď sú vytvorené spoločnosti prepojené s konkrétnym obchodom."
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified deal. The list of choices has at most the first 1000 deals; for another one, type its ID.",
+          "message": "Voliteľný filter na spustenie iba vtedy, keď sú vytvorené spoločnosti prepojené s konkrétnym obchodom. Ponuka obsahuje najviac prvých 1000 obchodov; pre iný zadajte jeho ID."
         },
         "app.QnJldm8.action.bmV3X2xpc3Q.display_name": {
           "source": "New list",
@@ -1732,8 +1732,8 @@
           "message": "Spustiť iba pre obchody prepojené so spoločnosťami"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified companies.",
-          "message": "Voliteľný filter na spustenie iba vtedy, keď sú vytvorené obchody prepojené so špecifikovanými spoločnosťami."
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified companies. The list of choices has at most the first 1000 companies; for another one, type its ID.",
+          "message": "Voliteľný filter na spustenie iba vtedy, keď sú vytvorené obchody prepojené so špecifikovanými spoločnosťami. Ponuka obsahuje najviac prvých 1000 spoločností; pre inú zadajte jej ID."
         }
       }
     }

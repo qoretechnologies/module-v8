@@ -7,9 +7,9 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
-  fetchFirestorePaginatedDocuments,
-  buildDocumentsPath,
+  firestoreApiClient,
   firestoreDocumentToJs,
+  getCollectionQuery,
   extractDocumentId,
   extractCollectionPath,
   jsValueToFirestore,
@@ -133,15 +133,10 @@ const queryDocuments = QoreAppCreator.createLocalizedAction<typeof options>({
     const limit = obj?.limit || 100;
 
     try {
-      const basePath = buildDocumentsPath(project_id);
-      const collectionId = collection_path.split('/').pop();
+      const { path, from } = getCollectionQuery(project_id, collection_path);
 
       const structuredQuery: any = {
-        from: [
-          {
-            collectionId,
-          },
-        ],
+        from,
         limit,
       };
 
@@ -175,12 +170,11 @@ const queryDocuments = QoreAppCreator.createLocalizedAction<typeof options>({
         structuredQuery,
       };
 
-      const documents = await fetchFirestorePaginatedDocuments<{ document: TFirestoreDocument }>({
+      const documents = await firestoreApiClient<{ document?: TFirestoreDocument }[]>({
         token,
-        path: `${basePath}:runQuery`,
+        path,
         method: 'POST',
         body,
-        maxResults: limit,
       });
 
       const processedDocuments = documents

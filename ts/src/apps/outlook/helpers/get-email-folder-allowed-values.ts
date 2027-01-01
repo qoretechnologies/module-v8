@@ -9,6 +9,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getOutlookMailFoldersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -31,13 +32,14 @@ export const getOutlookMailFoldersAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
-    let response: PageCollection = await client
+    const seen = new Set<string>();
+    let response: PageCollection | undefined = await client
       .api('/me/mailFolders')
       .select('id,displayName,childFolderCount,totalItemCount,unreadItemCount')
       .top(100)
       .get();
 
-    while (response.value.length > 0) {
+    while (response) {
       for (const folder of response.value as MailFolder[]) {
         allowedValues.push({
           display_name: folder.displayName || 'Unnamed Folder',
@@ -69,11 +71,7 @@ export const getOutlookMailFoldersAllowedValues: TQoreGetAllowedValuesFunction<
         }
       }
 
-      if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
-      } else {
-        break;
-      }
+      response = await readNextGraphPage(client, response, seen, 'Outlook, mail folders');
     }
 
     allowedValues.unshift({

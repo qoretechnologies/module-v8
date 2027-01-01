@@ -12,6 +12,7 @@ import {
   AzureDevOpsDefaultWorkItemResponseType,
   getAzureDevOpsWorkItemResponseType,
 } from '../helpers/get-work-item-fields';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_work_items';
 
@@ -19,6 +20,7 @@ const options = {
   project: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAzureDevOpsProjectAllowedValues,
   },
   limit: {
@@ -72,6 +74,7 @@ const ListWorkItems = QoreAppCreator.createLocalizedAction<typeof options>({
     const { limit = 20, itemType, state, title } = obj || {};
 
     try {
+      const checkedProject = typedId(project, 'project');
       const client = createAzureDevOpsClient({ token, organization });
       const coreApi = await client.getWorkItemTrackingApi();
 
@@ -97,7 +100,12 @@ const ListWorkItems = QoreAppCreator.createLocalizedAction<typeof options>({
           ` ORDER BY [Microsoft.VSTS.Common.Priority] ASC, [System.CreatedDate] DESC`,
       };
 
-      const response = await coreApi.queryByWiql(wiql, { projectId: project }, undefined, limit);
+      const response = await coreApi.queryByWiql(
+        wiql,
+        { projectId: checkedProject },
+        undefined,
+        limit
+      );
 
       if (!response?.workItems || response.workItems.length === 0) {
         return [];

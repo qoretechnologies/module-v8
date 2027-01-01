@@ -7,6 +7,8 @@ import { ClaudeError } from '../constants';
 import { createClaudeClient } from './constants';
 
 const MAX_PAGES = 100;
+// the most that the service gives on a page
+const PAGE_SIZE = 1000;
 
 /**
  * Gives every model once.  A list that cannot be read to its end is an error.
@@ -18,7 +20,10 @@ export const listClaudeModels = async (token: string): Promise<ModelInfo[]> => {
   let position: string | undefined;
 
   for (let page = 0; page < MAX_PAGES; ++page) {
-    const response = await client.models.list(position ? { after_id: position } : {});
+    const response = await client.models.list({
+      limit: PAGE_SIZE,
+      ...(position ? { after_id: position } : {}),
+    });
     response.data.forEach((model) => models.set(model.id, model));
     if (!response.has_more) {
       return [...models.values()];

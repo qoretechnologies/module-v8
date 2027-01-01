@@ -1,8 +1,8 @@
 import { EQoreAppActionCode, QoreAppCreator } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TYPEFORM_APP_NAME, TypeformError } from '../constants';
-import { createClient } from '@typeform/api-client';
 import { getTypeformFormIdAllowedValues } from '../helpers/get-form-allowed-values';
+import { createTypeformClient } from '../helpers/create-client';
 
 const newFormResponse = QoreAppCreator.createLocalizedTrigger({
   action: 'new_form_response',
@@ -24,7 +24,7 @@ const newFormResponse = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: TypeformError,
     });
 
-    const client = createClient({ token });
+    const client = createTypeformClient({ token });
 
     const data = await client.webhooks.create({
       tag: `qorus-webhook-${new Date().getTime()}`,
@@ -43,7 +43,7 @@ const newFormResponse = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: TypeformError,
     });
 
-    const client = createClient({ token });
+    const client = createTypeformClient({ token });
 
     await client.webhooks.delete({
       uid: form_id,

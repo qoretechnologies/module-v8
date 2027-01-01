@@ -13,6 +13,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { FACEBOOK_PAGES_APP_NAME, FacebookPagesError } from '../constants';
 import { createFacebookClient } from '../helpers/constants';
+import { encodeFacebookIds } from '../helpers/typed-id';
 import { FacebookCommentFieldsAllowedValues } from '../helpers/get-comment-fields-allowed-values';
 import { getFacebookPageIdAllowedValues } from '../helpers/get-page-id-allowed-values';
 import { getFacebookPostIdAllowedValues } from '../helpers/get-post-id-allowed-values';
@@ -184,12 +185,14 @@ const FacebookPagesNewPostCommentTrigger = QoreAppCreator.createLocalizedTrigger
     page_id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getFacebookPageIdAllowedValues,
       on_change: ['refetch'],
     },
     post_id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getFacebookPostIdAllowedValues,
       depends_on: ['page_id'],
     },
@@ -222,14 +225,15 @@ const FacebookPagesNewPostCommentTrigger = QoreAppCreator.createLocalizedTrigger
     });
 
     const { fields, include_hidden, include_replies } = context.opts || {};
+    const ids = encodeFacebookIds({ page_id, post_id });
     const fb = createFacebookClient(token);
-    const page = new Page(page_id, undefined, undefined, fb);
+    const page = new Page(ids.page_id, undefined, undefined, fb);
     const pageInfo = await page.read(['id', 'name', 'access_token']);
 
     const getItems = () => {
       return fetchLatestComments({
         token: pageInfo._data.access_token,
-        post_id,
+        post_id: ids.post_id,
         fields: fields || defaultFields,
         include_hidden: include_hidden === true,
         include_replies: include_replies !== false,
@@ -253,14 +257,15 @@ const FacebookPagesNewPostCommentTrigger = QoreAppCreator.createLocalizedTrigger
       ErrorClass: FacebookPagesError,
     });
 
+    const ids = encodeFacebookIds({ page_id, post_id });
     const fb = createFacebookClient(token);
-    const page = new Page(page_id, undefined, undefined, fb);
+    const page = new Page(ids.page_id, undefined, undefined, fb);
     const pageInfo = await page.read(['id', 'name', 'access_token']);
     const { fields, include_hidden, include_replies } = context.opts || {};
 
     const comments = await fetchLatestComments({
       token: pageInfo._data.access_token,
-      post_id,
+      post_id: ids.post_id,
       fields: fields || defaultFields,
       include_hidden: include_hidden === true,
       include_replies: include_replies === true,

@@ -6,6 +6,7 @@ import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { quoteSheetTitle, toColumnLetter } from './constants';
 import { getGoogleSheetHeadersAllowedValues } from '../helpers/get-headers-allowed-values';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const MAX_FETCH_SIZE = 1000;
 
@@ -176,6 +177,7 @@ const findSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof options>
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     const search = obj?.search;
     const searchType = search?.type || 'contains';

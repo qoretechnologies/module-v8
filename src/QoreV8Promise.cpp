@@ -35,6 +35,7 @@
 #include <uv.h>
 
 #include <memory>
+#include <optional>
 
 QoreV8Promise::QoreV8Promise(ExceptionSink* xsink, QoreV8Program* pgm, v8::Local<v8::Promise> obj)
         : QoreV8Object(pgm, obj) {
@@ -44,8 +45,81 @@ v8::Local<v8::Promise> QoreV8Promise::get() const {
     return v8::Local<v8::Promise>::Cast(obj.Get(pgm->getIsolate()));
 }
 
+#ifdef QORE_CANCEL_WAKEUP_NONE
+namespace {
+// Watch the caller's cancellation descriptor for this wait only. libuv borrows the descriptor, and releases
+// the watcher asynchronously. No callback can reach the stack object once uv_poll_stop() has returned.
+class PromiseCancellation {
+public:
+    PromiseCancellation(uv_loop_t* loop, ExceptionSink* xsink) : registration(xsink, operation) {
+        if (registration.fd() < 0) {
+            return;
+        }
+        auto h = std::make_unique<uv_poll_t>();
+        int rc = uv_poll_init(loop, h.get(), registration.fd());
+        if (!rc) {
+            watcher = h.release();
+            watcher->data = this;
+        }
+        if (rc) {
+            xsink->raiseException("THREAD-ERROR", "Cannot watch promise cancellation: %s", uv_strerror(rc));
+        }
+    }
+
+    // A queued job between turns can call a host function that waits on this same thread and loop.
+    // Only arm the watcher inside a turn so the two waits never watch the same descriptor together.
+    int start(ExceptionSink* xsink) {
+        if (watcher) {
+            int rc = uv_poll_start(watcher, UV_READABLE, [](uv_poll_t* handle, int status, int) {
+                static_cast<PromiseCancellation*>(handle->data)->result = status ? status : 1;
+            });
+            if (rc) {
+                xsink->raiseException("THREAD-ERROR", "Cannot start promise cancellation: %s", uv_strerror(rc));
+                return -1;
+            }
+        }
+        return 0;
+    }
+
+    ~PromiseCancellation() {
+        // A forked child must not remove the parent's descriptor from the shared kernel poll set.
+        if (watcher && !qore_v8_forked_child()) {
+            uv_poll_stop(watcher);
+            uv_close(reinterpret_cast<uv_handle_t*>(watcher), [](uv_handle_t* h) {
+                delete reinterpret_cast<uv_poll_t*>(h);
+            });
+        }
+    }
+
+    int check(ExceptionSink* xsink) {
+        if (watcher) {
+            uv_poll_stop(watcher);
+        }
+        if (result < 0) {
+            xsink->raiseException("THREAD-ERROR", "Cannot poll promise cancellation: %s", uv_strerror(result));
+            return -1;
+        }
+        if (result) {
+            result = 0;
+            return qore_cancel_wakeup_check(xsink, operation);
+        }
+        return 0;
+    }
+
+private:
+    static constexpr const char* operation = "waiting for a JavaScript promise";
+    QoreCancelWakeupHelper registration;
+    uv_poll_t* watcher = nullptr;
+    int result = 0;
+};
+}
+#endif
+
 int QoreV8Promise::wait(QoreV8ProgramHelper& v8h) {
     v8::Local<v8::Promise> p = get();
+#ifdef QORE_CANCEL_WAKEUP_NONE
+    std::optional<PromiseCancellation> cancellation;
+#endif
     while (p->State() == v8::Promise::kPending) {
         // the queued jobs and the event loop need more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked
         // first, and on each turn
@@ -61,10 +135,40 @@ int QoreV8Promise::wait(QoreV8ProgramHelper& v8h) {
         if (p->State() != v8::Promise::kPending) {
             break;
         }
+        // A host callback can return a settled result, but libuv forbids entering its loop recursively.
+        if (pgm->running_loop) {
+            v8h.getExceptionSink()->raiseException("JAVASCRIPT-PROGRAM-ERROR",
+                "A host function cannot wait for a pending promise while the same program runs its event loop. "
+                "Return the promise to JavaScript and await it there.");
+            return -1;
+        }
+#ifdef QORE_CANCEL_WAKEUP_NONE
+        if (!cancellation) {
+            cancellation.emplace(pgm->setup->event_loop(), v8h.getExceptionSink());
+            if (*v8h.getExceptionSink()) {
+                return -1;
+            }
+        }
+        if (cancellation->start(v8h.getExceptionSink())) {
+            return -1;
+        }
+#endif
         // pass wait = true so each iteration blocks until at least one event is processed (UV_RUN_ONCE) and then
         // returns to re-check the Promise state and flush microtasks; this delivers as soon as the Promise settles
         // instead of stalling until the libuv loop goes idle (which over-runs on keep-alive upstreams)
         if (v8h.getProgram()->spinOnce(v8h.getExceptionSink(), true)) {
+            return -1;
+        }
+#ifdef QORE_CANCEL_WAKEUP_NONE
+        if (qore_v8_forked_child()) {
+            QoreV8Program::raiseForkedChildError(v8h.getExceptionSink());
+            return -1;
+        }
+        if (cancellation->check(v8h.getExceptionSink())) {
+            return -1;
+        }
+#endif
+        if (pgm->checkUsable(v8h.getExceptionSink())) {
             return -1;
         }
         // an exception thrown and not caught in a microtask is raised here, not by a later, unrelated spin

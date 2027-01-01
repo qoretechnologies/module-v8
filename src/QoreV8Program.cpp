@@ -24,6 +24,7 @@
 
 #include "QC_JavaScriptObject.h"
 #include "QC_JavaScriptPromise.h"
+#include "QC_JavaScriptEntryLimit.h"
 #include "QoreV8Program.h"
 #include "QoreV8StackLocationHelper.h"
 #include "QoreV8NamespaceWrapper.h"
@@ -38,6 +39,7 @@
 #pragma GCC visibility pop
 
 #include <uv.h>
+#include <poll.h>
 #include <v8-cppgc.h>
 #include <cppgc/heap-statistics.h>
 #ifdef DEBUG
@@ -251,6 +253,14 @@ QoreV8Program::QoreV8Program() : save_ref_callback(nullptr) {
     assert(isolate);
     env = setup->env();
     assert(env);
+
+    auto handle = std::make_unique<uv_async_t>();
+    if (uv_async_init(setup->event_loop(), handle.get(), [](uv_async_t*) {})) {
+        valid = false;
+        return;
+    }
+    uv_unref(reinterpret_cast<uv_handle_t*>(handle.get()));
+    loop_wakeup = handle.release();
 }
 
 QoreV8Program::QoreV8Program(const QoreString& source_code, const QoreString& source_label, ExceptionSink* xsink)
@@ -383,6 +393,14 @@ void QoreV8Program::terminate() {
     if (end_mark) {
         end_mark->set();
     }
+    // the threads that wait for the gate leave with the error of a terminated program (qoretechnologies/qore#10082);
+    // a forked child has no other thread
+    if (!qore_v8_forked_child()) {
+        AutoLocker al(gate_m);
+        for (GateWaiter* w = gate_head; w; w = w->next) {
+            w->cond.signal();
+        }
+    }
     // a forked child does not stop the environment it abandons, and takes no lock that another thread of the parent
     // could have held when the process was copied
     if (!qore_v8_forked_child()) {
@@ -394,6 +412,9 @@ void QoreV8Program::terminate() {
             // environment that is not stopping then finds the async-context stack corrupted and exits the process
             // (qoretechnologies/qore#7284), while one of a stopping environment closes without the check.
             // node::Stop() may be called from any thread
+            if (loop_wakeup) {
+                uv_async_send(loop_wakeup);
+            }
             node::Stop(env);
             // the isolate exists while the environment does; the interrupt requests itself again while code runs, so
             // that one is enough for a program that is terminated more than once
@@ -453,6 +474,10 @@ std::atomic<ResolvedCallReferenceNode*> heap_check_hook{nullptr};
 std::mutex entry_hook_lock;
 //! the code that a thread calls before it takes the isolate lock; see qore_v8_dbg_set_entry_hook()
 std::atomic<ResolvedCallReferenceNode*> entry_hook{nullptr};
+
+std::mutex gate_wait_hook_lock;
+//! the code that a thread calls when it starts to wait for the gate of a program; see qore_v8_dbg_set_gate_wait_hook()
+std::atomic<ResolvedCallReferenceNode*> gate_wait_hook{nullptr};
 
 //! Calls the hook of qore_v8_dbg_set_heap_check_hook(), if any, with the cap of the check
 void qore_v8_dbg_heap_check(int64 cap) {
@@ -518,6 +543,37 @@ void qore_v8_dbg_entry() {
     }
     if (xsink) {
         printd(0, "qore_v8_dbg_entry(): the hook raised %s\n", xsink.getExceptionErr().getTypeName());
+        xsink.clear();
+    }
+}
+
+void qore_v8_dbg_set_gate_wait_hook(const ResolvedCallReferenceNode* hook, ExceptionSink* xsink) {
+    ResolvedCallReferenceNode* new_hook = hook ? hook->refRefSelf() : nullptr;
+    ReferenceHolder<ResolvedCallReferenceNode> old(xsink);
+    if (qore_v8_forked_child()) {
+        old = gate_wait_hook.exchange(new_hook);
+        return;
+    }
+    std::lock_guard<std::mutex> l(gate_wait_hook_lock);
+    old = gate_wait_hook.exchange(new_hook);
+}
+
+void qore_v8_dbg_gate_wait() {
+    ExceptionSink xsink;
+    {
+        ReferenceHolder<ResolvedCallReferenceNode> hook(&xsink);
+        {
+            std::lock_guard<std::mutex> l(gate_wait_hook_lock);
+            ResolvedCallReferenceNode* h = gate_wait_hook.load();
+            if (!h) {
+                return;
+            }
+            hook = h->refRefSelf();
+        }
+        ValueHolder rv(hook->execValue(nullptr, &xsink), &xsink);
+    }
+    if (xsink) {
+        printd(0, "qore_v8_dbg_gate_wait(): the hook raised %s\n", xsink.getExceptionErr().getTypeName());
         xsink.clear();
     }
 }
@@ -2043,15 +2099,31 @@ int QoreV8Program::initProgram(ExceptionSink* xsink) {
     }
     class InitOpcountHelper {
     public:
+        //! set when the thread owns the program's gate
+        bool gate = false;
+
         InitOpcountHelper(QoreV8Program* pgm, ExceptionSink* xsink) : pgm(pgm), xsink(xsink) {
         }
         ~InitOpcountHelper() {
+            // after the isolate lock, as in QoreV8ProgramHelper
+            if (gate) {
+                pgm->leaveGate();
+            }
             pgm->decrementOpcount(xsink);
         }
     private:
         QoreV8Program* pgm;
         ExceptionSink* xsink;
     } init_opcount_helper(this, xsink);
+
+    // the thread that runs the program's first code owns its gate, as every thread that runs code of the program
+    // (qoretechnologies/qore#10082): a thread that the code gives a function to waits at the gate, not for the isolate
+    // lock, and this thread's entries from callbacks are nested ones; no other thread knows the program, so the gate
+    // is free
+    if (enterGate(xsink)) {
+        return -1;
+    }
+    init_opcount_helper.gate = true;
 
     {
         // no other thread knows the program before its code runs, so that it cannot have ended when the lock is taken
@@ -2487,6 +2559,10 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
             self = nullptr;
             if (opcount) {
                 to_destroy = true;
+                // The last operation can be blocked in a promise wait. The handle lives until opcount is zero.
+                if (loop_wakeup) {
+                    uv_async_send(loop_wakeup);
+                }
             }
         }
         if (opcount) {
@@ -2562,6 +2638,12 @@ bool QoreV8Program::deleteIntern(ExceptionSink* xsink, bool wait_done) {
         node::Environment* stop_env;
         {
             std::lock_guard<std::mutex> guard(env_lock);
+            if (loop_wakeup) {
+                uv_close(reinterpret_cast<uv_handle_t*>(loop_wakeup), [](uv_handle_t* h) {
+                    delete reinterpret_cast<uv_async_t*>(h);
+                });
+                loop_wakeup = nullptr;
+            }
             stop_env = env;
             env = nullptr;
         }
@@ -2670,6 +2752,20 @@ void QoreV8Program::deleteHandles(std::vector<QoreObject*>& qobjs) {
     }
 }
 
+//! The fewest saved values with which a thread checks its list for values that are not needed anymore
+static constexpr size_t QoreV8SavePruneMinSize = 8;
+
+//! The number of saved values with which the current thread checks its list next (qoretechnologies/qore#10405)
+static thread_local size_t qore_v8_save_prune_size = QoreV8SavePruneMinSize;
+
+//! Returns the dereferencer if a saved value is one, otherwise nullptr
+static const QoreV8Dereferencer* getSavedDereferencer(const QoreValue& v) {
+    if (v.getType() != NT_BINARY) {
+        return nullptr;
+    }
+    return dynamic_cast<const QoreV8Dereferencer*>(v.getInternalNode());
+}
+
 int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) {
     {
         qore_type_t t = rv.getType();
@@ -2719,6 +2815,32 @@ int QoreV8Program::saveQoreReference(const QoreValue& rv, ExceptionSink& xsink) 
     return saveQoreReferenceDefault(rv, xsink);
 }
 
+QoreListNode* QoreV8Program::pruneSavedValues(QoreListNode* list, ExceptionSink& xsink) {
+    assert(list->is_unique());
+    ReferenceHolder<QoreListNode> holder(list, &xsink);
+    size_t size = list->size();
+    size_t released = 0;
+    for (size_t i = 0; i < size; ++i) {
+        const QoreV8Dereferencer* d = getSavedDereferencer(list->retrieveEntry(i));
+        if (d && d->isReleased()) {
+            ++released;
+        }
+    }
+    if (!released) {
+        return holder.release();
+    }
+    ReferenceHolder<QoreListNode> rv(new QoreListNode(autoTypeInfo), &xsink);
+    for (size_t i = 0; i < size; ++i) {
+        QoreValue v = list->retrieveEntry(i);
+        const QoreV8Dereferencer* d = getSavedDereferencer(v);
+        if (!d || !d->isReleased()) {
+            rv->push(v.refSelf(), &xsink);
+        }
+    }
+    // the old list releases the dereferencers that were dropped, and its references to the others
+    return rv.release();
+}
+
 int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& xsink) {
     QoreHashNode* data = qpgm->getThreadData();
     assert(data);
@@ -2747,6 +2869,13 @@ int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& 
         } else if (!list->is_unique()) {
             previous = list.release();
             list = previous->copy();
+        }
+        // the dereferencers of functions whose programs have ended are dropped, so that a thread that makes many
+        // programs does not keep their data until it ends (qoretechnologies/qore#10405); the next check comes at twice
+        // the entries kept, so that the check takes constant time per entry on average
+        if (!xsink && list->size() >= qore_v8_save_prune_size) {
+            list = pruneSavedValues(list.release(), xsink);
+            qore_v8_save_prune_size = std::max(QoreV8SavePruneMinSize, list->size() * 2);
         }
         // Prepend for FILO destruction order and republish even if the prepend failed.
         list->splice(0, 0, rv, &xsink);
@@ -3173,7 +3302,12 @@ void QoreV8SetupDeleter::operator()(node::CommonEnvironmentSetup* setup) const {
     }
     // the lock cannot be held here, as the destructor disposes of the isolate after giving its own lock back; the
     // program has been destroyed, so no other thread uses the isolate in between
-    delete setup;
+    {
+        // the release task of the page pool that the disposal posts to another isolate runs in a worker thread
+        // (qoretechnologies/qore#10405)
+        QoreV8DisposeScope dispose_scope(isolate);
+        delete setup;
+    }
 #ifdef DEBUG
     // finish_garbage_collection() was not called: the probe was not finalized before the environment was freed
     if (probe_state.isolate == isolate) {
@@ -3270,6 +3404,54 @@ static void requestPass(uv_loop_t* loop) {
     });
 }
 
+// A keep-alive agent unrefs a socket while it is idle. No callback runs between calls to the program. Only
+// enter the loop if one of these sockets has input or a hangup, so an unrelated timer alone never starts a turn.
+static void checkIdleSocket(uv_handle_t* handle, void* data) {
+    bool& ready = *static_cast<bool*>(data);
+    if (!ready && handle->type == UV_TCP && !uv_has_ref(handle) && !uv_is_closing(handle)) {
+        uv_os_fd_t fd;
+        if (!uv_fileno(handle, &fd)) {
+            pollfd pfd{fd, POLLIN, 0};
+            ready = poll(&pfd, 1, 0) > 0;
+        }
+    }
+}
+
+int QoreV8Program::drainIdleSockets(ExceptionSink* xsink) {
+    assert(v8::Locker::IsLocked(isolate));
+    if (running_loop) {
+        return 0;
+    }
+    uv_loop_t* loop = setup->event_loop();
+    bool ready = false;
+    uv_walk(loop, checkIdleSocket, &ready);
+    if (!ready) {
+        return 0;
+    }
+    if (qore_v8_check_stack(xsink, QORE_V8_LOOP_STACK_MARGIN) || checkUsable(xsink)) {
+        return -1;
+    }
+    // With only unreferenced handles even UV_RUN_NOWAIT returns without polling. Keep the loop alive for
+    // the read and close callbacks. Never wait for new work or retry a request.
+    auto wake = reinterpret_cast<uv_handle_t*>(loop_wakeup);
+    uv_ref(wake);
+    running_loop = true;
+    const uint64_t start = uv_hrtime();
+    for (int i = 0; i < 2; ++i) {
+        v8::TryCatch caught(isolate);
+        caught.SetVerbose(true);
+        uv_run(loop, UV_RUN_NOWAIT);
+        // An exception of work left by a previous call does not belong to the function about to be called.
+        raiseUncaughtError(nullptr);
+        if (terminated.load() || caught.HasTerminated() || uv_hrtime() - start >= 1000000) {
+            break;
+        }
+    }
+    running_loop = false;
+    uv_unref(wake);
+    return checkUsable(xsink);
+}
+
 int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
     // the event loop needs more stack than a call (see QORE_V8_LOOP_STACK_MARGIN); checked before checkSpinValid(),
     // which counts the program's use when it succeeds
@@ -3279,6 +3461,13 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
 #ifdef DEBUG
     qore_v8_dbg_entry();
 #endif
+
+    // a thread waits here while another thread uses the program, but not without an end (see enterGate())
+    if (enterGate(xsink)) {
+        decrementOpcount(xsink);
+        return -1;
+    }
+    QoreV8SpinExit spin_exit(this, xsink);
 
     int rv;
     {
@@ -3294,6 +3483,12 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         if (!heap_check_scope) {
             // the heap checks of the program cannot be run: it was terminated, and no code is run
             raiseHeapCheckFailedError(xsink);
+            rv = -1;
+        } else if (running_loop) {
+            // libuv does not permit uv_run() from one of its callbacks
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Cannot enter the running event loop again");
+            }
             rv = -1;
         } else if (checkUsable(xsink)) {
             // the program ended while this thread waited for the isolate lock: no code is run
@@ -3314,10 +3509,22 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
             // contexts use UV_RUN_ONCE, which blocks until at least one event is processed and then returns so the
             // caller can re-check Promise state and flush microtasks; otherwise use UV_RUN_NOWAIT to drain any ready
             // I/O without blocking (best-effort pump that must never re-introduce the keep-alive stall).
-            if (!wait) {
+            ran_loop = true;
+            running_loop = true;
+            // Node unrefs AbortSignal.timeout() timers. Even if nothing else is referenced, block for the
+            // next event, including a request to stop the program. A plain spinOnce() never blocks, and it makes
+            // its pass also if no handle is active
+            auto wake = reinterpret_cast<uv_handle_t*>(loop_wakeup);
+            if (wait) {
+                uv_ref(wake);
+            } else {
                 requestPass(loop);
             }
             uv_run(loop, wait ? UV_RUN_ONCE : UV_RUN_NOWAIT);
+            if (wait) {
+                uv_unref(wake);
+            }
+            running_loop = false;
 
             rv = 0;
             // the uncaughtException listeners got any other exception that left a callback
@@ -3331,7 +3538,6 @@ int QoreV8Program::spinOnce(ExceptionSink* xsink, bool wait) {
         resetPendingHandles();
     }
 
-    decrementOpcount(xsink);
     return rv;
 }
 
@@ -3344,6 +3550,13 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
 #ifdef DEBUG
     qore_v8_dbg_entry();
 #endif
+
+    // a thread waits here while another thread uses the program, but not without an end (see enterGate())
+    if (enterGate(xsink)) {
+        decrementOpcount(xsink);
+        return -1;
+    }
+    QoreV8SpinExit spin_exit(this, xsink);
 
     int rv;
     {
@@ -3360,6 +3573,12 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
             // the heap checks of the program cannot be run: it was terminated, and no code is run
             raiseHeapCheckFailedError(xsink);
             rv = -1;
+        } else if (running_loop) {
+            // libuv does not permit uv_run() from one of its callbacks
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "Cannot enter the running event loop again");
+            }
+            rv = -1;
         } else if (checkUsable(xsink)) {
             // the program ended while this thread waited for the isolate lock: no code is run
             rv = -1;
@@ -3369,7 +3588,10 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
             // see spinOnce()
             tryCatch.SetVerbose(true);
 
+            ran_loop = true;
+            running_loop = true;
             rv = node::SpinEventLoop(env).FromMaybe(1);
+            running_loop = false;
             // Node sets this mark when the loop has ended, as its process ends then: process.nextTick() ignores every
             // function from then on, and so do streams and requests.  This program can be used again
             if (!terminated.load()) {
@@ -3389,8 +3611,138 @@ int QoreV8Program::spinEventLoop(ExceptionSink* xsink) {
         resetPendingHandles();
     }
 
-    decrementOpcount(xsink);
     return rv;
+}
+
+int QoreV8Program::enterGate(ExceptionSink* xsink) {
+    std::thread::id self = std::this_thread::get_id();
+    SafeLocker sl(gate_m);
+    if (gate_owner == self) {
+        ++gate_depth;
+        return 0;
+    }
+    if (gate_owner == std::thread::id() && !gate_head) {
+        gate_owner = self;
+        gate_depth = 1;
+        return 0;
+    }
+    // the node is linked while gate_m is held and unlinked before this function returns, on every way out, also by
+    // an exception; nothing here allocates
+    GateWaiter w;
+    w.id = self;
+    w.prev = gate_tail;
+    if (gate_tail) {
+        gate_tail->next = &w;
+    } else {
+        gate_head = &w;
+    }
+    gate_tail = &w;
+    // destroyed before w and before sl: leaves the queue, or passes the gate on if it was handed to this thread,
+    // unless the thread got the gate
+    struct GateWaitGuard {
+        QoreV8Program* pgm;
+        GateWaiter& w;
+        SafeLocker& sl;
+        bool locked = true;
+        bool entered = false;
+
+        ~GateWaitGuard() {
+            if (entered) {
+                return;
+            }
+            if (!locked) {
+                sl.lock();
+            }
+            pgm->leaveGateQueueLocked(w);
+        }
+    } guard{this, w, sl};
+#ifdef DEBUG
+    // without the lock: the hook runs Qore code
+    sl.unlock();
+    guard.locked = false;
+    qore_v8_dbg_gate_wait();
+    sl.lock();
+    guard.locked = true;
+#endif
+    while (gate_owner != self) {
+        // the owner of a terminated program leaves it soon, but this thread does not run its code any more
+        if (terminated.load()) {
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no "
+                    "longer be used");
+            }
+            return -1;
+        }
+        int64 ms = -1;
+        bool limited = QoreV8EntryLimit::getThreadRemaining(ms);
+        if (limited && ms <= 0) {
+            if (xsink) {
+                xsink->raiseException("JAVASCRIPT-PROGRAM-BUSY", "another thread used the JavaScript program until "
+                    "the end of the JavaScriptEntryLimit of this thread");
+            }
+            return -1;
+        }
+        // ends at once for a cancellation of the thread, an interrupt of its Program and a sandbox limit, with the
+        // exception in xsink
+        if (w.cond.waitWithInterrupt(&gate_m, limited ? ms : -1, xsink) == QORE_COND_RESULT_INTERRUPTED) {
+            return -1;
+        }
+    }
+    // handOnGateLocked() has unlinked the node
+    assert(gate_depth == 1);
+    guard.entered = true;
+    return 0;
+}
+
+void QoreV8Program::leaveGate() {
+    // a child process created with fork() by a callback of the program runs no code of it: a thread that does not
+    // exist in the child could have held the lock when the process was copied
+    if (qore_v8_forked_child()) {
+        return;
+    }
+    AutoLocker al(gate_m);
+    assert(gate_owner == std::this_thread::get_id());
+    assert(gate_depth);
+    if (--gate_depth) {
+        return;
+    }
+    handOnGateLocked();
+}
+
+void QoreV8Program::handOnGateLocked() {
+    GateWaiter* w = gate_head;
+    if (!w) {
+        gate_owner = std::thread::id();
+        return;
+    }
+    unlinkGateWaiterLocked(*w);
+    gate_owner = w->id;
+    gate_depth = 1;
+    w->cond.signal();
+}
+
+void QoreV8Program::unlinkGateWaiterLocked(GateWaiter& w) {
+    if (w.prev) {
+        w.prev->next = w.next;
+    } else {
+        gate_head = w.next;
+    }
+    if (w.next) {
+        w.next->prev = w.prev;
+    } else {
+        gate_tail = w.prev;
+    }
+    w.prev = w.next = nullptr;
+}
+
+void QoreV8Program::leaveGateQueueLocked(GateWaiter& w) {
+    if (gate_owner == w.id) {
+        // the gate was handed to this thread while it ended its wait; its node is unlinked already
+        gate_depth = 0;
+        handOnGateLocked();
+        return;
+    }
+    unlinkGateWaiterLocked(w);
 }
 
 void QoreV8OwnedFunctionData::setFunction(v8::Isolate* isolate, v8::Local<v8::Function> func) {
@@ -3493,7 +3845,7 @@ public:
     //! The Qore side releases the call reference; the function then raises CALLBACK-ERROR when called
     /** Can be called in any thread
     */
-    DLLLOCAL virtual void destroy() {
+    DLLLOCAL virtual void destroy() override {
         ResolvedCallReferenceNode* r;
         {
             // the lock is not acquired in a child process created with fork(): a thread that does not exist in the
@@ -3528,6 +3880,11 @@ public:
             return nullptr;
         }
         return ref;
+    }
+
+    //! The Qore side is needed for nothing once the function cannot be called anymore (qoretechnologies/qore#10405)
+    DLLLOCAL bool isReleased() const override {
+        return isFunctionReleased();
     }
 
     DLLLOCAL ResolvedCallReferenceNode* getCallForCheck() override {

@@ -62,7 +62,8 @@ const errors = {
     "error-stack": () => error({"stack": text(120)}),
     "error-cause": () => error({"cause": nested(24, (v) => [v, v])}),
     "error-string": () => text(300),
-    "error-to-string": () => ({toString() { return text(300); }}),
+    // with a message: the module asks only an error with a message or a stack for its text
+    "error-to-string": () => ({"message": "m", toString() { return text(300); }}),
     "unbuilt-error-string": () => wide(500),
     "unbuilt-error-message": () => error({"message": wide(400)}),
     "unbuilt-error-stack": () => error({"stack": wide(400)}),

@@ -7,6 +7,7 @@ import { get } from 'lodash';
 import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { ZOHO_CRM_API_VERSION, ZOHO_CRM_APP_NAME } from '../constants';
+import { nextListPosition } from '../../../global/helpers/list-position';
 
 export const ZOHO_CRM_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const ZOHO_CRM_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -160,6 +161,7 @@ export const fetchZohoCrmPaginatedRecords = async <
 
   const items: ItemType[] = [];
   const startTime = Date.now();
+  const seen = new Set<string>();
 
   let page_token: string | undefined;
   let moreRecords = true;
@@ -191,12 +193,16 @@ export const fetchZohoCrmPaginatedRecords = async <
       break;
     } else {
       const objectData = get(response, object) as ItemType[] | undefined;
-      if (!objectData?.length) break;
-      items.push(...objectData);
+      items.push(...(objectData ?? []));
       moreRecords = response?.info?.more_records ?? false;
       if (items.length < maxResults && moreRecords) {
         await delay(fetchDelay);
-        page_token = response?.info?.next_page_token;
+        page_token = nextListPosition(
+          response?.info?.next_page_token,
+          seen,
+          `Zoho CRM, ${object}`,
+          objectData?.length ?? 0
+        );
       }
     }
   } while (items.length < maxResults && moreRecords);

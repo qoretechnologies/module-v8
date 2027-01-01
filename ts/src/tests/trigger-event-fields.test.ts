@@ -96,10 +96,27 @@ const ANSWERS: [RegExp, TValues][] = [
 const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   'GoogleAds.new_lead_form_submission': {
     conn_opts: { login_customer_id: '1234567890' },
-    opts: { customer_id: '1234567890' },
+    opts: {
+      customer_id: '1234567890',
+      campaign_id: '1',
+      ad_group_id: '2',
+      ad_id: '3',
+      criterion_id: '4',
+      budget_id: '5',
+      strategy_id: '6',
+      conversion_action_id: '7',
+      user_list_id: '8',
+    },
   },
+  'GoogleChat.new_message': { opts: { spaceId: 'spaces/fixture' } },
   'Notion.new_database_item': { opts: { filter_properties: {} } },
   'Notion.updated_database_item': { opts: { filter_properties: {} } },
+  'Odoo.new_purchase_order': { opts: { partner_id: 7 } },
+  'Odoo.new_sale_order': { opts: { partner_id: 7 } },
+  'Odoo.new_transfer': { opts: { partner_id: 7 } },
+  'Odoo.updated_purchase_order': { opts: { partner_id: 7 } },
+  'Odoo.updated_sale_order': { opts: { partner_id: 7 } },
+  'Odoo.updated_transfer': { opts: { partner_id: 7 } },
   'Slack.new_reaction': { conn_opts: { authed_user: { access_token: 'fixture' } } },
 };
 

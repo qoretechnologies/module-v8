@@ -10,6 +10,7 @@ import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
 import { getBrevoDealAttributeOptionsTypeWithoutAllowedValues } from '../helpers/get-deal-attributes-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_deal';
 
@@ -41,6 +42,7 @@ const options = {
   dealId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoDealAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -61,7 +63,7 @@ const getDeal = QoreAppCreator.createLocalizedAction<typeof options>({
     const client = createBrevoClient(token);
 
     try {
-      const response = await client.dealsClient.crmDealsIdGet(dealId);
+      const response = await client.dealsClient.crmDealsIdGet(typedId(dealId, 'dealId'));
 
       return response.body;
     } catch (error) {

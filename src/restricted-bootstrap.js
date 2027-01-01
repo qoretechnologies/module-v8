@@ -798,11 +798,12 @@ const _qoreR = (() => {
     const { Buffer } = require('buffer');
     const EventEmitter = require('events');
     const stream = require('stream');
-    const { URL } = require('url');
+    const { URL, Url } = require('url');
 
-    // the host's request: {method, url, headers, body_b64, timeout_ms} -> {status, status_text, headers, body_b64,
-    // url}, as JSON both ways, so that only plain data crosses into the host; the host raises an exception when the
-    // request is refused or fails, which is given to the program as an Error whose code is the Qore error code
+    // the host's request: {method, url, headers, body_b64, timeout_ms, redirect, step} -> {status, status_text,
+    // headers, body_b64, url, step}, as JSON both ways, so that only plain data crosses into the host; the host raises
+    // an exception when the request is refused or fails, which is given to the program as an Error whose code is the
+    // Qore error code
     // body: the bytes of the body, if the host takes them beside the JSON text; the host copies them once
     const hostRequest = (req, body) => {
         if (typeof bridge !== 'function') {
@@ -1187,20 +1188,83 @@ const _qoreR = (() => {
         return undefined;
     };
 
+    // a header's name and value by the rules of fetch() in Node.js.  An error never shows the value, which can be a
+    // login, nor a name that is none, as it can be a value in the wrong place
+    const headerText = (v, what) => {
+        if (typeof v === 'symbol') {
+            throw new TypeError(what + ' cannot be a symbol');
+        }
+        return String(v);
+    };
+    const headerName = (v) => {
+        const name = headerText(v, 'the name of a header');
+        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
+            throw new TypeError('the name of a header is empty or has a character that is not allowed there');
+        }
+        return name.toLowerCase();
+    };
+    const headerValue = (name, v) => {
+        const value = headerText(v, 'the value of the header ' + name).replace(/^[\t\n\r ]+|[\t\n\r ]+$/g, '');
+        if (/[^\u0001-\u0009\u000b\u000c\u000e-\u00ff]/.test(value)) {
+            throw new TypeError('the value of the header ' + name + ' has a character that is not allowed there');
+        }
+        return value;
+    };
+    // the pairs of what fetch() takes as headers: an iterator can be read once only, and no more of a pair is read than
+    // shows that it is none
+    const headerPairs = function*(init) {
+        if (typeof init !== 'object' && typeof init !== 'function') {
+            throw new TypeError('headers must be an object or a list of pairs of a name and a value');
+        }
+        const iterator = init[Symbol.iterator];
+        if (iterator === undefined || iterator === null) {
+            for (const k of Reflect.ownKeys(init)) {
+                if (Object.getOwnPropertyDescriptor(init, k)?.enumerable) yield [k, init[k]];
+            }
+            return;
+        }
+        for (const item of {[Symbol.iterator]: () => iterator.call(init)}) {
+            const pair = [];
+            if (item !== null && typeof item === 'object' && typeof item[Symbol.iterator] === 'function') {
+                for (const v of item) {
+                    if (pair.push(v) > 2) break;
+                }
+            }
+            if (pair.length !== 2) {
+                throw new TypeError('each header in a list must be a pair of a name and a value');
+            }
+            yield pair;
+        }
+    };
+
+    // the headers of an answer as the host gives them
+    let answerHeaders;
+
     class Headers {
         #m = new Map();
+        static {
+            answerHeaders = (h) => {
+                const rv = new Headers();
+                const n = normHeaders(h);
+                for (const k of Object.keys(n)) rv.#m.set(k, [].concat(n[k]).join(', '));
+                return rv;
+            };
+        }
         constructor(init) {
-            if (init) {
-                const n = normHeaders(init);
-                for (const k of Object.keys(n)) this.#m.set(k, [].concat(n[k]).join(', '));
+            if (!init) return;
+            if (typeof init === 'object' && #m in init) {
+                this.#m = new Map(init.#m);
+                return;
             }
+            for (const [k, v] of headerPairs(init)) this.append(k, v);
         }
         get(k) { const v = this.#m.get(String(k).toLowerCase()); return v === undefined ? null : v; }
-        set(k, v) { this.#m.set(String(k).toLowerCase(), String(v)); }
+        set(k, v) { k = headerName(k); this.#m.set(k, headerValue(k, v)); }
         has(k) { return this.#m.has(String(k).toLowerCase()); }
         append(k, v) {
-            k = String(k).toLowerCase();
-            this.#m.set(k, this.#m.has(k) ? this.#m.get(k) + ', ' + v : String(v));
+            k = headerName(k);
+            v = headerValue(k, v);
+            this.#m.set(k, this.#m.has(k) ? this.#m.get(k) + ', ' + v : v);
         }
         delete(k) { this.#m.delete(String(k).toLowerCase()); }
         forEach(cb, thisArg) { for (const [k, v] of this.#m) cb.call(thisArg, v, k, this); }
@@ -1277,6 +1341,69 @@ const _qoreR = (() => {
     const requestBytes = Request.bytesOf;
     delete Request.bytesOf;
 
+    // the redirects that the program's code gets as answers, by the address that they lead to: the request for it is a
+    // step of the redirect, whichever library makes it, and the bridge applies its rule for redirects to it
+    const steps = new Map();
+    const MaxSteps = 1000;
+    // libraries read a location with URL or with url.parse(), which differ (a tab, a space or a port that is no number)
+    const parseUrl = (url) => {
+        const u = new Url();
+        u.parse(url, false, true);
+        return u;
+    };
+    const stepKey = (u) => {
+        let path = u.pathname;
+        try { path = decodeURIComponent(path); } catch (e) { /* no text: as it is */ }
+        return u.origin + path;
+    };
+    // step: what the bridge returned with the redirect: left (another origin was reached before), wrote (the method, if
+    // the request writes), first (what the first server got) and status
+    const noteStep = (step, from, location) => {
+        let origin;
+        // no library can follow a redirect of an address that is no URL for it
+        try { origin = new URL(from).origin; } catch (e) { return; }
+        const targets = new Map();
+        const read = [(text) => new URL(text, from), (text) => new URL(parseUrl(from).resolveObject(text).format())];
+        // got reads the header as UTF-8
+        for (const text of [location, Buffer.from(location, 'latin1').toString()]) {
+            for (const parse of read) {
+                let u;
+                try { u = parse(text); } catch (e) { continue; }
+                targets.set(stepKey(u), u);
+            }
+        }
+        for (const [key, u] of targets) {
+            const old = steps.get(key);
+            // nothing is refused to a request that does not write at the same origin
+            if (!old && !step.left && !step.wrote && u.origin === origin) continue;
+            steps.delete(key);
+            steps.set(key, {
+                from: [...new Set([...(old ? old.from : []), origin])],
+                left: step.left || !!old && old.left,
+                wrote: step.wrote || (old ? old.wrote : undefined),
+                first: step.first || (old ? old.first : undefined),
+                status: step.status,
+                stays: u.origin !== origin || step.left || !!old && old.stays,
+                count: (old ? old.count : 0) + 1,
+            });
+            if (steps.size > MaxSteps) steps.delete(steps.keys().next().value);
+        }
+    };
+    const takeStep = (url) => {
+        let key;
+        try { key = stepKey(new URL(url)); } catch (e) { return undefined; }
+        const step = steps.get(key);
+        if (!step) return undefined;
+        const {from, left, wrote, first, status} = step;
+        // the redirects that led here are followed: what they repeat counts no longer, and an address at the same
+        // origin is the program's own again
+        if (step.count && !--step.count) {
+            if (step.stays) step.wrote = undefined;
+            else steps.delete(key);
+        }
+        return {from, left, wrote, first, status};
+    };
+
     // b: the bytes of the body, which the caller has counted
     const doRequest = (method, url, headers, b, timeout_ms, redirect) => {
         const r = hostRequest({
@@ -1287,7 +1414,9 @@ const _qoreR = (() => {
             body_b64: b && !boot.bodyBytes ? b.toString('base64') : undefined,
             timeout_ms,
             redirect,
+            step: takeStep(url),
         }, boot.bodyBytes ? b : undefined);
+        if (r.step) noteStep(r.step, url, [].concat(r.headers.location).join(', '));
         return {
             status: r.status,
             statusText: r.status_text || '',
@@ -1333,8 +1462,8 @@ const _qoreR = (() => {
         } finally {
             held.release();
         }
-        return new Response(r.body, {status: r.status, statusText: r.statusText, headers: r.headers, url: r.url,
-            redirected: r.url !== req.url});
+        return new Response(r.body, {status: r.status, statusText: r.statusText, headers: answerHeaders(r.headers),
+            url: r.url, redirected: r.url !== req.url});
     };
 
     // http and https: request() and get() with a ClientRequest and an IncomingMessage, enough for axios's node
@@ -1488,6 +1617,7 @@ const _qoreR = (() => {
             setImmediate(() => {});
             this.destroy();
         }
+        // a redirect is an answer, as in Node.js: the library that made the request follows it by its own rules
         #send() {
             if (this.#closed) return;
             let r, error;
@@ -1501,7 +1631,7 @@ const _qoreR = (() => {
                     body = Buffer.concat(chunks.map((c) => c.b));
                     chunks.length = 0;
                 }
-                r = doRequest(this.method, this.url, this.#headers, body, this.#timeout, 'follow');
+                r = doRequest(this.method, this.url, this.#headers, body, this.#timeout, 'manual');
             } catch (e) {
                 error = e;
             } finally {
@@ -1513,6 +1643,8 @@ const _qoreR = (() => {
                 return;
             }
             this.res = new IncomingMessage(r);
+            // follow-redirects reads the request of a redirect
+            this.res.req = this;
             this.emit('response', this.res);
         }
     }

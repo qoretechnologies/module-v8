@@ -7,7 +7,7 @@ import {
 import { MessageListInstanceEachOptions } from 'twilio/lib/rest/api/v2010/account/message';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { TWILIO_APP_NAME, TwilioError } from '../constants';
-import { createTwilioClient } from '../helpers/constants';
+import { createTwilioClient, listTwilioItems } from '../helpers/constants';
 import { TwilioMessageResponseType } from '../response-types/message';
 import { getTwilioPhoneNumberAllowedValues } from '../helpers/get-phone-number-allowed-values';
 
@@ -78,7 +78,7 @@ const listTwilioMessages = QoreAppCreator.createLocalizedAction<typeof options>(
         ...(pageSize !== undefined && { pageSize }),
       };
 
-      return await client.messages.list(listOptions);
+      return await listTwilioItems(client.messages, 'messages', listOptions);
     } catch (error) {
       throw new TwilioError(`Failed to ${humanizeNameTitle(action)}: ${error.message || error}`);
     }

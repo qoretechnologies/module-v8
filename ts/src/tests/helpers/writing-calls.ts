@@ -292,6 +292,7 @@ const FILE = { name: 'a.txt', mime_type: 'text/plain', content: 'YQ==' };
 export const VALUES: Record<string, Record<string, any>> = {
   'facebook-pages/create_page_post': { page_id: 'p', message: 'm' },
   'google-chat/delete_message': { spaceId: 'spaces/AAAA', messageId: 'spaces/AAAA/messages/BBBB' },
+  'google-chat/send_message': { spaceId: 'spaces/AAAA' },
   'google-contacts/add_contact_to_group': {
     group_resource_name: 'contactGroups/g',
     contact_resource_name: 'people/p',

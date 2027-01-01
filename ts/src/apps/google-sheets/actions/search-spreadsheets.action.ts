@@ -8,6 +8,8 @@ import {
 } from '../../google-drive/helpers/file-search.helpers';
 import { getGoogleDriveFolderIdAllowedValues } from '../../google-drive/helpers/get-folder-id-allowed-values';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
+import { idText } from '../../../global/helpers/path-id';
+import { driveText } from '../../../global/helpers/google-drive-query';
 
 const options = {
   filename: {
@@ -86,14 +88,14 @@ const searchSpreadsheets = QoreAppCreator.createLocalizedAction<typeof options>(
     if (obj?.filename) {
       const searchType = obj?.search_type || 'contains';
       if (searchType === 'exact') {
-        queryParts.push(`name = '${obj.filename}'`);
+        queryParts.push(`name = ${driveText(obj.filename)}`);
       } else {
-        queryParts.push(`name contains '${obj.filename}'`);
+        queryParts.push(`name contains ${driveText(obj.filename)}`);
       }
     }
 
     if (obj?.folder) {
-      queryParts.push(`'${obj.folder}' in parents`);
+      queryParts.push(`${driveText(idText(obj.folder, 'folder', GoogleSheetsError))} in parents`);
     }
 
     queryParts.push("mimeType = 'application/vnd.google-apps.spreadsheet'");

@@ -85,7 +85,9 @@ exports.actionsCatalogue = {
             const send = (url) => new Promise((resolve, reject) => {
                 const done = (res) => {
                     res.on('error', reject);
-                    res.on('end', () => resolve(res.statusCode));
+                    // a redirect is an answer, which the client follows as a library does
+                    res.on('end', () => resolve(res.headers.location ? send(new URL(res.headers.location, url).href)
+                        : res.statusCode));
                     res.resume();
                 };
                 const lib = require(name);
@@ -598,10 +600,36 @@ exports.actionsCatalogue = {
             "api_function": async (obj, opts, ctx) => ({"ok": true, "connection_update": {"token": "new-" + where()}}),
         });
 
+        // a response with changed options: ones whose caller is stopped, one whose conversion ends only with the time
+        // limit of the call, and one that leaves a callback in the program that does so
+        for (const action of ["update-cancel-ok", "update-cancel-store", "update-expire-ok", "update-slow-ok",
+            "update-left-ok"]) {
+            api.registerAction({
+                "app": "tenant-conn",
+                action,
+                "display_name": action,
+                "short_desc": action,
+                "desc": action,
+                "action_code": 2,
+                "api_function": async () => {
+                    if (action === "update-left-ok") {
+                        setTimeout(() => { for (;;) {} }, 1);
+                    }
+                    return {
+                        "ok": true,
+                        "connection_update": {region: "invented-region"},
+                        "nested": action === "update-slow-ok" ? {get slow() { for (;;) {} }} : {},
+                    };
+                },
+            });
+        }
+
         api.registerAction(action("reject-text", () => Promise.reject("plain rejection")));
 
+        // an error with changed options that is thrown, rejected, returned without a promise, or that a promise is
+        // fulfilled with (qoretechnologies/qore#10089)
         for (const action of ["update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
-            "update-late"]) {
+            "update-late", "update-cancel", "update-returned", "update-fulfilled"]) {
             api.registerAction({
                 "app": "tenant-conn",
                 action,
@@ -623,6 +651,12 @@ exports.actionsCatalogue = {
                     if (action === "update-reject") {
                         error.connection_update.tls_test = "invented-tls";
                         return Promise.reject(error);
+                    }
+                    if (action === "update-returned") {
+                        return error;
+                    }
+                    if (action === "update-fulfilled") {
+                        return Promise.resolve(error);
                     }
                     throw error;
                 },

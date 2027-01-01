@@ -7,6 +7,7 @@ import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-v
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { quoteSheetTitle, toColumnLetter } from '../actions/constants';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_SHEETS_APP_NAME,
@@ -17,6 +18,7 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
       type: 'string',
       required: true,
       on_change: ['refetch'],
+      allowed_values_creatable: true,
       get_allowed_values: getGoogleDriveFileIdAllowedValues,
     },
     sheet_id: {
@@ -34,6 +36,7 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     const getItems = () => {
       return fetchLatestRows(token, spreadsheet_id, sheet_id);
@@ -55,6 +58,7 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     const rows = await fetchLatestRows(token, spreadsheet_id, sheet_id);
 
@@ -77,6 +81,7 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
+    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
     try {
       const { headers } = await fetchHeaders(token, spreadsheet_id, sheet_id);

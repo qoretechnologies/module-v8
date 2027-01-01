@@ -75,7 +75,8 @@ const GoogleDocsAppEn = {
         document_id: {
           displayName: 'Document ID',
           shortDesc: 'The Google Docs document to modify',
-          longDesc: 'The unique identifier of the Google Docs document to append text to.',
+          longDesc:
+            'The unique identifier of the Google Docs document to append text to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.',
         },
         text: {
           displayName: 'Text',
@@ -148,7 +149,7 @@ const GoogleDocsAppEn = {
           displayName: 'Template ID',
           shortDesc: 'Template document to copy',
           longDesc:
-            'The Google Docs document ID to use as a template for creating the new document.',
+            'The Google Docs document ID to use as a template for creating the new document. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document.',
         },
         new_document_name: {
           displayName: 'New document name',
@@ -283,7 +284,7 @@ const GoogleDocsAppEn = {
           displayName: 'Document ID',
           shortDesc: 'Google Docs document ID',
           longDesc:
-            'The unique identifier of the Google Docs document to retrieve information for.',
+            'The unique identifier of the Google Docs document to retrieve information for. The list of choices has at most the first 1000 documents; for another one, type its ID.',
         },
       },
     },

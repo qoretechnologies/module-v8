@@ -2,7 +2,7 @@ import { TQoreAppWithActions } from '@qoretechnologies/ts-toolkit';
 import { mapActionsToApp, mapTriggersToApp } from '../../global/helpers';
 import L from '../../i18n/i18n-node';
 import { Locales } from '../../i18n/i18n-types';
-import { PATREON_APP_LOGO, PATREON_APP_NAME } from './constants';
+import { PATREON_APP_LOGO, PATREON_APP_NAME, PATREON_URL } from './constants';
 
 import * as PATREON_ACTIONS from './actions';
 import * as PATREON_TRIGGERS from './triggers';
@@ -21,11 +21,11 @@ export default (locale: Locales) =>
       ...mapTriggersToApp(PATREON_APP_NAME, PATREON_TRIGGERS, locale),
     ],
     rest: {
-      url: 'https://www.patreon.com',
+      url: PATREON_URL,
       data: 'json',
       oauth2_grant_type: 'authorization_code',
-      oauth2_auth_url: 'https://www.patreon.com/oauth2/authorize',
-      oauth2_token_url: 'https://www.patreon.com/api/oauth2/token',
+      oauth2_auth_url: `${PATREON_URL}/oauth2/authorize`,
+      oauth2_token_url: `${PATREON_URL}/api/oauth2/token`,
       ping_method: 'GET',
       oauth2_scopes: [
         'identity',

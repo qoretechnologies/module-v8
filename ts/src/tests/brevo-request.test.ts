@@ -3,9 +3,12 @@
 
 import { ObjectSerializer } from '@getbrevo/brevo';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import CreateBrevoCompany from '../apps/brevo/actions/create-company.action';
 import CreateBrevoList from '../apps/brevo/actions/create-list.action';
 import GetBrevoList from '../apps/brevo/actions/get-list.action';
 import ListBrevoLists from '../apps/brevo/actions/list-lists.action';
+import UpdateBrevoCompany from '../apps/brevo/actions/update-company.action';
+import UpdateBrevoDeal from '../apps/brevo/actions/update-deal.action';
 import UpdateBrevoList from '../apps/brevo/actions/update-list.action';
 import { getBrevoListAllowedValues } from '../apps/brevo/helpers/get-list-allowed-values';
 import { sendBrevoRequest } from '../apps/brevo/helpers/request';
@@ -208,5 +211,152 @@ describe('Brevo in a program whose http.IncomingMessage takes no socket', () => 
       deserialize.mockRestore();
     }
     expect(requests).toHaveLength(1);
+  });
+
+  it('should link deals when updating a company via link-unlink', async () => {
+    reply = { status: 204 };
+
+    await expect(
+      run(UpdateBrevoCompany, {
+        companyId: 'comp-1',
+        name: 'Acme',
+        linkedDeals: ['deal-1', 'deal-2'],
+        linkedContactsIds: [42],
+      })
+    ).resolves.toEqual({ success: true });
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0].method).toBe('patch');
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/companies/comp-1');
+    expect(JSON.parse(requests[0].data)).toEqual({ name: 'Acme' });
+    expect(requests[1].method).toBe('patch');
+    expect(requests[1].url).toBe('https://api.brevo.com/v3/companies/link-unlink/comp-1');
+    expect(JSON.parse(requests[1].data)).toEqual({
+      linkDealsIds: ['deal-1', 'deal-2'],
+      linkContactIds: [42],
+    });
+  });
+
+  it('should link deals only when updating a company without field changes', async () => {
+    reply = { status: 204 };
+
+    await expect(
+      run(UpdateBrevoCompany, {
+        companyId: 'comp-1',
+        linkedDeals: ['deal-9'],
+      })
+    ).resolves.toEqual({ success: true });
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe('patch');
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/companies/link-unlink/comp-1');
+    expect(JSON.parse(requests[0].data)).toEqual({ linkDealsIds: ['deal-9'] });
+  });
+
+  it('should link companies when updating a deal via link-unlink', async () => {
+    reply = { status: 204 };
+
+    await expect(
+      run(UpdateBrevoDeal, {
+        dealId: 'deal-1',
+        name: 'Renewal',
+        linkedCompaniesIds: ['comp-1', 'comp-2'],
+        linkedContactsIds: [7],
+      })
+    ).resolves.toEqual({ success: true });
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0].method).toBe('patch');
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/crm/deals/deal-1');
+    expect(JSON.parse(requests[0].data)).toEqual({ name: 'Renewal' });
+    expect(requests[1].method).toBe('patch');
+    expect(requests[1].url).toBe('https://api.brevo.com/v3/crm/deals/link-unlink/deal-1');
+    expect(JSON.parse(requests[1].data)).toEqual({
+      linkCompanyIds: ['comp-1', 'comp-2'],
+      linkContactIds: [7],
+    });
+  });
+
+  it('should link companies only when updating a deal without field changes', async () => {
+    reply = { status: 204 };
+
+    await expect(
+      run(UpdateBrevoDeal, {
+        dealId: 'deal-1',
+        linkedCompaniesIds: ['comp-9'],
+      })
+    ).resolves.toEqual({ success: true });
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe('patch');
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/crm/deals/link-unlink/deal-1');
+    expect(JSON.parse(requests[0].data)).toEqual({ linkCompanyIds: ['comp-9'] });
+  });
+
+  it('should send linkedDealsIds when creating a company', async () => {
+    reply = { status: 201, data: { id: 'comp-1' } };
+
+    await expect(
+      run(CreateBrevoCompany, { name: 'Acme', linkedDeals: ['deal-1'] })
+    ).resolves.toEqual({ id: 'comp-1' });
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe('post');
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/companies');
+    expect(JSON.parse(requests[0].data)).toEqual({ name: 'Acme', linkedDealsIds: ['deal-1'] });
+  });
+
+  it('should report that company fields were saved when link-unlink fails after the fields PATCH', async () => {
+    const replies: IReply[] = [
+      { status: 204 },
+      { status: 400, data: { message: 'Deal not found' } },
+    ];
+    let idx = 0;
+    const baseAdapter = axios.defaults.adapter!;
+    axios.defaults.adapter = async (config) => {
+      reply = replies[idx++];
+      return (baseAdapter as any)(config);
+    };
+
+    await expect(
+      run(UpdateBrevoCompany, {
+        companyId: 'comp-1',
+        name: 'Acme',
+        linkedDeals: ['deal-missing'],
+      })
+    ).rejects.toThrow(
+      'Failed to Update Company: company fields were saved, but links were not updated: Deal not found'
+    );
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/companies/comp-1');
+    expect(requests[1].url).toBe('https://api.brevo.com/v3/companies/link-unlink/comp-1');
+  });
+
+  it('should report that deal fields were saved when link-unlink fails after the fields PATCH', async () => {
+    const replies: IReply[] = [
+      { status: 204 },
+      { status: 400, data: { message: 'Company not found' } },
+    ];
+    let idx = 0;
+    const baseAdapter = axios.defaults.adapter!;
+    axios.defaults.adapter = async (config) => {
+      reply = replies[idx++];
+      return (baseAdapter as any)(config);
+    };
+
+    await expect(
+      run(UpdateBrevoDeal, {
+        dealId: 'deal-1',
+        name: 'Renewal',
+        linkedCompaniesIds: ['comp-missing'],
+      })
+    ).rejects.toThrow(
+      'Failed to Update Deal: deal fields were saved, but links were not updated: Company not found'
+    );
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0].url).toBe('https://api.brevo.com/v3/crm/deals/deal-1');
+    expect(requests[1].url).toBe('https://api.brevo.com/v3/crm/deals/link-unlink/deal-1');
   });
 });

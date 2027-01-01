@@ -6,6 +6,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getOutlookEventIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -30,14 +31,15 @@ export const getOutlookEventIdAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
-    let response: PageCollection = await client
+    const seen = new Set<string>();
+    let response: PageCollection | undefined = await client
       .api(`/me/calendars/${calendarId}/events`)
       .select('id,subject,start,end,organizer')
       .top(50)
       .orderby('createdDateTime DESC')
       .get();
 
-    while (response.value.length > 0) {
+    while (response) {
       for (const event of response.value as Event[]) {
         const startDate = event.start?.dateTime ? new Date(event.start.dateTime) : null;
         const endDate = event.end?.dateTime ? new Date(event.end.dateTime) : null;
@@ -61,11 +63,7 @@ export const getOutlookEventIdAllowedValues: TQoreGetAllowedValuesFunction<
         });
       }
 
-      if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
-      } else {
-        break;
-      }
+      response = await readNextGraphPage(client, response, seen, 'Outlook, events');
     }
 
     return allowedValues;

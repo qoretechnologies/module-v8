@@ -4,6 +4,7 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignUserAllowedValues } from '../helpers/get-user-id-allowed-values';
 import { TaskResponseType } from '../response-types';
+import { optionalId } from '../helpers/typed-id';
 
 const action = 'list_tasks';
 
@@ -20,11 +21,13 @@ const options = {
   assignee: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignUserAllowedValues,
   },
   userid: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignUserAllowedValues,
   },
   title: {
@@ -54,8 +57,8 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
         params: {
           limit: limit.toString(),
           offset: offset.toString(),
-          ...(assignee && { ['filter[assignee_userid]']: assignee }),
-          ...(userid && { ['filter[userid]']: userid }),
+          ...(assignee && { ['filter[assignee_userid]']: optionalId(assignee, 'assignee') }),
+          ...(userid && { ['filter[userid]']: optionalId(userid, 'userid') }),
           ...(title && { ['filter[title]']: title }),
         },
       });

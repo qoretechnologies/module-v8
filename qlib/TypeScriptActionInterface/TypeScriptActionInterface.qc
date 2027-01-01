@@ -185,10 +185,13 @@ public class TypeScriptActionInterface {
             "getDynamicAppPath": \TypeScriptActionInterface::getDynamicAppPathUnchecked(),
             "init": \TypeScriptActionInterface::initUnchecked(),
             "getCallTimeout": \TypeScriptActionInterface::getCallTimeoutUnchecked(),
+            "getChildIdleTimeout": \TypeScriptActionInterface::getChildIdleTimeoutUnchecked(),
+            "getMaxEventSources": \TypeScriptActionInterface::getMaxEventSourcesUnchecked(),
             "getPendingApps": \TypeScriptActionInterface::getPendingAppsUnchecked(),
             "getPendingAppSummaryInfo": \TypeScriptActionInterface::getPendingAppSummaryInfoUnchecked(),
             "getDiscoveryInventory": \TypeScriptActionInterface::getDiscoveryInventoryUnchecked(),
             "initApp": \TypeScriptActionInterface::initAppUnchecked(),
+            "getStartedAppRemovals": \TypeScriptActionInterface::getStartedAppRemovals(),
             "beginAppChange": \TypeScriptActionInterface::beginAppChange(),
             "endAppChange": \TypeScriptActionInterface::endAppChange(),
             "beginActionStore": \TypeScriptActionInterface::beginActionStore(),
@@ -216,9 +219,28 @@ public class TypeScriptActionInterface {
             "validation_regex_desc",
         );
 
-        const TypeScriptAppRestConnectionOptions = RestConnection::ConnectionScheme.options;
+        #! The option of every app's connections that says that the app's post-auth functions are due
+        /** Set by the module, never by a user: the answer of the last login without its access and refresh tokens,
+            while the app's functions have not given their options for it, as the app was not registered when the
+            answer arrived or a function failed; the functions are called with it before the next request (see
+            @ref typescriptactioninterface_post_auth_due)
+        */
+        const PostAuthDueOption = <ConnectionOptionInfo>{
+            "display_name": "Post-auth functions due",
+            "short_desc": "Set by the module: the app's post-auth functions are due for the last login",
+            "desc": "Set by the module, not by a user: the answer of the last login without its tokens, while the "
+                "app's post-auth functions have not given their options for it; they are called with it before the "
+                "next request",
+            "type": "hash",
+            "sensitive": True,
+            "readonly": True,
+        };
 
-        const TypeScriptAwsAppRestConnectionOptions = TypeScriptAwsAppRestConnection::ConnectionScheme.options;
+        const TypeScriptAppRestConnectionOptions = RestConnection::ConnectionScheme.options
+            + {"post_auth_due": PostAuthDueOption};
+
+        const TypeScriptAwsAppRestConnectionOptions = TypeScriptAwsAppRestConnection::ConnectionScheme.options
+            + {"post_auth_due": PostAuthDueOption};
 
         #! This provides all supported REST connection option names
         const TypeScriptAppRestOptionKeys = (
@@ -266,6 +288,27 @@ public class TypeScriptActionInterface {
         /** @see setCallTimeout()
         */
         const CallTimeoutEnv = "QORE_TYPESCRIPT_CALL_TIMEOUT_SECS";
+
+        #! Default time without use after which a \c ts-proxy child process is ended
+        /** @see setChildIdleTimeout()
+
+            @since v8 2.6
+        */
+        const DefaultChildIdleTimeout = 10m;
+
+        #! Environment variable that sets the idle time of the child processes in seconds when the module is loaded
+        /** @see setChildIdleTimeout()
+
+            @since v8 2.6
+        */
+        const ChildIdleTimeoutEnv = "QORE_TYPESCRIPT_PROXY_IDLE_TIMEOUT_SECS";
+
+        #! Environment variable that sets the limit of the running event sources when the module is loaded
+        /** @see setMaxEventSources()
+
+            @since v8 2.6
+        */
+        const MaxEventSourcesEnv = "QORE_TYPESCRIPT_MAX_EVENT_SOURCES";
 
         #! Default time after the failed start of an app until the module starts it again
         const DefaultAppRetryDelay = 10m;
@@ -587,6 +630,13 @@ public class TypeScriptActionInterface {
 
         #! Time limit for calls of app and action functions; see setCallTimeout()
         static date call_timeout = TypeScriptActionInterfacePriv::getEnvTimeout(CallTimeoutEnv, DefaultCallTimeout);
+
+        #! Time without use after which a child process is ended, or 0 for never; see setChildIdleTimeout()
+        static date child_idle_timeout = seconds(TypeScriptActionInterfacePriv::getEnvNumber(ChildIdleTimeoutEnv,
+            DefaultChildIdleTimeout.durationSeconds()));
+
+        #! The number of event sources that can run in child processes, or 0 for no limit; see setMaxEventSources()
+        static int max_event_sources = TypeScriptActionInterfacePriv::getEnvNumber(MaxEventSourcesEnv, 0);
     }
 
     #! Sets the time limit for calls of app and action functions
@@ -637,6 +687,116 @@ TypeScriptActionInterface::setCallTimeout(1h);
     #! The unchecked implementation of getCallTimeout(), for the module's own code
     private:internal static date getCallTimeoutUnchecked() {
         return call_timeout;
+    }
+
+    #! Sets the time without use after which a \c ts-proxy child process of the process server is ended
+    /** A child process is unused when no call, no search and no event source has it.  An event source has its process
+        until it is stopped, also if it gets no events.  The unused process that was used last stays, so that the next
+        call does not wait for the start of a process.  See @ref typescriptactioninterface_child_processes.
+
+        The setting applies to the processes that run already as well.  When the module is loaded, it is taken from the
+        \c QORE_TYPESCRIPT_PROXY_IDLE_TIMEOUT_SECS environment variable (a number of seconds, 0 for no end) if it is
+        set, and is @ref DefaultChildIdleTimeout (10 minutes) otherwise.
+
+        @param timeout the time without use; 0 means that unused processes run until the server is shut down
+
+        @throw CHILD-IDLE-TIMEOUT-ERROR the time is negative or not a relative time
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+
+        @par Example:
+        @code{.py}
+# give the memory of unused processes back after a minute
+TypeScriptActionInterface::setChildIdleTimeout(1m);
+        @endcode
+
+        @since v8 2.6
+    */
+    static setChildIdleTimeout(date timeout) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the idle time of the TypeScript action child processes");
+        if (timeout.absolute() || timeout.durationMicroseconds() < 0) {
+            throw "CHILD-IDLE-TIMEOUT-ERROR", sprintf("the idle time must be a relative time that is not negative; "
+                "got %y", timeout);
+        }
+        child_idle_timeout = timeout;
+        # the threads that end unused processes wait until the end of the old time
+        IdleProxies::wakeAll();
+    }
+
+    #! Returns the time without use after which a \c ts-proxy child process of the process server is ended
+    /** @return the time, or 0 if unused processes run until the server is shut down
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is the
+        host's configuration
+
+        @see setChildIdleTimeout()
+
+        @since v8 2.6
+    */
+    static date getChildIdleTimeout() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("get the idle time of the TypeScript action child processes");
+        return child_idle_timeout;
+    }
+
+    #! The unchecked implementation of getChildIdleTimeout(), for the module's own code
+    private:internal static date getChildIdleTimeoutUnchecked() {
+        return child_idle_timeout;
+    }
+
+    #! Sets the number of event sources that can run in \c ts-proxy child processes at the same time
+    /** Each running event source (a started
+        @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider "TypeScriptActionEventDataProvider") has a
+        child process of its own.  The start of another one is refused with \c EVENT-SOURCE-LIMIT-ERROR when the limit
+        is reached, before anything is started.  See @ref typescriptactioninterface_child_processes for how to choose
+        the number.
+
+        An event source counts from its start until its stop has returned.  A child process that is started again, and
+        an event source that is started again because its connection was updated, keep their place.  Calls and searches
+        are not counted and never refused, so more processes than the limit can run.  A limit below the number of event
+        sources that run stops none of them; it applies to the next start.
+
+        When the module is loaded, the limit is taken from the \c QORE_TYPESCRIPT_MAX_EVENT_SOURCES environment
+        variable if it is set; otherwise there is no limit.
+
+        @param limit the number of event sources; 0 means no limit
+
+        @throw EVENT-SOURCE-LIMIT-ERROR the number is negative
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+
+        @par Example:
+        @code{.py}
+TypeScriptActionInterface::setMaxEventSources(20);
+        @endcode
+
+        @since v8 2.6
+    */
+    static setMaxEventSources(int limit) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the limit of the TypeScript action event sources");
+        if (limit < 0) {
+            throw "EVENT-SOURCE-LIMIT-ERROR", sprintf("the limit must not be negative; got %d", limit);
+        }
+        max_event_sources = limit;
+    }
+
+    #! Returns the number of event sources that can run in \c ts-proxy child processes at the same time
+    /** @return the limit, or 0 if there is none
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is the
+        host's configuration
+
+        @see setMaxEventSources()
+
+        @since v8 2.6
+    */
+    static int getMaxEventSources() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("get the limit of the TypeScript action event sources");
+        return max_event_sources;
+    }
+
+    #! The unchecked implementation of getMaxEventSources(), for the module's own code
+    private:internal static int getMaxEventSourcesUnchecked() {
+        return max_event_sources;
     }
 
     #! Returns the time limit of a call of a function of an app or action with the given \c io_timeout_secs value
@@ -2871,6 +3031,27 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     */
     private:internal static bool isStopError(hash<ExceptionInfo> ex) {
         return thread_cancelled() || ex.err == "THREAD-CANCELLED" || ex.err == "PROGRAM-INTERRUPTED";
+    }
+
+    #! Returns the number of removals of an app that has started, if no thread starts, changes or removes it now
+    /** An app stores the entries of its connections (setConnectionMaps()) before it counts as started, and its removal
+        is counted before they are taken out: a caller that reads them between two calls that return the same number
+        reads those of the started app (qoretechnologies/qore#9891)
+
+        @param app the name of the app, in any case
+
+        @return the number of removals of the app so far, or @ref nothing if no app of the name has started, or if a
+        thread starts, changes or removes it
+    */
+    private:internal static *int getStartedAppRemovals(string app) {
+        app_init_lock.lock();
+        on_exit app_init_lock.unlock();
+        *string name = appcasemap{app.lwr()};
+        if (!name || !initmap{name} || app_init_inprogress{name} || app_removals{name} || app_changes{name}
+            || exists app_start_failures{name}) {
+            return;
+        }
+        return app_removal_counts{name} ?? 0;
     }
 
     #! Returns True if the app was registered; an app without its action schemas is registered, too
@@ -8428,6 +8609,20 @@ hashdecl AppStartInfo {
 namespace TSAI {
 # private class with convenience methods
 class TSAI inherits TypeScriptActionInterface {
+    #! Returns the value of a key of an exception's argument, which can be of any type
+    /** Only a hash that has the key gives a value: a typed hash (such as the argument of a runtime error of %Qore) and
+        an object raise an exception for a member that they do not have, which must not replace the original error;
+        nothing is read of an object
+
+        @param arg the argument of an exception, or a value in it
+        @param key the key
+
+        @return the value of the key, or @ref nothing "NOTHING" if \a arg is no hash or does not have the key
+    */
+    static auto getArgValue(auto arg, string key) {
+        return arg.typeCode() == NT_HASH && arg.hasKey(key) ? arg{key} : NOTHING;
+    }
+
     #! Returns the in-process server for the module's own code, which also serves sandboxed callers
     /** The public TypeScriptActionInterface::checkInProcessServer() refuses sandboxed code
     */
@@ -8662,7 +8857,9 @@ class TSAI inherits TypeScriptActionInterface {
         reader of the standard output, and nothing could then end the thread.
 
         The few lines that belong to the end of a tenant's function are the exception, as its error or its count would
-        be lost: its rejections, a refused builtin (once for each action) and the memory limit
+        be lost: its rejections, a refused builtin (once for each action), the memory limit, and what the storing of a
+        connection's changed options logs (TenantActionRunner::applyConnectionUpdate()), which also the caller's end
+        must not stop
     */
     static bool isStopped() {
         # taking a lock checks for each kind of stop; this one is made for the check, so no thread waits for another

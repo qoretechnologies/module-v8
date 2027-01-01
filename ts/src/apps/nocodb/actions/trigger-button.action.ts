@@ -8,7 +8,7 @@ import { getNocoDBRecordAllowedValues } from '../helpers/get-record-allowed-valu
 import { getNocoDBTableIdAllowedValues } from '../helpers/get-table-allowed-values';
 import { getNocoDBTableColumnsResponseType } from '../helpers/get-table-columns';
 import { getNocoDBWorkspaceAllowedValues } from '../helpers/get-workspace-allowed-values';
-import { apiPath } from '../../../global/helpers/path-id';
+import { apiPath, idText } from '../../../global/helpers/path-id';
 import { getGivenOption } from '../../../global/helpers/given-option';
 
 const action = 'trigger_button';
@@ -45,6 +45,7 @@ const options = {
       element_type: 'string',
     },
     required: true,
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getNocoDBRecordAllowedValues,
   },
   preview: {
@@ -103,7 +104,7 @@ const TriggerButton = QoreAppCreator.createLocalizedAction<typeof options>({
       const response = await nocodbClient.post<NocoDBV3Record[]>(
         apiPath`data/${baseId}/${table}/actions/${buttonField}`,
         {
-          rowIds: rowIds.map(String),
+          rowIds: rowIds.map((id) => idText(id, 'recordIds', NocoDBError)),
           preview: Boolean(preview),
         },
         {

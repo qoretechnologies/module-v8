@@ -5,8 +5,10 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 import { CALENDLY_APP_NAME, CalendlyError } from '../constants';
 import { getCalendlyEventTypeAllowedValues } from '../helpers/get-event-type-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   max_event_count: {
@@ -18,6 +20,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getCalendlyEventTypeAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -35,6 +38,10 @@ const createSchedulingLink = QoreAppCreator.createLocalizedAction<typeof options
     });
 
     const max_event_count = obj?.max_event_count || 1;
+    const checkedEventType = typedId(event_type, 'event_type');
+    const owner = /^https?:\/\//i.test(checkedEventType)
+      ? checkedEventType
+      : `https://api.calendly.com/event_types/${encodePathId(checkedEventType, 'event_type', CalendlyError)}`;
 
     try {
       const response = await QorusRequest.post<{ data: { resource: Record<string, any> } }>(
@@ -45,7 +52,7 @@ const createSchedulingLink = QoreAppCreator.createLocalizedAction<typeof options
           },
           data: {
             max_event_count,
-            owner: event_type,
+            owner,
             owner_type: 'EventType',
           },
         },

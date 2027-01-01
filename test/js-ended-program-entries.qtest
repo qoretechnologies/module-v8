@@ -1,0 +1,167 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# A JavaScript function made from Qore code has an entry in the thread data of the thread that made it, which releases
+# the Qore code when the thread data goes (qoretechnologies/qore#7955).  The entry of a function whose program has ended
+# does not stay there: a thread that builds programs for its whole life keeps only those of the programs that are still
+# there (qoretechnologies/qore#10405).
+
+%modern
+%requires v8
+%requires QUnit
+%exec-class JsEndedProgramEntriesTest
+
+class JsEndedProgramEntriesTest inherits QUnit::Test {
+    private {
+        #! the programs that each case builds and ends
+        const Programs = 200;
+        #! the entries that a thread keeps of ended programs at most
+        const Bound = 16;
+        #! the domain of the thread data that each case uses for its entries
+        const Domain = "ended_program_entries";
+    }
+
+    constructor() : QUnit::Test("js-ended-program-entries", "1.0", \ARGV) {
+        addTestCase("the entries of the functions of ended programs", \endedTest());
+        addTestCase("the entries of programs that are still there", \liveTest());
+        addTestCase("other values of the thread data", \otherValuesTest());
+        set_return_value(main());
+    }
+
+    #! Builds a program that keeps one function made from Qore code, and returns it
+    /** @param i the value that the function returns
+        @param closures if given, the closure of the function is appended to it: a JavaScript function holds the Qore
+        code weakly, so the caller keeps it to call the function (qoretechnologies/qore#7955)
+    */
+    private static JavaScriptProgram build(int i, *reference<list<code>> closures) {
+        JavaScriptProgram js("globalThis.keep = f => { globalThis.f = f; };\n"
+            "globalThis.call = () => globalThis.f();", "ended-" + i + ".js");
+        code keep = js.getGlobal().keep.toData();
+        code closure = int sub () { return i; };
+        keep(closure);
+        if (exists closures) {
+            push closures, closure;
+        }
+        return js;
+    }
+
+    #! Returns the entries in the case's domain
+    private static int getEntries() {
+        return get_thread_data(Domain).size();
+    }
+
+    #! Runs code in a new thread, whose thread data and checks of its entries start empty, and returns its result
+    /** The assertions are made in the thread of the case
+    */
+    private static hash<auto> inThread(code body) {
+        Counter done(1);
+        hash<auto> rv;
+        background sub () {
+            on_exit done.dec();
+            try {
+                save_thread_data({"_v8_save": Domain, Domain: ()});
+                on_exit remove_thread_data("_v8_save", Domain);
+                rv = body();
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"error": sprintf("%s: %s", ex.err, ex.desc)};
+            }
+        }();
+        done.waitForZero();
+        return rv;
+    }
+
+    endedTest() {
+        hash<auto> rv = JsEndedProgramEntriesTest::inThread(hash<auto> sub () {
+            list<auto> results = ();
+            for (int i = 0; i < Programs; ++i) {
+                list<code> closures = ();
+                JavaScriptProgram js = JsEndedProgramEntriesTest::build(i, \closures);
+                push results, js.getGlobal().call.toData()();
+            }
+            return {"results": results, "entries": JsEndedProgramEntriesTest::getEntries()};
+        });
+        assertEq(NOTHING, rv.error);
+        # each function called its Qore code while its program was there
+        assertEq((map $1, xrange(Programs)), rv.results);
+        assertLe(Bound, rv.entries);
+    }
+
+    liveTest() {
+        hash<auto> rv = JsEndedProgramEntriesTest::inThread(hash<auto> sub () {
+            list<code> closures = ();
+            list<JavaScriptProgram> live = map JsEndedProgramEntriesTest::build($1, \closures), xrange(Bound * 2);
+            for (int i = 0; i < Programs; ++i) {
+                JavaScriptProgram js = JsEndedProgramEntriesTest::build(i);
+            }
+            hash<auto> result = {};
+            result.with_live = JsEndedProgramEntriesTest::getEntries();
+            # the functions of the programs that are still there call their Qore code
+            result.results = map $1.getGlobal().call.toData()(), live;
+            # the entries go with the programs
+            live = ();
+            for (int i = 0; i < Programs; ++i) {
+                JavaScriptProgram js = JsEndedProgramEntriesTest::build(i);
+            }
+            result.after = JsEndedProgramEntriesTest::getEntries();
+            return result;
+        });
+        assertEq(NOTHING, rv.error);
+        assertEq((map $1, xrange(Bound * 2)), rv.results);
+        # each program that is still there has its entry; with those of ended programs, a list keeps at most twice
+        # as many as it needs and one
+        assertGe(Bound * 2, rv.with_live);
+        assertLe(2 * (Bound * 2 + 1), rv.with_live);
+        assertLe(Bound, rv.after);
+    }
+
+    otherValuesTest() {
+        Counter destroyed();
+        hash<auto> rv = JsEndedProgramEntriesTest::inThread(hash<auto> sub () {
+            list<auto> before = ();
+            push before, new DestroyCounter(destroyed);
+            save_thread_data({Domain: before});
+            remove before;
+            list<code> closures = ();
+            JavaScriptProgram live = JsEndedProgramEntriesTest::build(-1, \closures);
+            for (int i = 0; i < Programs; ++i) {
+                JavaScriptProgram js = JsEndedProgramEntriesTest::build(i);
+            }
+            list<auto> entries = get_thread_data(Domain);
+            hash<auto> result = {
+                # the value that the domain had before stays the last one, after the entry of the program that is
+                # still there: the list is filled from its front
+                "last": entries.last() instanceof DestroyCounter,
+                "live_last_but_one": entries[entries.size() - 2].typeCode() == NT_BINARY,
+                "result": live.getGlobal().call.toData()(),
+                "destroyed_before": destroyed.getCount(),
+            };
+            remove entries;
+            remove_thread_data(Domain);
+            result.destroyed_after = destroyed.getCount();
+            return result;
+        });
+        assertEq(NOTHING, rv.error);
+        assertTrue(rv.last);
+        assertTrue(rv.live_last_but_one);
+        assertEq(-1, rv.result);
+        assertEq(0, rv.destroyed_before);
+        assertEq(1, rv.destroyed_after);
+    }
+}
+
+#! Counts its destruction
+class DestroyCounter {
+    private {
+        Counter c;
+    }
+
+    constructor(Counter c) {
+        self.c = c;
+    }
+
+    destructor() {
+        c.inc();
+    }
+}

@@ -18,6 +18,7 @@ import {
   getGoogleDocsPlaceholdersWithIndex,
   getGoogleDocsTemplatePlaceholderAllowedValues,
 } from '../helpers/get-template-placeholders';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 interface Replacement {
   placeholder: string;
@@ -44,6 +45,7 @@ const options = {
     type: 'string',
     required: true,
     on_change: ['refetch'],
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleDocsDocumentIdAllowedValues,
   },
   new_document_name: {
@@ -195,6 +197,7 @@ export const createDocumentFromTemplate = QoreAppCreator.createLocalizedAction<t
         connectionFields: ['token'],
         ErrorClass: GoogleDocsError,
       });
+    checkPathId(template_id, 'template_id', GoogleDocsError);
 
     const destination_folder_id = data?.destination_folder_id;
     const replacements: Replacement[] = data?.replacements || [];

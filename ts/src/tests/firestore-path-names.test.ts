@@ -226,16 +226,30 @@ describe('names that Firestore does not allow', () => {
     for (const action of actions) {
       await expect(
         run(action, { collection_path: 'orders', document_id: id, data: { state: 'x' } })
-      ).rejects.toThrow(/(contains a slash; put the path of the subcollection|cannot be "\.\.?")/);
+      ).rejects.toThrow(
+        /"document_id" needs an ID; .*(contains a slash; put the path of the subcollection|is not one|has a part)/
+      );
     }
     expect(requests).toEqual([]);
   });
+
+  it.each(['orders/a', 'orders//lines', 'orders/', '/'])(
+    'the collection "%s", which is not the path of one, is refused',
+    async (path) => {
+      for (const action of [...actions, ListFirestoreDocuments, QueryFirestoreDocuments]) {
+        await expect(
+          run(action, { collection_path: path, document_id: 'a', data: { state: 'x' } })
+        ).rejects.toThrow('"collection_path" must be the ID of a collection');
+      }
+      expect(requests).toEqual([]);
+    }
+  );
 
   it.each(['orders/a/..', 'orders/./lines'])('the collection "%s" is refused', async (path) => {
     for (const action of actions) {
       await expect(
         run(action, { collection_path: path, document_id: 'a', data: { state: 'x' } })
-      ).rejects.toThrow(/cannot be "\.\.?"/);
+      ).rejects.toThrow('"collection_path" needs an ID; ');
     }
     expect(requests).toEqual([]);
   });
@@ -288,11 +302,24 @@ describe('the other requests', () => {
       'the lookup of documents',
       async () => getFirestoreDocumentIdAllowedValues({ ...context, opts } as any),
     ],
-  ])('%s sends the name of the collection as it is in the query', async (_name, call) => {
+  ])('%s asks for the collection below its parent document', async (_name, call) => {
     await call();
-    expect(requests.map(({ target }) => target.split('?')[0])).toEqual([`${ROOT}:runQuery`]);
+    expect(targets()).toEqual([`POST ${below}:runQuery`]);
     expect(requests[0].body.structuredQuery.from).toEqual([{ collectionId: 'orders?' }]);
   });
+
+  it.each([ListFirestoreDocuments, QueryFirestoreDocuments])(
+    'a collection of the first level is read from the root, and its documents are given',
+    async (action) => {
+      const result = await run(action, { collection_path: 'orders' });
+      expect(targets()).toEqual([`POST ${ROOT}:runQuery`]);
+      expect(requests[0].body.structuredQuery.from).toEqual([{ collectionId: 'orders' }]);
+      expect(result).toMatchObject({
+        count: 1,
+        documents: [{ document_id: 'a%23b', path: 'orders/a%23b', data: { state: 'open' } }],
+      });
+    }
+  );
 
   it('a name in an answer is given as it is', async () => {
     const result = await run(ListFirestoreDocuments, opts);

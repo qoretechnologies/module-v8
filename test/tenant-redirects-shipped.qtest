@@ -1,0 +1,237 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Actions of shipped apps, in a tenant's program and in the main system, when the service redirects their request.
+# Run with QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT set to the built catalogue (ts/dist/index.js).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%prepend-module-path "${SCRIPT_DIR}"
+%requires qore >= 3.0
+%requires QUnit
+%requires FsUtil
+%requires json
+%requires v8
+# sets the action script: before the module that loads it
+%requires RedirectShippedEnv
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%exec-class TenantRedirectsShippedTest
+
+#! records each request, and answers all with a redirect except those for the address that it leads to
+class RedirectingHandler inherits AbstractHttpRequestHandler {
+    public {
+        #! an answer that each action takes for a success
+        const Found = {"id": "1", "name": "n", "fields": (), "data": {"id": "1", "attributes": {"secret": "s"}},
+            "sys": {"id": "1"}};
+    }
+
+    private {
+        Mutex lck();
+        list<hash<auto>> received = ();
+        *hash<auto> redirect;
+    }
+
+    redirect(*int status, *string location) {
+        AutoLock al(lck);
+        received = ();
+        redirect = status ? {"status": status, "location": location} : NOTHING;
+    }
+
+    list<hash<auto>> take() {
+        AutoLock al(lck);
+        on_exit received = ();
+        return received;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        AutoLock al(lck);
+        received += {
+            "port": cx."socket-info".port,
+            "method": hdr.method,
+            "body": body.size() > 0,
+            "login": exists hdr.authorization || exists hdr."x-api-key",
+        };
+        if (redirect && hdr.path !~ /(taken|moved)/) {
+            return makeResponse(redirect.status, "moved", {"Location": redirect.location});
+        }
+        return makeResponse(200, make_json(Found), {"Content-Type": MimeTypeJson});
+    }
+}
+
+class TenantRedirectsShippedTest inherits QUnit::Test {
+    public {
+        const App = "redirects-shipped-test";
+        const Source = "%modern
+%requires TypeScriptActionInterface
+auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
+    return conn.getDataProvider().getChildProviderEx('go').doRequest();
+}
+";
+        #! an action for each way in which a library follows redirects
+        /** "tenant": only for a tenant's program, where every request goes through the module.  In the main system the
+            app itself has the rule, as its library follows redirects with code of its own
+        */
+        const Calls = {
+            # axios
+            "contentful, a read": {"app": "contentful", "call": "get_content_type", "args": {"space_id": "s",
+                "environment_id": "master", "content_type_id": "c"}},
+            # a write without a body
+            "contentful, a write": {"app": "contentful", "call": "archive_entry", "args": {"space_id": "s",
+                "environment_id": "master", "entry_id": "e"}, "write": True, "tenant": True, "warned": True},
+            # the client of the toolkit, which Airtable's record functions use as well
+            "contentful, a webhook": {"app": "contentful", "call": "watch_event", "args": {"space_id": "s"},
+                "write": True, "tenant": True, "warned": True},
+            # fetch(); the library keeps the reason of the error to itself
+            "claude": {"app": "claude", "call": "send_message", "args": {"model": "m", "message": "m"},
+                "write": True, "silent": True},
+            "patreon": {"app": "patreon", "call": "post_trigger", "args": {"campaignId": "c",
+                "trigger": "posts:publish"}, "write": True},
+            # fetch() of the client that most apps use: a write with a body and one without
+            "google chat, a message": {"app": "google-chat", "call": "send_message", "args": {"spaceId": "spaces/s",
+                "text": "m"}, "write": True, "warned": True},
+            "google chat, a deletion": {"app": "google-chat", "call": "delete_message", "args": {"spaceId": "spaces/s",
+                "messageId": "spaces/s/messages/m"}, "write": True, "warned": True},
+            # fetch() with its own rules for a redirect: it asks the first address again after the status 303, and sends
+            # the login only to the name of the service
+            "teams": {"app": "teams", "call": "send-chat-message", "args": {"chatId": "c", "message": "m",
+                "contentType": "text"}, "write": True, "own": True, "tenant": True,
+                "same": "https://graph.microsoft.com/moved"},
+        };
+    }
+
+    private {
+        HttpServer server;
+        RedirectingHandler handler();
+        int own;
+        int other;
+    }
+
+    constructor() : QUnit::Test("TenantRedirectsShipped", "1.0", \ARGV) {
+        foreach bool tenant in ((True, False)) {
+            foreach string name in (keys Calls) {
+                if (!tenant && Calls{name}.tenant) {
+                    continue;
+                }
+                addTestCase(sprintf("%s: %s", tenant ? "a tenant" : "the main system", name), \appTest(), (name,
+                    tenant));
+            }
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!ShippedAppEnv::dist) {
+            return;
+        }
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("redirect", handler);
+        own = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        other = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        TenantActionRunner::setCatalogue(ShippedAppEnv::script, (ShippedAppEnv::tmp.path, ShippedAppEnv::dist,
+            realpath(dirname(ShippedAppEnv::dist) + "/node_modules")), TypeScriptActionInterface::getFirstPool());
+        TypeScriptActionInterface::initApp(App, True);
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
+            # a connection of the main system
+            if (conn.name =~ /^main-/) {
+                return;
+            }
+            return {"tenant": "a", "connection": conn.name,
+                "conn_opts": conn.getRealOptions() + {"url": "https://conn.example.com"}};
+        });
+    }
+
+    globalTearDown() {
+        if (server) {
+            server.stop();
+        }
+    }
+
+    private hash<auto> run(hash<auto> call, bool tenant) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(Source, "run");
+        if (tenant) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            sm.setIsolationDomain("a");
+            p.setSandboxManager(sm);
+        }
+        TypeScriptAppRestConnection conn({"name": tenant ? "a-one" : "main-one",
+            "url": "tsrest-redirects-shipped-test://conn.example.com", "opts": {"request": make_json(
+                call{"app", "call", "args", "raise"} + {"url": sprintf("http://127.0.0.1:%d", own)})}});
+        hash<auto> r = p.callFunction("run", conn);
+        assertEq(NOTHING, r.missing, call.app + " is loaded");
+        return r;
+    }
+
+    appTest(string name, bool tenant) {
+        if (!ShippedAppEnv::dist) {
+            testSkip("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT is not set to a built catalogue");
+        }
+        hash<auto> call = Calls{name};
+        handler.redirect();
+        assertEq(NOTHING, run(call, tenant).error);
+        list<hash<auto>> first = handler.take();
+        assertEq(((own, True),), (map ($1.port, $1.login), first), "no redirect");
+
+        foreach int status in (302, 303, 307, 308) {
+            # another server
+            handler.redirect(status, sprintf("http://127.0.0.1:%d/taken?key=made-up", other));
+            hash<auto> r = run(call, tenant);
+            list<hash<auto>> got = handler.take();
+            string label = sprintf("%d: %y, %y", status, r.error, got);
+            if (call.write) {
+                # once, although some libraries repeat a request that failed; the client of Teams asks for the first
+                # address again after the status 303, until it gives up
+                assertEq((), (select got, $1.port != own || !$1.login), label);
+                assertEq(1, (select got, $1.method == first[0].method).size(), label);
+                assertTrue(exists r.error, label);
+                if (!call.silent && !(call.own && status == 303)) {
+                    # the module's text, or the one of an app that says itself what became of the request
+                    assertRegex(sprintf("redirected the .*request to another (server \\(|origin, )"
+                        "http://127.0.0.1:%d\\b|didn't confirm the request", other), r.error, label);
+                    # an app that puts the text into an error or a result of its own says it, too
+                    assertRegex("check before you send it again", r.error, label);
+                }
+                assertNRegex("taken|made-up", r.error, label);
+                if (call.warned) {
+                    # the user is told that the request can have been carried out
+                    try {
+                        run(call + {"raise": True}, tenant);
+                        fail(label);
+                    } catch (hash<ExceptionInfo> ex) {
+                        assertRegex(sprintf("redirected the request to another server \\(http://127.0.0.1:%d\\), so "
+                            "the request was not sent there\\. The first server may already have carried it out",
+                            other), ex.desc, label);
+                        assertNRegex("taken|made-up", (ex.desc =~ x/^([^\n]*)/)[0], label);
+                    }
+                    assertEq(((own, first[0].method),), (map ($1.port, $1.method), handler.take()), label);
+                }
+            } else {
+                assertEq(((own, True), (other, False)), (map ($1.port, $1.login), got), label);
+                assertEq(NOTHING, r.error, label);
+            }
+
+            # the client of Teams asks for the first address again also at the same server
+            if (call.own && status == 303) {
+                continue;
+            }
+
+            # the same server
+            handler.redirect(status, call.same ?? "/moved");
+            r = run(call, tenant);
+            got = handler.take();
+            label = sprintf("%d, the same server: %y, %y", status, r.error, got);
+            assertEq(NOTHING, r.error, label);
+            bool repeated = status > 303 || (status == 302 && (first[0].method != "POST" || call.own));
+            assertEq(((own, first[0].method, first[0].body, True), repeated
+                ? (own, first[0].method, first[0].body, True)
+                : (own, "GET", False, True)), (map ($1.port, $1.method, $1.body, $1.login), got), label);
+        }
+    }
+}

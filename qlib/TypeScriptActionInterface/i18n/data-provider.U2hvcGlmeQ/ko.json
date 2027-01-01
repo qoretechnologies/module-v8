@@ -4020,8 +4020,8 @@
           "message": "라인 항목에 대한 고유 식별자"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.aWQ.desc": {
-          "source": "The specific identifier for an individual line item",
-          "message": "개별 라인 항목에 대한 고유 식별자"
+          "source": "The specific identifier for an individual line item. The list of choices has at most the first 100 line items; for another one, type its ID. Check it: a wrong ID can hit another line item",
+          "message": "개별 라인 항목에 대한 고유 식별자. 선택 항목에는 처음 100개까지의 품목만 표시됩니다. 다른 품목은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 품목에 영향을 줄 수 있습니다"
         },
         "app.U2hvcGlmeQ.action.Y3JlYXRlLWZ1bGZpbGxtZW50.option.ZnVsZmlsbG1lbnRPcmRlckxpbmVJdGVtcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",

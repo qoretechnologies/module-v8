@@ -11,6 +11,7 @@ import {
   DatabasePropertyConfigResponse,
   NotionFieldMapping,
 } from './constants';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 export const getNotionDataSourceProperties: TQoreGetDynamicTypeFunction = async (context) => {
   const { token, data_source_id } = getQoreContextRequiredValues({
@@ -26,7 +27,7 @@ export const getNotionDataSourceProperties: TQoreGetDynamicTypeFunction = async 
     const client = createNotionClient(token);
 
     const { properties } = await client.dataSources.retrieve({
-      data_source_id,
+      data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
     });
 
     for (const key in properties) {
@@ -97,7 +98,7 @@ export const getNotionDataSourceResponseType: TQoreGetDynamicResponseTypeFunctio
     const client = createNotionClient(token);
 
     const { properties } = await client.dataSources.retrieve({
-      data_source_id,
+      data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
     });
 
     for (const key in properties) {

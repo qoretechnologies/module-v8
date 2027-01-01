@@ -4,6 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionUserAllowedValues } from '../helpers/get-user-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'get_user';
 
@@ -32,7 +33,7 @@ const getUser = QoreAppCreator.createLocalizedAction<typeof options>({
       const client = createNotionClient(token);
 
       const response = await client.users.retrieve({
-        user_id,
+        user_id: encodePathId(user_id, 'user_id', NotionError),
       });
 
       return omit(response, ['object', 'request_id']);

@@ -350,6 +350,33 @@ runs after that.
     without the isolate's lock. The wrapper adds only the posted task and a reference to the mark, so
     its own part needs neither the isolate nor its lock.
   - Worker isolates are registered through the wrapper too; their mark is never set.
+  - **The release task of the page pool** (qoretechnologies/qore#10405): when an isolate is disposed,
+    `PagePool::ReleaseOnTearDown()` (V8's `heap/page-pool.cc`) moves the pages that it kept for later use to
+    the pool of its isolate group and posts a task that frees them, with a delay of 8 s, to the foreground
+    runner of *another* isolate, the group's first live one. Such a task runs only when that program's
+    event loop turns, which an idle program never does: each ended program left one task behind.
+    - The module disposes of an isolate only in `QoreV8SetupDeleter`, inside a `QoreV8DisposeScope` (a
+      thread-local mark of the isolate). A delayed foreground post to another isolate's runner, with the
+      delay 8 s, while this thread disposes of an isolate is the release task: in the sources read it is the
+      only such post; the others go to their own isolate's runner, or are non-nestable posts of JavaScript
+      code (`grep -rnE "Post(NonNestable)?DelayedTask\(" deps/v8/src` in Node's sources).
+    - `QoreV8ReleaseTaskKeeper` keeps only the newest one (a later task frees the pages of all earlier
+      ones) and runs it in one delayed task of a worker thread. The task needs no isolate scope and runs no
+      JavaScript; it is a cancelable task of its target isolate, which cancels it when it is disposed, so a
+      task whose target has ended does nothing. A replaced task is destroyed after the keeper's lock is
+      released: its destructor takes the lock of its task manager.
+    - **Not covered:** an isolate that Node.js disposes of itself, the isolate of a thread of `worker_threads`
+      that a program starts. Node disposes of it in the worker's own thread, where no `QoreV8DisposeScope` is set,
+      so its release task is forwarded as before, and it stays in an idle first program (about 300 bytes per
+      ended worker). `node::MultiIsolatePlatform::DisposeIsolate()` is not virtual, and `UnregisterIsolate()` is
+      called only after the heap has been torn down, so the platform cannot mark that disposal.
+    - The recognition is limited to the versions of V8 whose sources were read (`QORE_V8_KEEP_RELEASE_TASK`
+      in `src/QoreV8Platform.h`); with any other version the task is forwarded as before, and the first row
+      of `test/js-release-task.qtest` fails. **When a new Node.js version is supported, read `page-pool.cc`
+      and the delayed posts again** before the version is added there. That row needs the debug
+      functions, which exist only in debug builds of the module: a new version that is tested only with a
+      release build goes back to the old state without a red row (no fault, only the 300 bytes per
+      program), so the new version is tested with a debug build too.
   - The wrapper overrides every virtual function of `node::MultiIsolatePlatform` and
     `v8::Platform`, also those with a default implementation, which V8 would use silently instead of
     Node's. **When a new Node.js version is supported, compare both headers** (`node.h`,
@@ -520,6 +547,52 @@ All calls into a single `JavaScriptProgram` are serialized via V8's `Locker` mec
 `QoreV8Program::m` mutex. The V8 `Locker` is reentrant within the same thread, which allows
 callback chains (Qore → JS → Qore → JS) to work correctly.
 
+### The Gate of a Program's Entries
+
+A thread that enters a program takes its gate (`QoreV8Program::enterGate()`) before the `Locker`: in
+`QoreV8ProgramHelper`, after the thread is counted in `opcount`, in `spinOnce()` and `spinEventLoop()`, and in
+`initProgram()`, whose thread runs the program's first code (the gate is free then, as no other thread knows the
+program; a thread that the first code gives a function to waits at the gate, and the creating thread's entries from
+callbacks are nested ones). In a child process created with `fork()`, `leaveGate()` does nothing. The gate
+has one owner, which enters it again for its nested entries (a depth), and a queue of the other threads, in the order
+in which they came; the outermost exit of the owner hands it to the first of them, after the `Locker` is released.
+Each waiting thread is a node on its own stack (`GateWaiter`) with its own condition, in a doubly linked list: the
+wait allocates no memory, and a hand-over wakes only the thread that gets the gate.
+A thread whose promise wait runs the event loop owns the gate for the whole wait, as it owns the `Locker`.
+
+V8's `Locker` cannot be interrupted, so a thread that waited for it while another thread used the program, for
+example one that waits for an event function that never ends, had no end (qoretechnologies/qore#10082). The gate's
+wait is `QoreCondition::waitWithInterrupt()` on the gate's own leaf lock (`gate_m`); it ends:
+
+- when the gate is handed to the thread;
+- when the thread is cancelled, its Program is interrupted or one of its sandbox limits is reached (the exception of
+  the request);
+- when the program is terminated (`terminate()` wakes every waiting thread; `JAVASCRIPT-PROGRAM-ERROR`);
+- at the earliest end of the thread's `JavaScriptEntryLimit` objects (`JAVASCRIPT-PROGRAM-BUSY`).
+
+A thread that leaves the wait leaves the queue, and passes the gate on if it was handed to it meanwhile. The waiting
+thread holds no lock of the program; a caller that holds a lock of its own while it enters a program can still keep
+the owner's callbacks from it, but the wait then ends as above. The limits of a thread are in a thread-local list
+(`QoreV8EntryLimit`), which only the thread itself changes; a limit destroyed in another thread is only marked, and the
+thread drops it at its next wait.
+
+The paths that take the `Locker` without the gate run no JavaScript code and hold it briefly: the program's
+destruction (`deleteIntern()`, `drainPlatformTasks()`, `QoreV8SetupDeleter`, when `opcount` is 0, so that no thread
+owns or waits for the gate), the resets of the handles of destroyed objects (`decrementOpcount()`,
+`waitForResetsLocked()`) and the debug probe `qore_v8_dbg_cleanup_probe()`.
+
+TypeScriptActionInterface limits the waits of a direct call with the call's time limit; a call of an event function
+only while it starts, and the thread that waits for the result of a call with a time limit within it too
+(`TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked()`). An end of such a wait after the app's function
+was called is `JAVASCRIPT-CALL-BUSY`, as the action can have begun. A call that has its result does not enter the
+program again: the waiting thread converts the values in the promise's callbacks, while it has the program, keeps
+the first one and gives it to the caller when `v.wait()` has returned, when it has left the gate (the result comes
+when the turn of the loop in which it came has ended; a time limit does not interrupt that turn). A callback that runs
+in another thread, such as one of another call that runs the loop while this call's waiting thread is queued at the
+gate, gives the result at once. The pass of the loop after the call waits at most 1 ms for the
+gate and is skipped if another thread has it. The node of a waiting thread is unlinked on every way out of
+`enterGate()`, also by an exception (`GateWaitGuard`).
+
 ## Files
 
 | File | Description |
@@ -533,5 +606,6 @@ callback chains (Qore → JS → Qore → JS) to work correctly.
 | `src/QoreV8Environment.h` | Access to the process environment under Qore's environment lock |
 | `src/QoreV8Environment.cpp` | Atomic copy of the environment (`JavaScriptProgram::getEnvironment()`), environment bridge of `process.env` |
 | `src/QoreV8Stdio.h` | Output of programs to the stdout and stderr of the process |
+| `src/QC_JavaScriptEntryLimit.qpp` | `JavaScriptEntryLimit`: the limits of a thread's waits for the gate of a program |
 | `src/QoreV8Stdio.cpp` | Stdio bridge of `process.stdin`, `process.stdout` and `process.stderr` for terminals, pipes and sockets (`kind()`, `read()`, `windowSize()`, `write()`) |
 | `CMakeLists.txt` | Build configuration (new source files added) |

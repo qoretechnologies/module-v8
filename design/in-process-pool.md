@@ -49,6 +49,18 @@ When a data provider executes an async call, the dispatch order is:
 2. **Out-of-process pool** (`checkServer()`) — IPC via ts-proxy
 3. **Single-program direct** — serialized on one program
 
+In direct mode an event function does not run in the catalogue's program: it holds its program for as long as it runs,
+so every other call of the catalogue would wait for it. `execAsyncValueArgs()` gives it a program of its own
+(`execEventFunctionDirect()`), made with `createProgramForPool()` in clone mode as a pooled program is. When the event
+function ends, also by an error or a cancellation of the thread, the program is terminated, which ends a thread that
+still waits for it, and removed from the program map. Each running event function costs one program of its catalogue.
+
+An event function still runs in the catalogue's program, as before, if the pool's new programs cannot have it: its app
+was registered in the pool's program after the pool's initialization, and the pool is not the master catalogue's, or
+the master catalogue loaded the app without a recorded load path (`TsaiProcessState::app_load_paths`). This is noted,
+and logged once, by the pool, the app's load path and the call, so that no program is made for it again; a load path
+that is recorded later gives the next start a program of its own.
+
 ## Usage
 
 ### On-Demand Pool (Recommended)
@@ -155,6 +167,13 @@ modifying the global `acmap`:
 
 At dispatch time, `execCall()` looks up the original `acmap` key in the
 program's `call_map` to find the equivalent closure for that program.
+
+The master catalogue's `registerAppActions()` registers no app: it loads each app on demand with `loadAppFromPath()`,
+so a new program has none of them. If the key is not in the `call_map`, the app of the call is loaded into the program
+in clone mode (`TypeScriptActionInterfacePriv::loadAppIntoPoolProgram()`, as `TenantActionRunner::buildProgram()` does
+for a tenant's program), when the pool is the master's and the app has a load path. Its closures are added to the
+program's `call_map`, so each program loads an app once. A failed load leaves the map as it was, and the next call
+tries again.
 
 ## Thread Safety
 

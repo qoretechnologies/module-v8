@@ -10,9 +10,9 @@ import {
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
-  buildDocumentsPath,
   firestoreApiClient,
   firestoreValueToJs,
+  getCollectionQuery,
   TFirestoreDocument,
 } from './constants';
 
@@ -54,16 +54,15 @@ export const getFirestoreCollectionFields = async (options: {
   try {
     const { projectId, token, collectionPath, sampleSize = 10 } = options;
 
-    const basePath = buildDocumentsPath(projectId);
-    const collectionId = collectionPath.split('/').pop();
+    const { path, from } = getCollectionQuery(projectId, collectionPath);
 
     const response = await firestoreApiClient<any[]>({
       token,
-      path: `${basePath}:runQuery`,
+      path,
       method: 'POST',
       body: {
         structuredQuery: {
-          from: [{ collectionId }],
+          from,
           limit: sampleSize,
         },
       },

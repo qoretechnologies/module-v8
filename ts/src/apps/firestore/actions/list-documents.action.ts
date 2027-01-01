@@ -7,11 +7,11 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FIRESTORE_APP_NAME, FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
-  buildDocumentsPath,
   extractCollectionPath,
   extractDocumentId,
   firestoreApiClient,
   firestoreDocumentToJs,
+  getCollectionQuery,
 } from '../helpers/constants';
 import { getFirestoreProjectIdAllowedValues } from '../helpers/get-project-id-allowed-values';
 import { getFirestoreCollectionPathAllowedValues } from '../helpers/get-collection-path-allowed-values';
@@ -75,15 +75,10 @@ const listDocuments = QoreAppCreator.createLocalizedAction<typeof options>({
     const order_direction = obj?.order_direction || 'ASCENDING';
 
     try {
-      const basePath = buildDocumentsPath(project_id);
-      const collectionId = collection_path.split('/').pop();
+      const { path, from } = getCollectionQuery(project_id, collection_path);
 
       const structuredQuery: any = {
-        from: [
-          {
-            collectionId,
-          },
-        ],
+        from,
         limit,
       };
 
@@ -104,7 +99,7 @@ const listDocuments = QoreAppCreator.createLocalizedAction<typeof options>({
 
       const response = await firestoreApiClient<any[]>({
         token,
-        path: `${basePath}:runQuery`,
+        path,
         method: 'POST',
         body,
       });

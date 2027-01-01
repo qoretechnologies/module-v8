@@ -12,7 +12,7 @@ import {
   wasNeverSent,
 } from './unconfirmed-request';
 
-const MAX_REDIRECTS = 5;
+export const MAX_REDIRECTS = 5;
 
 /** What a request for the address of a redirect consists of; the rest of it is the same as in the first request */
 export interface IHop {
@@ -37,7 +37,7 @@ const BODY_HEADERS = [
 ];
 
 /** The same scheme, name and port; or a change from http to https, each with its default port */
-const isSameHost = (from: URL, to: URL): boolean =>
+export const isSameHost = (from: URL, to: URL): boolean =>
   !to.username &&
   !to.password &&
   (to.origin === from.origin ||
@@ -133,13 +133,21 @@ export const sendAndFollow = async <T extends IAnswer>(
  * fetch() for a client library: a request that writes and that the service did not confirm ends with the error that
  * says so.  Only here it is known if a request was sent, and what the status of its answer is: an error of a library
  * can also come from its own checks, or from an answer that it cannot read.
+ *
+ * A Request object that writes is refused: its body could be sent only once.
  */
 export const fetchConfirmed: typeof fetch = async (url, init) => {
-  if (isReadMethod(init?.method)) {
+  const request = url instanceof Request ? url : undefined;
+  if (isReadMethod(init?.method ?? request?.method)) {
     return fetch(url, init);
   }
+  if (request) {
+    throw new TypeError(
+      'a request that writes needs its address and options, not a Request object'
+    );
+  }
   const first = {
-    url: new URL(url instanceof Request ? url.url : url),
+    url: new URL(url as string | URL),
     method: init!.method!,
     headers: new Headers(init!.headers),
     body: init!.body,

@@ -1,0 +1,274 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The module reads the keys of an exception's argument without assuming its type: a typed hash (such as the argument of
+# a runtime error of Qore) and an object, which raise an exception for a member that they do not have, keep the
+# original error, as a text, a list, nothing and a hash with a key of another type do
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ConnectionProvider
+%requires DataProvider
+%requires TypeScriptActionInterface
+%endif
+
+%exec-class ExceptionArgumentTest
+
+#! A typed argument without the keys that the module reads
+hashdecl ExceptionArgumentFixture {
+    string detail = "no message";
+}
+
+#! A created record as a typed hash
+hashdecl ExceptionArgumentCreated {
+    int record = 1;
+    int id = 7;
+}
+
+#! A created record as a typed hash without the place of the record
+hashdecl ExceptionArgumentCreatedId {
+    string id = "x-1";
+}
+
+#! An object as the argument of an exception
+class ExceptionArgumentObject {
+    public {
+        string detail = "no message";
+    }
+}
+
+%ifndef MISSING_EXTERNAL_MODULE
+public class ExceptionArgumentTest inherits QUnit::Test {
+    public {
+        const App = "app-without-scheme";
+        const Label = "post-auth function";
+
+        #! the message of the original error
+        const Original = "the original message";
+
+        #! the description of the original error, as a rejected promise's error has it
+        const Desc = "Error in async request (promise rejected) detail: Error: " + Original + "\n    at f (app.js:1:1)";
+    }
+
+    constructor() : Test("ExceptionArgument", "1.0") {
+        addTestCase("a tenant's error keeps its text with any argument", \tenantTest());
+        addTestCase("a tenant's refused option with any argument", \tenantOptionTest());
+        addTestCase("the created records of a tenant's error with typed entries", \createdTest());
+        addTestCase("a post-auth error keeps its text with any argument", \postAuthTest());
+        addTestCase("Magento's token error with any argument", \magentoTest());
+        set_return_value(main());
+    }
+
+    #! Returns the arguments without a message that the module can use: the name and the value
+    private static hash<auto> getArgs() {
+        return {
+            "runtime error": ExceptionArgumentTest::getRuntimeErrorArg(),
+            "typed hash": <ExceptionArgumentFixture>{},
+            "object": new ExceptionArgumentObject(),
+            "text": "no message",
+            "list": ("no", "message"),
+            "nothing": NOTHING,
+            "int": 5,
+            "message of another type": {"message": 5},
+        };
+    }
+
+    #! Returns the argument of a runtime error of Qore: a hash<RuntimeDiagnosticInfo>
+    private static auto getRuntimeErrorArg() {
+        try {
+            auto v = "text";
+            *int i = v;
+        } catch (hash<ExceptionInfo> ex) {
+            return ex.arg;
+        }
+        throw "TEST-ERROR", "no runtime error";
+    }
+
+    #! The message of a tenant's error is the original one: from the argument if it has one, else from the text
+    tenantTest() {
+        assertEq("hash<RuntimeDiagnosticInfo>", ExceptionArgumentTest::getRuntimeErrorArg().fullType());
+        foreach hash<auto> i in (ExceptionArgumentTest::getArgs().pairIterator()) {
+            hash<ExceptionInfo> mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+                "err": "JAVASCRIPT-ASYNC-ERROR",
+                "desc": Desc,
+                "arg": i.value,
+            });
+            assertEq("TS-TENANT-ACTION-ERROR", mapped.err, i.key + ": " + mapped.desc);
+            assertEq(Original, mapped.desc, i.key);
+            assertEq(NOTHING, mapped.arg, i.key);
+        }
+        # a message of the argument is used: its first line
+        hash<ExceptionInfo> mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+            "err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": Desc,
+            "arg": {"message": "the app's own message\nsecond line"},
+        });
+        assertEq("TS-TENANT-ACTION-ERROR", mapped.err);
+        assertEq("the app's own message", mapped.desc);
+    }
+
+    #! A refused option keeps its code with any argument; only an option name in a text is given
+    tenantOptionTest() {
+        foreach hash<auto> i in (ExceptionArgumentTest::getArgs().pairIterator()) {
+            hash<ExceptionInfo> mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+                "err": "CONNECTION-OPTION-ERROR",
+                "desc": "Error: " + Original,
+                "arg": i.value,
+            });
+            assertEq("CONNECTION-OPTION-ERROR", mapped.err, i.key + ": " + mapped.desc);
+            assertEq(Original, mapped.desc, i.key);
+            assertEq(NOTHING, mapped.arg, i.key);
+        }
+        hash<ExceptionInfo> mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+            "err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": Desc,
+            "arg": {"err": "CONNECTION-OPTION-ERROR", "option": "url", "message": "enter the address"},
+        });
+        assertEq("CONNECTION-OPTION-ERROR", mapped.err);
+        assertEq("enter the address", mapped.desc);
+        assertEq({"option": "url"}, mapped.arg);
+        # an option of another type is left out
+        mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+            "err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": Desc,
+            "arg": {"err": "CONNECTION-OPTION-ERROR", "option": 5, "message": "enter the address"},
+        });
+        assertEq("CONNECTION-OPTION-ERROR", mapped.err);
+        assertEq(NOTHING, mapped.arg);
+    }
+
+    #! The created records are given also when an entry is a typed hash; an entry with no ID leaves them all out
+    createdTest() {
+        hash<ExceptionInfo> mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+            "err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": Desc,
+            "arg": {
+                "message": Original,
+                "created": (<ExceptionArgumentCreated>{}, <ExceptionArgumentCreatedId>{}),
+                "not_created": (2,),
+            },
+        });
+        assertEq("TS-TENANT-ACTION-ERROR", mapped.err, mapped.desc);
+        assertEq(Original, mapped.desc);
+        assertEq({"created": ({"record": 1, "id": 7}, {"id": "x-1"}), "not_created": (2,)}, mapped.arg);
+
+        mapped = TenantActionRunner::mapError(App, <ExceptionInfo>{
+            "err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": Desc,
+            "arg": {
+                "message": Original,
+                "created": (<ExceptionArgumentFixture>{}, new ExceptionArgumentObject()),
+                "not_created": (),
+            },
+        });
+        assertEq("TS-TENANT-ACTION-ERROR", mapped.err, mapped.desc);
+        assertEq(Original, mapped.desc);
+        assertEq(NOTHING, mapped.arg);
+    }
+
+    #! A post-auth function's error keeps the text of the original error with any argument
+    postAuthTest() {
+        string desc = Desc + sprintf(" (context: %s)", Label);
+        foreach hash<auto> i in (ExceptionArgumentTest::getArgs().pairIterator()) {
+            foreach string err in ("JAVASCRIPT-ASYNC-ERROR", "CONNECTION-OPTION-ERROR") {
+                hash<ExceptionInfo> ex = post(<ExceptionInfo>{"err": err, "desc": desc, "arg": i.value});
+                assertEq(err == "CONNECTION-OPTION-ERROR" ? err : "TYPESCRIPT-POST-AUTH-ERROR", ex.err,
+                    i.key + ": " + ex.desc);
+                # the first line, without the details of the rejected promise
+                assertEq(App + ": Error in async request (promise rejected)", ex.desc, i.key);
+                assertEq({"app": App, "function": Label, "cause": err}, ex.arg, i.key);
+            }
+        }
+        # a message of the argument is used, if the error has no HTTP status
+        hash<ExceptionInfo> ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR", "desc": desc,
+            "arg": {"message": "the app's own message"}});
+        assertEq("TYPESCRIPT-POST-AUTH-ERROR", ex.err);
+        assertEq(App + ": the app's own message", ex.desc);
+        # with a status, the description is used if it has the answer of a service; else the error's message
+        ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR", "desc": desc,
+            "arg": {"message": "the app's own message", "status": 401}});
+        assertEq(App + ": the app's own message", ex.desc);
+        ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR",
+            "desc": "Error in async request: Request failed with status code 401: invalid key detail: Error: x\n"
+                + sprintf(" (context: %s)", Label),
+            "arg": {"message": "Request failed with status code 401", "status": 401}});
+        assertEq(App + ": Error in async request: Request failed with status code 401: invalid key", ex.desc);
+        ex = post(<ExceptionInfo>{"err": "JAVASCRIPT-ASYNC-ERROR", "desc": desc,
+            "arg": {"err": "CONNECTION-OPTION-ERROR", "message": "enter the address"}});
+        assertEq("CONNECTION-OPTION-ERROR", ex.err);
+        assertEq(App + ": enter the address", ex.desc);
+    }
+
+    #! Magento's mapping of a refused admin login keeps the original error with any argument
+    magentoTest() {
+        string path = "/rest/V1/integration/admin/token";
+        foreach hash<auto> i in (ExceptionArgumentTest::getArgs().pairIterator()) {
+            # no message of the service: the original error is raised by the caller
+            TypeScriptAppRestClient::rethrowMappedCustomTokenError(<ExceptionInfo>{
+                "err": "REST-RESPONSE-ERROR",
+                "desc": "the request failed",
+                "arg": i.value,
+            }, path);
+            # the text says that 2FA is on
+            try {
+                TypeScriptAppRestClient::rethrowMappedCustomTokenError(<ExceptionInfo>{
+                    "err": "REST-RESPONSE-ERROR",
+                    "desc": "the request failed: two-factor authentication is required",
+                    "arg": i.value,
+                }, path);
+                fail(i.key + ": no error");
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("REST-RESPONSE-ERROR", ex.err, i.key + ": " + ex.desc);
+                assertTrue(ex.desc =~ /Two-Factor/, i.key + ": " + ex.desc);
+            }
+        }
+        foreach hash<auto> arg in ({"status_code": 401, "body": {"message": "The sign-in was not correct"}},
+                {"status_code": 401, "deserialized_body": {"message": "The sign-in was not correct"}},
+                {"status_code": 401, "body": "{\"message\": \"The sign-in was not correct\"}"},
+                {"status_code": 401, "body": "The sign-in was not correct"}) {
+            try {
+                TypeScriptAppRestClient::rethrowMappedCustomTokenError(<ExceptionInfo>{
+                    "err": "REST-RESPONSE-ERROR",
+                    "desc": "the request failed",
+                    "arg": arg,
+                }, path);
+                fail(sprintf("%y: no error", arg));
+            } catch (hash<ExceptionInfo> ex) {
+                assertEq("REST-RESPONSE-ERROR", ex.err, ex.desc);
+                assertEq("Magento refused admin username/password login (HTTP 401: The sign-in was not correct)",
+                    ex.desc);
+            }
+        }
+    }
+
+    #! Returns the exception that raisePostAuthError() raises
+    private hash<ExceptionInfo> post(hash<ExceptionInfo> ex) {
+        try {
+            TypeScriptAppRestConnection::raisePostAuthError(App, Label, ex);
+        } catch (hash<ExceptionInfo> rv) {
+            return rv;
+        }
+        throw "TEST-ERROR", "no error";
+    }
+}
+%else
+class ExceptionArgumentTest inherits QUnit::Test {
+    constructor() : Test("ExceptionArgument", "1.0") {
+        addTestCase("skip", sub () { testSkip("json, process or uuid module is not available"); });
+        set_return_value(main());
+    }
+}
+%endif

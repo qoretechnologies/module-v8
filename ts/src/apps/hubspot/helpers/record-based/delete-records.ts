@@ -4,20 +4,7 @@ import { Debugger } from '../../../../utils/Debugger';
 import { HUBSPOT_APP_NAME, HubspotError } from '../../constants';
 import { buildHubspotFilter } from './apply-where-condition';
 import { getHubspotCustomObjectNameToIdMap } from './constants';
-
-type THubspotSearchResponse = {
-  data: {
-    results: Array<{
-      id: string;
-      properties: Record<string, any>;
-    }>;
-    paging?: {
-      next?: {
-        after: string;
-      };
-    };
-  };
-};
+import { getMatchingHubspotRecordIds } from './matching-records';
 
 export const deleteHubspotRecords: TQoreDeleteRecordsFunction = async (context, where, opts) => {
   const { token } = getQoreContextRequiredValues({
@@ -38,46 +25,8 @@ export const deleteHubspotRecords: TQoreDeleteRecordsFunction = async (context, 
 
     const filterGroups = where ? buildHubspotFilter(where) : [];
 
-    const recordIds: string[] = [];
-    let after: string | undefined;
-
-    do {
-      const searchBody: Record<string, any> = {
-        limit: 100,
-        properties: ['hs_object_id'],
-      };
-
-      if (filterGroups.length > 0) {
-        searchBody.filterGroups = filterGroups;
-      }
-
-      if (after) {
-        searchBody.after = after;
-      }
-
-      const searchResponse = await QorusRequest.post<THubspotSearchResponse>(
-        {
-          path: `/crm/v3/objects/${objectId}/search`,
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          data: searchBody,
-        },
-        {
-          endpointId: HUBSPOT_APP_NAME,
-          url: 'https://api.hubapi.com',
-        }
-      );
-
-      const results = searchResponse?.data?.results;
-
-      if (!results || results.length === 0) {
-        break;
-      }
-
-      recordIds.push(...results.map((r) => r.id));
-      after = searchResponse.data.paging?.next?.after;
-    } while (after);
+    // every matching record is known before the first one is changed
+    const recordIds = await getMatchingHubspotRecordIds({ token, objectId, filterGroups });
 
     if (recordIds.length === 0) {
       return 0;

@@ -1060,35 +1060,33 @@ public class TypeScriptAppRestClient inherits RestClient {
         }
         *string server_msg;
         *int status_code;
-        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
-        if (*hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING) {
-            if (arg.status_code.typeCode() == NT_INT) {
-                status_code = arg.status_code;
-            }
-            # the bodies can be hashdecls too
-            *hash<auto> deserialized_body = arg.deserialized_body.typeCode() == NT_HASH
-                ? cast<hash>(arg.deserialized_body) : NOTHING;
-            *hash<auto> body = arg.body.typeCode() == NT_HASH ? cast<hash>(arg.body) : NOTHING;
-            if (deserialized_body.message.typeCode() == NT_STRING && deserialized_body.message.val()) {
-                server_msg = deserialized_body.message;
-            } else if (body.message.typeCode() == NT_STRING && body.message.val()) {
-                server_msg = body.message;
-            } else if (arg.body.typeCode() == NT_STRING && arg.body.val()) {
-                string raw_body = trim(arg.body);
-                if (raw_body =~ /^\{/) {
-                    try {
-                        auto parsed = parse_json(raw_body);
-                        if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
-                                && parsed.message.val()) {
-                            server_msg = parsed.message;
-                        }
-                    } catch () {
-                        # keep raw body below
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto status = TSAI::getArgValue(ex.arg, "status_code");
+        if (status.typeCode() == NT_INT) {
+            status_code = status;
+        }
+        auto deserialized_body = TSAI::getArgValue(ex.arg, "deserialized_body");
+        auto body = TSAI::getArgValue(ex.arg, "body");
+        auto msg = TSAI::getArgValue(deserialized_body, "message");
+        if (msg.typeCode() == NT_STRING && msg.val()) {
+            server_msg = msg;
+        } else if ((msg = TSAI::getArgValue(body, "message")).typeCode() == NT_STRING && msg.val()) {
+            server_msg = msg;
+        } else if (body.typeCode() == NT_STRING && body.val()) {
+            string raw_body = trim(body);
+            if (raw_body =~ /^\{/) {
+                try {
+                    auto parsed = parse_json(raw_body);
+                    if (parsed.typeCode() == NT_HASH && parsed.message.typeCode() == NT_STRING
+                            && parsed.message.val()) {
+                        server_msg = parsed.message;
                     }
+                } catch () {
+                    # keep raw body below
                 }
-                if (!server_msg.val()) {
-                    server_msg = raw_body;
-                }
+            }
+            if (!server_msg.val()) {
+                server_msg = raw_body;
             }
         }
         string detail = server_msg ?? desc;
@@ -2119,6 +2117,17 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         /** The initial value is also assigned after deserialization, whatever the data has
         */
         transient bool info_known = False;
+        #! @ref True if a constructor made the connection while its app had no post-auth function
+        /** A login then calls no function, also if the app is not registered any more when its answer arrives; a copy
+            keeps it, and a restored connection does not know it
+        */
+        transient bool no_post_auth = False;
+        #! serializes the calls of the app's functions that are due for the last login; see callDueFunctions()
+        transient Mutex due_lock();
+        #! the safe URL in the data of a restored connection, which the app's rule masks when it is known
+        /** Declared before \c data_checked, whose initial value sets it
+        */
+        transient *string restored_safe_url;
         #! checks a restored connection
         /** The initial value is made after the other members have been restored; a connection that is being created has
             no names yet, and a copy has those of its original
@@ -2175,6 +2184,11 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         static binary state_key = get_random_bytes(32);
         #! the key of a constructor's own variable that markConfig() sets
         const PostAuthMark = "post_auth_mark";
+
+        #! the option that says that the app's post-auth functions are due for the last login; see callDueFunctions()
+        const PostAuthDue = "post_auth_due";
+        #! the tokens of a login answer, which the options have, and \c post_auth_due does not
+        const DueTokenNames = ("access_token", "refresh_token");
     }
 
     #! Creates the object
@@ -2197,6 +2211,7 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 "opts": options,
             }, \options), attributes) {
         constructed = True;
+        no_post_auth = TypeScriptAppRestConnection::hadNoPostAuthCalls(app);
         setPostAuthState(options);
     }
 
@@ -2233,13 +2248,13 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             : RestConnection(TypeScriptAppRestConnection::markConfig(config, \config), attr) {
         owner = config{"sandboxed", "group_namespace"};
         constructed = True;
+        no_post_auth = TypeScriptAppRestConnection::hadNoPostAuthCalls(app);
         creation_tenant = TypeScriptAppRestConnection::getCreationTenant(config);
         setPostAuthState(config);
     }
 
     #! Resets per-instance cache synchronization state on copy while keeping already-cached values
-    /** A copy (including via @ref ConnectionProvider::AbstractConnection::getLentCopy() "getLentCopy()" or
-        @ref ConnectionProvider::AbstractConnection::getLentFilePathCopy() "getLentFilePathCopy()") made while
+    /** A copy (including via \c getLentCopy() or \c getLentFilePathCopy()) made while
         another thread is computing a value in @ref getSetCacheValue() must not inherit \c m, \c cmap, \c wmap,
         or \c pmap, or calls for that key on the copy would wait forever for a broadcast that will never arrive.
     */
@@ -2848,6 +2863,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (SandboxManager::isRestricted()) {
             checkSandboxAccess(True);
         }
+        # the ping's options are taken before its client is made
+        callDueFunctions();
         return RestConnection::startPollConnect(logger);
     }
 
@@ -2868,6 +2885,8 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         if (SandboxManager::isRestricted()) {
             checkSandboxAccess(True);
         }
+        # no request is sent without the options of the app's functions
+        callDueFunctions();
         return RestConnection::startPollRequest(method, path, body, headers, logger);
     }
 
@@ -2999,12 +3018,116 @@ public class TypeScriptAppRestConnection inherits RestConnection {
             keys new_opts);
         # only execute post_auth when the token changes
         if (new_opts && (new_opts.token != real_opts.token)) {
-            foreach hash<AsyncCallInfo> call in (TypeScriptAppRestConnection::getPostAuthCalls(app)) {
-                new_opts += makePostAuthCall(call, new_opts, resp);
+            # a new login replaces the mark of an earlier one
+            if (exists real_opts{PostAuthDue}) {
+                new_opts{PostAuthDue} = NOTHING;
+            }
+            *list<hash<AsyncCallInfo>> calls = getLoginCalls();
+            if (!exists calls) {
+                # the token is kept: the service can have replaced the refresh token already
+                LoggerWrapper::warn("Connection %y app %y: the app is not registered; the token of the login is "
+                    "kept, and the app's post-auth functions are called before the next request", name, app);
+                return new_opts + {"post_auth_due": resp - DueTokenNames};
+            }
+            hash<auto> token_opts = new_opts;
+            try {
+                foreach hash<AsyncCallInfo> call in (calls) {
+                    new_opts += makePostAuthCall(call, new_opts, resp);
+                }
+            } catch (hash<ExceptionInfo> ex) {
+                # the token is stored first, with the mark, in one update; then the error is raised
+                doUpdateOptions(self, token_opts + {"post_auth_due": resp - DueTokenNames});
+                rethrow;
             }
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", name, app, keys new_opts);
         return new_opts;
+    }
+
+    #! Returns the app's post-auth functions for a login, or @ref nothing if they are due: the app is not registered
+    /** @return an empty list also if a constructor made the connection while its app had no function: nothing is left
+        out then
+    */
+    private:internal *list<hash<AsyncCallInfo>> getLoginCalls() {
+        try {
+            return TypeScriptAppRestConnection::getPostAuthCalls(app);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err != "APP-ERROR") {
+                rethrow;
+            }
+            return no_post_auth ? () : NOTHING;
+        }
+    }
+
+    #! Returns @ref True if the app has started in this process without a post-auth function
+    /** The app's state is read before and after its functions: if it had started both times, and no removal began in
+        between, the functions read were those of the started app, which stored them before it counted as started.  An
+        app that is taken out, replaced or still starting meanwhile can have had one: @ref False then, also if its name
+        was registered again before its functions were stored
+    */
+    private:internal static bool hadNoPostAuthCalls(string app) {
+        *int removals = TsaiProcessState::Internal.getStartedAppRemovals(app);
+        if (!exists removals) {
+            return False;
+        }
+        if (exists TsaiProcessState::getPostAuthCall(app) || exists TsaiProcessState::getPostAuthCodeCall(app)) {
+            return False;
+        }
+        return TsaiProcessState::Internal.getStartedAppRemovals(app) === removals;
+    }
+
+    #! Calls the app's post-auth functions for the last login if they are due (option \c post_auth_due)
+    /** They are due if the app was not registered when the login's answer arrived, or a function failed: the token was
+        kept with the mark.  They are called once for the connection, before its first client is made, with the answer
+        of the mark and the tokens of the options.  Their options become the connection's, as those of a connection that
+        the host makes from the options and the URL that it stores then; the URL that they give is the connection's
+        after the app's rules, as after the login of a client.  The host's \c update_options callback gets the options
+        with the mark removed in one update.  A failure keeps the mark, so the next client calls them again
+
+        @throw APP-ERROR the app is not registered: no request is sent without the options of its functions
+    */
+    private:internal callDueFunctions() {
+        if (!exists real_opts{PostAuthDue}) {
+            return;
+        }
+        AutoLock al(due_lock);
+        # another thread can have called them meanwhile
+        if (!exists real_opts{PostAuthDue}) {
+            return;
+        }
+        *list<hash<AsyncCallInfo>> calls = getLoginCalls();
+        if (!exists calls) {
+            throw "APP-ERROR", sprintf("connection %y: app %y is not registered; the options of its post-auth "
+                "functions are due for the last login, and no request is sent without them", name, appname);
+        }
+        # the answer of the login, with the tokens that the options have
+        hash<auto> answer = real_opts{PostAuthDue} + {"access_token": real_opts.token};
+        if (real_opts.oauth2_refresh_token.val()) {
+            answer.refresh_token = real_opts.oauth2_refresh_token;
+        }
+        hash<auto> new_opts = {};
+        foreach hash<AsyncCallInfo> call in (calls) {
+            new_opts += makePostAuthCall(call, new_opts, answer);
+        }
+        # the URL is the connection's, as a host stores it (see the post_auth_done key of the constructor): the clients,
+        # the poll requests and the ping use it after the app's rules, as after the login of a client
+        # (TypeScriptAppRestClient::makePostAuthCall())
+        hash<auto> config = TypeScriptActionInterface::getRestConfig(app, {
+            "url": new_opts.url ?? real_url,
+            "opts": (real_opts - PostAuthDue) + new_opts,
+        });
+        if (config.url.val()) {
+            real_url = AbstractConnection::getRealUrl(config.url, getSchemeInfo(), scheme);
+        }
+        # the other options are the connection's, as those of one made from the stored options; the clients and the
+        # actions get them from orig_opts (getConnectionOptions(), getRealOptions())
+        hash<auto> conn_opts = new_opts - "url";
+        orig_opts = (orig_opts - PostAuthDue) + conn_opts;
+        opts = (opts - PostAuthDue) + conn_opts;
+        # last: the check without the lock reads the mark in real_opts, so a thread that finds it gone finds all the
+        # options of the functions in place
+        real_opts = (real_opts - PostAuthDue) + conn_opts;
+        doUpdateOptions(self, new_opts + {"post_auth_due": NOTHING});
     }
 
     #! Returns the post-auth functions of an app in the order of their calls
@@ -3063,6 +3186,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         setupTs(options.app);
         # the required options of a probe (getProbe()) are not checked: the app's function gives its own error for them
         hash<auto> rv = RestConnection::validateOptions(options - "app", check_required && !_tsrc_probe);
+        # the mark is data of the host's store: a login answer without the tokens that the options have
+        if (exists rv{PostAuthDue} && (rv{PostAuthDue}.typeCode() != NT_HASH || rv{PostAuthDue}{DueTokenNames})) {
+            throw "CONNECTION-OPTION-ERROR", sprintf("connection option %y is set by the module: a hash of the answer "
+                "of a login without the tokens %y (type given: %y)", PostAuthDue, DueTokenNames,
+                rv{PostAuthDue}.type());
+        }
         # The clients send the connection's token in the header that "token_api_key_header" names.  A header of
         # that name among the ping's headers would be sent in its place, with the token of the time it was stored:
         # the Shopify app kept its token's header there until it named it with the option
@@ -3124,6 +3253,9 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         self.info = info;
         url_template_options = templates;
         secret_url_path = secret;
+        if (exists restored_safe_url) {
+            safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(restored_safe_url, secret);
+        }
         info_known = True;
         return True;
     }
@@ -3237,7 +3369,10 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         that the secret cannot be used with; the description names the setting and what to do
     */
     private:hierarchy hash<auto> getClientCreationOptions(*hash<auto> rtopts) {
+        # no request is sent without the options of the app's functions
+        callDueFunctions();
         hash<auto> rv = RestConnection::getClientCreationOptions(rtopts);
+        rv -= PostAuthDue;
         # the operator's client secret goes only into sealed credentials for the app's own token address; checked with
         # the connection's own CA options, before they become a trust store
         TypeScriptOperatorOAuth2::seal(app, name, \rv, isWorkspaceConnection(), getUrlTemplateOptions());
@@ -3308,6 +3443,19 @@ public class TypeScriptAppRestConnection inherits RestConnection {
         return url;
     }
 
+    #! Returns the first line of a text that has more than white space, or @ref nothing "NOTHING" if none has
+    private:internal static *string getFirstTextLine(string text) {
+        # two anchored patterns whose steps grow with the length of the text: one pattern that looks for a line with
+        # text after white space needs steps that grow with the square of its length, and a text of some thousand
+        # blanks reached the limit of the regular expression engine, whose error replaced the app's error
+        text =~ s/^[ \t\r\n]+//;
+        if (!text.size()) {
+            return;
+        }
+        # after the white space, the first line begins with text
+        return (text =~ x/^([^\n]*)/)[0];
+    }
+
     #! Raises the error that a post-auth function of an app reported, for the user
     /** An app's \c set_options_post_auth or \c set_options_post_auth_code function derives connection options
         (its URL, headers, ping) from the connection's own; when it fails, the connection cannot work as configured.
@@ -3333,13 +3481,19 @@ public class TypeScriptAppRestConnection inherits RestConnection {
     */
     static raisePostAuthError(string app, string label, hash<ExceptionInfo> ex) {
         *string display_name = ConnectionSchemeCache::getScheme("tsrest-" + app.lwr()).display_name;
-        # as a plain hash: reading a member that a hashdecl does not have would raise another error in place of this one
-        *hash<auto> arg = ex.arg.typeCode() == NT_HASH ? cast<hash>(ex.arg) : NOTHING;
-        bool option_error = ex.err == "CONNECTION-OPTION-ERROR" || arg.err === "CONNECTION-OPTION-ERROR";
+        bool option_error = ex.err == "CONNECTION-OPTION-ERROR"
+            || TSAI::getArgValue(ex.arg, "err") === "CONNECTION-OPTION-ERROR";
         string message;
-        if (arg.message.typeCode() == NT_STRING && arg.message.val()) {
-            # the message of a rejected promise's error
-            message = arg.message;
+        # the argument can be of any type, also one that raises an exception for a key that it does not have
+        auto arg_message = TSAI::getArgValue(ex.arg, "message");
+        # the error's own message, if it has a line with text
+        *string own_line = arg_message.typeCode() == NT_STRING
+            ? TypeScriptAppRestConnection::getFirstTextLine(arg_message)
+            : NOTHING;
+        if (!exists TSAI::getArgValue(ex.arg, "status") && exists own_line) {
+            # the message of a rejected promise's error; that of an HTTP client's error does not have the service's
+            # answer, which only the description has then
+            message = arg_message;
         } else {
             message = ex.desc;
             # the call adds the function's description, which the error's arg gives
@@ -3355,7 +3509,20 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 # a JavaScript exception's description starts with the error's class name ("TypeError: ...")
                 message =~ s/^[A-Za-z0-9_$]*(Error|Exception): //;
             }
+            # the description has the answer of a service only if the error had one (see processError()); its text
+            # then goes on with ": ".  Else it is only the general text, with how the error came ("(promise
+            # rejected)", "(returned an error)", ...) and its name, and the error's own message says more
+            if (message =~ /^Error in async request(?!:)/ && exists own_line) {
+                message = arg_message;
+            }
         }
+        # one line, as everywhere else that a workspace gets the message of an app: the error's own message can have
+        # several lines
+        # with no text of the error's own (a message of white space that was thrown at once): the class of the error,
+        # as the description names it, or else the code of the exception
+        message = TypeScriptAppRestConnection::getFirstTextLine(message)
+            ?? (ex.desc =~ x/^([A-Za-z0-9_$]*(?:Error|Exception))\b/)[0]
+            ?? ex.err;
         throw option_error ? "CONNECTION-OPTION-ERROR" : "TYPESCRIPT-POST-AUTH-ERROR",
             sprintf("%s: %s", display_name ?? app, message), {
                 "app": app,
@@ -3473,6 +3640,12 @@ public class TypeScriptAppRestConnection inherits RestConnection {
                 TypeScriptAppRestConnection::getShortText(scheme),
                 # no other part of the URL, which can have user information
                 TypeScriptAppRestConnection::getShortText((url =~ x/^(tsrest-[^:]*):/i)[0]));
+        }
+        # the public safe URL of the data is masked by the app's rule when it is known (setSchemeInfo()), and as a
+        # whole path until then, as getShownUrl() shows it; a copy has it already
+        if (!exists restored_safe_url && !constructed && safe_url.val()) {
+            restored_safe_url = safe_url;
+            safe_url = TypeScriptSecretUrlScrubber::maskSafeUrl(safe_url, True);
         }
         return True;
     }

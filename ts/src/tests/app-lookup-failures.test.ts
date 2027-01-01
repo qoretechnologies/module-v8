@@ -65,6 +65,9 @@ const fields: Record<string, unknown> = new Proxy(
     url: 'https://example.invalid',
     base_uri: 'example.invalid',
     login_customer_id: '1234567890',
+    // the lists of Google Ads take only whole numbers
+    campaign_id: '1',
+    ad_group_id: '2',
   },
   {
     get: (target, key) => Reflect.get(target, key) ?? 'fixture',
@@ -228,7 +231,7 @@ describe('nested lookup failures and successful results', () => {
   it('Contentful propagates a failed organization-scoped space lookup', async () => {
     request
       .mockResolvedValueOnce({ items: [] })
-      .mockResolvedValueOnce({ items: [{ sys: { id: 'org' } }] });
+      .mockResolvedValueOnce({ items: [{ sys: { id: 'org' } }], total: 1 });
     const {
       getContentfulSpaceAllowedValues,
     } = require('../apps/contentful/helpers/get-space-allowed-values');
@@ -448,15 +451,21 @@ describe('nested lookup failures and successful results', () => {
   });
 
   it.each([
-    'create-anomaly-score',
-    'create-centroid',
-    'create-prediction',
-    'create-topic-distribution',
-  ])('BigML %s rejects a failed dynamic input schema lookup', async (action) => {
+    ['create-anomaly-score', 'anomaly'],
+    ['create-centroid', 'cluster'],
+    ['create-prediction', 'model'],
+    ['create-prediction', 'ensemble'],
+    ['create-prediction', 'deepnet'],
+    ['create-topic-distribution', 'topicmodel'],
+  ])('BigML %s rejects a failed dynamic input schema lookup of a %s', async (action, kind) => {
     const definition = require(`../apps/bigml/actions/${action}.action`).default;
-    await expect(definition.options.input_data.get_dynamic_type(context)).rejects.toThrow(
-      failure.message
-    );
+    const ask = (id: string) =>
+      definition.options.input_data.get_dynamic_type({ conn_opts: fields, opts: { [kind]: id } });
+    // a name of another kind, or of none, is no address of it
+    await expect(ask('fixture')).rejects.toThrow(`"${kind}/<ID>"`);
+    await expect(ask('source/fixture')).rejects.toThrow(`"${kind}/<ID>"`);
+    expect(request).not.toHaveBeenCalled();
+    await expect(ask(`${kind}/fixture`)).rejects.toThrow(failure.message);
     expect(request).toHaveBeenCalledTimes(1);
   });
 });

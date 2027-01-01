@@ -492,8 +492,8 @@
           "message": "Кампанія для отримання"
         },
         "app.R29vZ2xlQWRz.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to retrieve details for.",
-          "message": "Виберіть або введіть ідентифікатор кампанії, відомості про яку потрібно отримати."
+          "source": "Select or enter the ID of the campaign to retrieve details for. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Виберіть або введіть ідентифікатор кампанії, відомості про яку потрібно отримати. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2NhbXBhaWdu.display_name": {
           "source": "Create campaign",
@@ -704,8 +704,8 @@
           "message": "Кампанія для оновлення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to update.",
-          "message": "Виберіть або введіть ID кампанії для оновлення."
+          "source": "Select or enter the ID of the campaign to update. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Виберіть або введіть ID кампанії для оновлення. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої кампанії."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2NhbXBhaWdu.option.bmFtZQ.display_name": {
           "source": "Campaign name",
@@ -776,8 +776,8 @@
           "message": "Кампанія для видалення"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NhbXBhaWdu.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select or enter the ID of the campaign to remove.",
-          "message": "Виберіть або введіть ідентифікатор кампанії, яку потрібно видалити."
+          "source": "Select or enter the ID of the campaign to remove. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Виберіть або введіть ідентифікатор кампанії, яку потрібно видалити. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої кампанії."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.display_name": {
           "source": "List ad groups",
@@ -812,8 +812,8 @@
           "message": "Фільтрувати за кампанією"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ad groups belonging to this campaign.",
-          "message": "Повертати лише групи оголошень, що належать до цієї кампанії."
+          "source": "Only return ad groups belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Повертати лише групи оголошень, що належать до цієї кампанії. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZF9ncm91cHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -884,8 +884,8 @@
           "message": "Кампанія для створення групи оголошень"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the new ad group will be created.",
-          "message": "Виберіть кампанію, у якій буде створено нову групу оголошень."
+          "source": "Select the campaign where the new ad group will be created. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Виберіть кампанію, у якій буде створено нову групу оголошень. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої кампанії."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -984,8 +984,8 @@
           "message": "Група оголошень для оновлення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to update.",
-          "message": "Виберіть або введіть ID групи оголошень для оновлення."
+          "source": "Select or enter the ID of the ad group to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть або введіть ID групи оголошень для оновлення. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX2dyb3Vw.option.bmFtZQ.display_name": {
           "source": "Ad group name",
@@ -1068,8 +1068,8 @@
           "message": "Група оголошень для видалення"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2FkX2dyb3Vw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select or enter the ID of the ad group to remove.",
-          "message": "Виберіть або введіть ідентифікатор групи оголошень, яку потрібно видалити."
+          "source": "Select or enter the ID of the ad group to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть або введіть ідентифікатор групи оголошень, яку потрібно видалити. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.display_name": {
           "source": "List ads",
@@ -1104,8 +1104,8 @@
           "message": "Фільтрувати за кампанією"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return ads belonging to this campaign.",
-          "message": "Повертати лише оголошення, що належать до цієї кампанії."
+          "source": "Only return ads belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Повертати лише оголошення, що належать до цієї кампанії. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1116,8 +1116,8 @@
           "message": "Фільтрувати за групою оголошень"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return ads belonging to this ad group.",
-          "message": "Повертати лише оголошення, що належать до цієї групи оголошень."
+          "source": "Only return ads belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Повертати лише оголошення, що належать до цієї групи оголошень. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9hZHM.option.c3RhdHVzX2ZpbHRlcg.display_name": {
           "source": "Status filter",
@@ -1188,8 +1188,8 @@
           "message": "Група оголошень для створення оголошення"
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the new ad will be created.",
-          "message": "Виберіть групу оголошень, у якій буде створено нове оголошення."
+          "source": "Select the ad group where the new ad will be created. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть групу оголошень, у якій буде створено нове оголошення. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.Y3JlYXRlX3Jlc3BvbnNpdmVfc2VhcmNoX2Fk.option.aGVhZGxpbmVz.display_name": {
           "source": "Headlines",
@@ -1304,8 +1304,8 @@
           "message": "Група оголошень, що містить оголошення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to update.",
-          "message": "Виберіть групу оголошень, яка містить оголошення для оновлення."
+          "source": "Select the ad group that contains the ad to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть групу оголошень, яка містить оголошення для оновлення. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1316,8 +1316,8 @@
           "message": "Оголошення для оновлення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to update.",
-          "message": "ID оголошення для оновлення."
+          "source": "The ID of the ad to update. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "ID оголошення для оновлення. Для вибору доступні щонайбільше перші 1000 оголошень; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого оголошення."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2FkX3N0YXR1cw.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1376,8 +1376,8 @@
           "message": "Група оголошень, що містить оголошення"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the ad to remove.",
-          "message": "Виберіть групу оголошень, що містить оголошення, яке потрібно видалити."
+          "source": "Select the ad group that contains the ad to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть групу оголошень, що містить оголошення, яке потрібно видалити. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.display_name": {
           "source": "Ad",
@@ -1388,8 +1388,8 @@
           "message": "Оголошення для видалення"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2Fk.option.YWRfaWQ.desc": {
-          "source": "The ID of the ad to remove.",
-          "message": "Ідентифікатор оголошення, яке потрібно видалити."
+          "source": "The ID of the ad to remove. The list of choices has at most the first 1000 ads; for another one, type its ID. Check it: a wrong ID can hit another ad.",
+          "message": "Ідентифікатор оголошення, яке потрібно видалити. Для вибору доступні щонайбільше перші 1000 оголошень; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого оголошення."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.display_name": {
           "source": "List keywords",
@@ -1424,8 +1424,8 @@
           "message": "Фільтрувати за кампанією"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only return keywords belonging to this campaign.",
-          "message": "Повертати лише ключові слова, що належать до цієї кампанії."
+          "source": "Only return keywords belonging to this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Повертати лише ключові слова, що належать до цієї кампанії. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -1436,8 +1436,8 @@
           "message": "Фільтрувати за групою оголошень"
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only return keywords belonging to this ad group.",
-          "message": "Повертати лише ключові слова, що належать до цієї групи оголошень."
+          "source": "Only return keywords belonging to this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Повертати лише ключові слова, що належать до цієї групи оголошень. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.bGlzdF9rZXl3b3Jkcw.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -1516,8 +1516,8 @@
           "message": "Група оголошень для додавання ключових слів"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group where the keywords will be added.",
-          "message": "Виберіть групу оголошень, до якої буде додано ключові слова."
+          "source": "Select the ad group where the keywords will be added. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть групу оголошень, до якої буде додано ключові слова. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Keywords",
@@ -1612,8 +1612,8 @@
           "message": "Група оголошень, що містить ключове слово"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to update.",
-          "message": "Виберіть групу оголошень, яка містить ключове слово для оновлення."
+          "source": "Select the ad group that contains the keyword to update. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть групу оголошень, яка містить ключове слово для оновлення. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1624,8 +1624,8 @@
           "message": "Ідентифікатор критерію ключового слова для оновлення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "Ідентифікатор критерію (criterion ID) ключового слова в межах групи оголошень."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "Ідентифікатор критерію (criterion ID) ключового слова в межах групи оголошень. Для вибору доступні щонайбільше перші 1000 ключових слів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого ключового слова."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2tleXdvcmQ.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -1696,8 +1696,8 @@
           "message": "Група оголошень, що містить ключове слово"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Select the ad group that contains the keyword to remove.",
-          "message": "Виберіть групу оголошень, що містить ключове слово, яке потрібно видалити."
+          "source": "Select the ad group that contains the keyword to remove. The list of choices has at most the first 1000 ad groups; for another one, type its ID. Check it: a wrong ID can hit another ad group.",
+          "message": "Виберіть групу оголошень, що містить ключове слово, яке потрібно видалити. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої групи оголошень."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.display_name": {
           "source": "Keyword criterion ID",
@@ -1708,8 +1708,8 @@
           "message": "Ідентифікатор критерію ключового слова для видалення"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2tleXdvcmQ.option.Y3JpdGVyaW9uX2lk.desc": {
-          "source": "The criterion ID of the keyword within the ad group.",
-          "message": "Ідентифікатор критерію (criterion ID) ключового слова в межах групи оголошень."
+          "source": "The criterion ID of the keyword within the ad group. The list of choices has at most the first 1000 keywords; for another one, type its ID. Check it: a wrong ID can hit another keyword.",
+          "message": "Ідентифікатор критерію (criterion ID) ключового слова в межах групи оголошень. Для вибору доступні щонайбільше перші 1000 ключових слів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого ключового слова."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.display_name": {
           "source": "Add negative keywords",
@@ -1744,8 +1744,8 @@
           "message": "Кампанія для додавання мінус-слів"
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Select the campaign where the negative keywords will be added.",
-          "message": "Виберіть кампанію, до якої буде додано мінус-слова."
+          "source": "Select the campaign where the negative keywords will be added. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "Виберіть кампанію, до якої буде додано мінус-слова. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої кампанії."
         },
         "app.R29vZ2xlQWRz.action.YWRkX25lZ2F0aXZlX2tleXdvcmRz.option.a2V5d29yZHM.display_name": {
           "source": "Negative keywords",
@@ -1932,8 +1932,8 @@
           "message": "Бюджет для оновлення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.YnVkZ2V0X2lk.desc": {
-          "source": "Select or enter the ID of the budget to update.",
-          "message": "Виберіть або введіть ID бюджету для оновлення."
+          "source": "Select or enter the ID of the budget to update. The list of choices has at most the first 1000 budgets; for another one, type its ID. Check it: a wrong ID can hit another budget.",
+          "message": "Виберіть або введіть ID бюджету для оновлення. Для вибору доступні щонайбільше перші 1000 бюджетів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого бюджету."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2J1ZGdldA.option.bmFtZQ.display_name": {
           "source": "Budget name",
@@ -2116,8 +2116,8 @@
           "message": "Стратегія призначення ставок для оновлення"
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.c3RyYXRlZ3lfaWQ.desc": {
-          "source": "Select or enter the ID of the bidding strategy to update.",
-          "message": "Виберіть або введіть ID стратегії призначення ставок для оновлення."
+          "source": "Select or enter the ID of the bidding strategy to update. The list of choices has at most the first 1000 bidding strategies; for another one, type its ID. Check it: a wrong ID can hit another bidding strategy.",
+          "message": "Виберіть або введіть ID стратегії призначення ставок для оновлення. Для вибору доступні щонайбільше перші 1000 стратегій призначення ставок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої стратегії призначення ставок."
         },
         "app.R29vZ2xlQWRz.action.dXBkYXRlX2JpZGRpbmdfc3RyYXRlZ3k.option.bmFtZQ.display_name": {
           "source": "Strategy name",
@@ -2308,8 +2308,8 @@
           "message": "Фільтрувати за кампанією"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include ad groups from this campaign.",
-          "message": "Включати лише групи оголошень із цієї кампанії."
+          "source": "Only include ad groups from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Включати лише групи оголошень із цієї кампанії. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2FkX2dyb3VwX3JlcG9ydA.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2416,8 +2416,8 @@
           "message": "Фільтрувати за кампанією"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only include keywords from this campaign.",
-          "message": "Включати лише ключові слова з цієї кампанії."
+          "source": "Only include keywords from this campaign. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Включати лише ключові слова з цієї кампанії. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.display_name": {
           "source": "Ad group",
@@ -2428,8 +2428,8 @@
           "message": "Фільтрувати за групою оголошень"
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.YWRfZ3JvdXBfaWQ.desc": {
-          "source": "Only include keywords from this ad group.",
-          "message": "Включати лише ключові слова з цієї групи оголошень."
+          "source": "Only include keywords from this ad group. The list of choices has at most the first 1000 ad groups; for another one, type its ID.",
+          "message": "Включати лише ключові слова з цієї групи оголошень. Для вибору доступні щонайбільше перші 1000 груп оголошень; для іншої введіть її ID."
         },
         "app.R29vZ2xlQWRz.action.cnVuX2tleXdvcmRfcmVwb3J0.option.ZGF0ZV9yYW5nZQ.display_name": {
           "source": "Date range",
@@ -2584,8 +2584,8 @@
           "message": "Дія-конверсія для запису"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Виберіть дію-конверсію, до якої слід віднести цю конверсію."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Виберіть дію-конверсію, до якої слід віднести цю конверсію. Для вибору доступні щонайбільше перші 1000 дій-конверсій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої дії-конверсії."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NsaWNrX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2680,8 +2680,8 @@
           "message": "Дія-конверсія для запису"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Виберіть дію-конверсію, до якої слід віднести цю конверсію."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Виберіть дію-конверсію, до якої слід віднести цю конверсію. Для вибору доступні щонайбільше перші 1000 дій-конверсій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої дії-конверсії."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NhbGxfY29udmVyc2lvbg.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2764,8 +2764,8 @@
           "message": "Дія-конверсія для запису"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action that this conversion should be attributed to.",
-          "message": "Виберіть дію-конверсію, до якої слід віднести цю конверсію."
+          "source": "Select the conversion action that this conversion should be attributed to. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Виберіть дію-конверсію, до якої слід віднести цю конверсію. Для вибору доступні щонайбільше перші 1000 дій-конверсій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої дії-конверсії."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2VuaGFuY2VkX2NvbnZlcnNpb24.option.Y29udmVyc2lvbl9kYXRlX3RpbWU.display_name": {
           "source": "Conversion date/time",
@@ -2872,8 +2872,8 @@
           "message": "Дія-конверсія для коригування"
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.Y29udmVyc2lvbl9hY3Rpb25faWQ.desc": {
-          "source": "Select the conversion action of the conversion to adjust.",
-          "message": "Виберіть дію-конверсію конверсії для коригування."
+          "source": "Select the conversion action of the conversion to adjust. The list of choices has at most the first 1000 conversion actions; for another one, type its ID. Check it: a wrong ID can hit another conversion action.",
+          "message": "Виберіть дію-конверсію конверсії для коригування. Для вибору доступні щонайбільше перші 1000 дій-конверсій; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої дії-конверсії."
         },
         "app.R29vZ2xlQWRz.action.dXBsb2FkX2NvbnZlcnNpb25fYWRqdXN0bWVudA.option.YWRqdXN0bWVudF90eXBl.display_name": {
           "source": "Adjustment type",
@@ -3120,8 +3120,8 @@
           "message": "Список клієнтів для додавання контактів"
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list where contacts will be added.",
-          "message": "Виберіть список клієнтів, до якого буде додано контакти."
+          "source": "Select the customer match list where contacts will be added. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "Виберіть список клієнтів, до якого буде додано контакти. Для вибору доступні щонайбільше перші 1000 списків клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку клієнтів."
         },
         "app.R29vZ2xlQWRz.action.YWRkX2NvbnRhY3RzX3RvX2N1c3RvbWVyX2xpc3Q.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3192,8 +3192,8 @@
           "message": "Список клієнтів, з якого потрібно видалити контакти"
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.dXNlcl9saXN0X2lk.desc": {
-          "source": "Select the customer match list to remove contacts from.",
-          "message": "Виберіть список відповідності клієнтів (Customer Match), з якого потрібно видалити контакти."
+          "source": "Select the customer match list to remove contacts from. The list of choices has at most the first 1000 customer lists; for another one, type its ID. Check it: a wrong ID can hit another customer list.",
+          "message": "Виберіть список відповідності клієнтів (Customer Match), з якого потрібно видалити контакти. Для вибору доступні щонайбільше перші 1000 списків клієнтів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку клієнтів."
         },
         "app.R29vZ2xlQWRz.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fY3VzdG9tZXJfbGlzdA.option.Y29udGFjdHM.display_name": {
           "source": "Contacts",
@@ -3264,8 +3264,8 @@
           "message": "Фільтрувати за кампанією"
         },
         "app.R29vZ2xlQWRz.action.bmV3X2xlYWRfZm9ybV9zdWJtaXNzaW9u.option.Y2FtcGFpZ25faWQ.desc": {
-          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns.",
-          "message": "Спрацьовувати лише для надсилань форм із цієї кампанії. Залиште порожнім, щоб відстежувати всі кампанії."
+          "source": "Only trigger for lead form submissions from this campaign. Leave empty to monitor all campaigns. The list of choices has at most the first 1000 campaigns; for another one, type its ID.",
+          "message": "Спрацьовувати лише для надсилань форм із цієї кампанії. Залиште порожнім, щоб відстежувати всі кампанії. Для вибору доступні щонайбільше перші 1000 кампаній; для іншої введіть її ID."
         }
       }
     }

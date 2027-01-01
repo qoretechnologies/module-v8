@@ -7,6 +7,8 @@
 %requires QUnit
 %requires json
 %requires v8
+# TmpDir removes a symbolic link in its directory without going into its target (FsUtil 1.4)
+%requires FsUtil >= 1.4
 %requires TypeScriptActionInterface
 %requires ConnectionProvider
 %requires DataProvider
@@ -113,6 +115,8 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         # static: the host's code that the module keeps must not hold the test object
         static JavaScriptProgramPool catalogue_pool;
         RawServer server();
+        #! the catalogue as it is built: its script in dist/, the packages in node_modules next to dist/
+        *TmpDir catalogue_dir;
     }
 
     constructor() : QUnit::Test("TenantCompressedResponses", "1.0", \ARGV) {
@@ -136,15 +140,30 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
     globalSetUp() {
         string script = get_script_dir() + "/tenant-compressed-responses.js";
+        list<string> roots = (get_script_dir(),);
+        if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
+            # a relative directory would give a link that leads nowhere
+            node_modules = realpath(node_modules);
+            # the main system's programs find their packages from the directory of their script, as those of a built
+            # catalogue find them in the node_modules directory next to dist/; the tenants' programs get the
+            # directories as roots
+            catalogue_dir = new TmpDir();
+            string dist = catalogue_dir.path + DirSep + "dist";
+            mkdir(dist);
+            symlink(node_modules, catalogue_dir.path + DirSep + "node_modules");
+            string copy = dist + DirSep + basename(script);
+            File f();
+            f.open2(copy, O_CREAT | O_WRONLY | O_TRUNC);
+            f.write(ReadOnlyFile::readTextFile(script));
+            f.close();
+            script = copy;
+            roots = (catalogue_dir.path, node_modules);
+        }
         catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
             "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
-        list<string> roots = (get_script_dir(),);
-        if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
-            roots += node_modules;
-        }
         TenantActionRunner::setCatalogue(script, roots, catalogue_pool);
         TypeScriptActionInterface::initApp("compressed-test", True);
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
@@ -159,6 +178,15 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
 
     globalTearDown() {
         server.stop();
+    }
+
+    #! a package of the test is not loaded: the case is skipped without QORE_V8_TEST_NODE_MODULES, and fails with it
+    private missing(string package, *string programs) {
+        string dirs = programs ? sprintf("the module directories of %s", programs) : "the module directories";
+        if (ENV.QORE_V8_TEST_NODE_MODULES) {
+            fail(sprintf("%s is not in %s, although QORE_V8_TEST_NODE_MODULES is set", package, dirs));
+        }
+        testSkip("%s is not in %s (QORE_V8_TEST_NODE_MODULES is not set)", package, dirs);
     }
 
     #! makes the request as a tenant's code
@@ -330,7 +358,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         string url = server.set("l", 200, Kept + {"Content-Encoding": "gzip", "Content-Length": body.size()}, body);
         hash<auto> r = run(url, "node-fetch");
         if (r.missing) {
-            testSkip("node-fetch is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+            missing("node-fetch");
         }
         check(r, 200, "node-fetch");
         url = server.set("l", 404, Kept + {"Content-Encoding": "gzip", "Content-Length": body.size()}, body);
@@ -352,6 +380,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             foreach string via in ("fetch", "http", "node-fetch") {
                 hash<auto> r = run(url, via, "GET", "bytes");
                 if (r.missing) {
+                    if (ENV.QORE_V8_TEST_NODE_MODULES) {
+                        fail(sprintf("%s: node-fetch is not in the module directories, although "
+                            "QORE_V8_TEST_NODE_MODULES is set", i.key));
+                    }
                     continue;
                 }
                 string label = sprintf("%y with %s", i.key, via);
@@ -422,7 +454,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         assertEq(body, parse_base64_string(r.bytes ?? ""), "http, the body as received");
         r = run(url, "node-fetch", "GET", NOTHING, False);
         if (r.missing) {
-            testSkip("node-fetch is not in the module directories of the main system's programs");
+            missing("node-fetch", "the main system's programs");
         }
         assertEq((NOTHING, 200, Text), (r.error, r.status, r.text), "node-fetch");
     }
@@ -444,7 +476,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "createdTime": "2026-01-01T00:00:00.000Z", "fields": AirtableFields},)});
         hash<auto> r = run(base, "airtable", "list");
         if (r.missing) {
-            testSkip("airtable is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+            missing("airtable");
         }
         assertEq((NOTHING, (("rec1", AirtableFields),)), (r.error, r.records));
     }
@@ -455,7 +487,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "fields": AirtableFields});
         hash<auto> r = run(base, "airtable", "find");
         if (r.missing) {
-            testSkip("airtable is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+            missing("airtable");
         }
         assertEq((NOTHING, ("rec1", AirtableFields)), (r.error, r.records));
     }
@@ -466,7 +498,7 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             "DisplayName": "Made Up"}, "time": "2026-01-01T00:00:00.000-08:00"});
         hash<auto> r = run(base, "quickbooks");
         if (r.missing) {
-            testSkip("quickbooks-node-promise is not in the module directories (QORE_V8_TEST_NODE_MODULES)");
+            missing("quickbooks-node-promise");
         }
         assertEq(1, server.count("POST v3/company/123/customer"), "one write");
         assertEq((NOTHING, NOTHING, ("58", "Made Up")), (r.error, r.failed, r.records), "the record made");

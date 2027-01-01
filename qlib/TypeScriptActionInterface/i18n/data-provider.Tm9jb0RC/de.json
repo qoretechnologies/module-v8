@@ -576,8 +576,8 @@
           "message": "Die ID des Datensatzes, an den die Datei angehängt werden soll"
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record where the file should be uploaded.",
-          "message": "Geben Sie die ID des Datensatzes an, in den die Datei hochgeladen werden soll."
+          "source": "Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Geben Sie die ID des Datensatzes an, in den die Datei hochgeladen werden soll. Zur Auswahl stehen höchstens die ersten 100 Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.YXR0YWNobWVudEZpZWxk.display_name": {
           "source": "Attachment field",
@@ -792,8 +792,8 @@
           "message": "Die Quelldatensatz-ID"
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to link from.",
-          "message": "Geben Sie die ID des Datensatzes in der Quelltabelle an, von dem aus verknüpft werden soll."
+          "source": "Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Geben Sie die ID des Datensatzes in der Quelltabelle an, von dem aus verknüpft werden soll. Zur Auswahl stehen höchstens die ersten 100 Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to link",
@@ -876,8 +876,8 @@
           "message": "Die Quelldatensatz-ID"
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to unlink from.",
-          "message": "Geben Sie die ID des Datensatzes in der Quelltabelle an, von dem die Verknüpfung getrennt werden soll."
+          "source": "Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Geben Sie die ID des Datensatzes in der Quelltabelle an, von dem die Verknüpfung getrennt werden soll. Zur Auswahl stehen höchstens die ersten 100 Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to unlink",
@@ -960,8 +960,8 @@
           "message": "IDs der zu verarbeitenden Datensätze"
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cmVjb3JkSWRz.desc": {
-          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request.",
-          "message": "Geben Sie die IDs der Datensätze an, für die die Schaltflächenaktion ausgelöst werden soll. Maximal 25 Datensätze pro Anfrage."
+          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Geben Sie die IDs der Datensätze an, für die die Schaltflächenaktion ausgelöst werden soll. Maximal 25 Datensätze pro Anfrage. Zur Auswahl stehen höchstens die ersten 100 Datensätze; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Datensatz treffen."
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cHJldmlldw.display_name": {
           "source": "Preview mode",

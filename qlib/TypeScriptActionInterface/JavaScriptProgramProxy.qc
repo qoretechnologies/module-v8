@@ -406,6 +406,9 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
 
         #! Restart flag: do not restart process
         const RF_NO_RESTART = (1 << 1);
+
+        #! Restart flag: send the command again also when another thread has started the new child
+        const RF_REPEAT     = (1 << 2);
     }
 
     #! Creates the object
@@ -1424,12 +1427,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         ASSERT(!event && !search_id);
         string ekey = observable.uniqueHash();
         int event_no;
+        hash<EventSourceInfo> source;
         {
             global_lock.lock();
             on_exit global_lock.unlock();
 
             event_no = ++event_count;
-            event = <EventSourceInfo>{
+            source = <EventSourceInfo>{
                 "key": key,
                 "app": app,
                 "action": action,
@@ -1439,6 +1443,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 },
                 "no": event_no,
             };
+            event = source;
             # the commit object with which the event listener stores the observer's checkpoints
             # (qoretechnologies/qore#7940)
             if (commit) {
@@ -1451,15 +1456,82 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # the child process that got the setup command last
         *Process target = proc;
         on_error removeEventSource(ekey, event_no, target);
-        setupEventSourceIntern(NOTHING, \target);
+        # one limit for all children that are started for the setup
+        RetryCounter rc();
+        while (True) {
+            setupEventSourceIntern(source, RF_NO_EVENT | RF_REPEAT, \target, rc);
+            bool ready;
+            {
+                # the event function runs in the child now
+                on_error endEventSetupChild(target);
+                ready = defer_thread_cancel(\markEventReady(), event_no, target);
+            }
+            if (ready) {
+                break;
+            }
+            # the event connection of the child ended before the setup was complete: the next child gets the setup
+            endEventSetupChild(target);
+            if (!rc.canRestart()) {
+                throw "CMD-ERROR", sprintf("the child process ended each time when it had set up the event source %y",
+                    key);
+            }
+        }
     }
 
-    private:internal setupEventSourceIntern(*int restart_flags, *reference<*Process> target) {
-        *hash<EventSourceInfo> current_event = event;
-        if (!current_event) {
-            info("Skipping event source setup for PID %d; event source was released", proc.id());
-            return;
+    #! Completes the setup of an event source: from now on a restart of the child sets it up again
+    /** Decided under the global lock, as is the decision of the restart thread (canRestartEvent()): either that thread
+        finds the event source ready, or the setup finds here that the event connection of the child has ended
+
+        @param event_no the number of the event source
+        @param child the child process that has set up the event source
+
+        @return False if the event connection of the child has ended: the setup must be made again
+
+        @throw EVENT-ERROR the event source has been released
+    */
+    private:internal bool markEventReady(int event_no, Process child) {
+        AutoLock al(global_lock);
+        if (!event || event.no != event_no) {
+            throw "EVENT-ERROR", "the event source was released while it was set up";
         }
+        # only the end of this child counts: another child of the setup can be noted before or after it
+        if (event.lost_children{child.uniqueHash()}) {
+            return False;
+        }
+        event.ready = True;
+        remove event.lost_children;
+        return True;
+    }
+
+    #! Returns True if a restart thread must set up the event source with the given number again
+    /** An event source whose setup is not complete is left to the thread of the setup, which is told that the child has
+        gone; see markEventReady()
+
+        @param event_no the number of the event source
+        @param child the child process whose event connection has ended
+    */
+    private:internal bool canRestartEvent(int event_no, *Process child) {
+        AutoLock al(global_lock);
+        if (!event || event.no != event_no || event.ended) {
+            return False;
+        }
+        if (!event.ready) {
+            if (child) {
+                event.lost_children{child.uniqueHash()} = child;
+            }
+            return False;
+        }
+        return True;
+    }
+
+    #! Sets up an event source in the child process
+    /** @param current_event the event source
+        @param restart_flags the restart flags of the command
+        @param target assigned the child process that gets the command; not given by a restart
+        @param rc the count of the children that are started for the command
+    */
+    private:internal setupEventSourceIntern(hash<EventSourceInfo> current_event, int restart_flags,
+            *reference<*Process> target, *RetryCounter rc) {
         info("Setting up event source for PID %d @%s/%s %y", proc.id(), current_event.app, current_event.action,
             current_event.key);
         # take the checkpoint state from an observer rather than from the value captured at registration, so a
@@ -1467,7 +1539,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         auto checkpoint_state = current_event.omap.firstValue().getCheckpointState();
         auto no = sendCommandArgs(NOTHING, PC_SETUP_EVENT,
             (current_event.app, current_event.action, current_event.key, current_event.options, checkpoint_state,
-            current_event.no), NOTHING, True, restart_flags, NOTHING, \target);
+            current_event.no), NOTHING, True, restart_flags, NOTHING, \target, NOTHING, NOTHING, NOTHING, rc);
         # the child runs the event function from its reply on; a restart gives no target, as it ends its child itself
         on_error if (target) {
             endEventSetupChild(target);
@@ -1679,7 +1751,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         }
                     }
                     # the event source for which the child made this connection, as the numbers are equal
-                    ctl.tid = background eventListenerThread(event_socket, ctl, current_event);
+                    ctl.tid = background eventListenerThread(event_socket, ctl, current_event, active_gen.proc);
                 } catch (hash<ExceptionInfo> ex) {
                     if (es_ctl == ctl) {
                         remove es_ctl;
@@ -1709,9 +1781,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param ctl the control of the thread
         @param current_event the event source for which the child made the connection; only its observers get the
         messages of the child, as the proxy can have been given to another provider while messages were still to be read
+        @param child the child process that made the connection; the proxy can have another one when the thread starts
     */
     private:internal eventListenerThread(Socket event_socket, EventListenerControl ctl,
-            *hash<EventSourceInfo> current_event) {
+            *hash<EventSourceInfo> current_event, Process child) {
         hash<auto> einfo;
         on_exit {
             # not ended by a cancellation of this thread: a release of the event waits for the thread to end
@@ -1762,7 +1835,6 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         # the child of this listener, when it has closed the event socket: it ends then
         *Process ended;
-        *Process child = proc;
 
         on_error error("Error in event listener thread for PID %d: %s", proc.id(), TSAI::getExceptionText($1));
         softlist<hash<SocketPollInfo>> poll_list = (ctl.info, <SocketPollInfo>{
@@ -1998,12 +2070,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         endEventChild(ended, event_no);
                     }
                     *bool restarted;
-                    for (int i = 1; isEventRegistered(event_no); ++i) {
+                    for (int i = 1; canRestartEvent(event_no, ended); ++i) {
                         restarted = checkRestart();
                         # when the restart failed, or that of another thread that this one waited for, the child has
                         # been ended and its command socket is closed
                         *Socket sock = s;
-                        if (restarted !== False && sock && sock.isOpen()) {
+                        # the child of this listener can also be the one that another thread has just started
+                        if (restarted !== False && sock && sock.isOpen() && (!ended || proc != ended)) {
                             break;
                         }
                         restarted = False;
@@ -2066,6 +2139,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         global_lock.lock();
         on_exit global_lock.unlock();
         return event && event.no == event_no && !event.ended;
+    }
+
+    #! Returns True if the event source with the given number has not been released
+    private:internal bool isEventPresent(int event_no) {
+        AutoLock al(global_lock);
+        return event && event.no == event_no;
     }
 
     #! Returns the observers of the event source with the given number; nothing if the proxy has another one or none
@@ -2146,10 +2225,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     private:internal removeEventSource(string ekey, int event_no, *Process target) {
         bool stop = False;
         bool others = False;
-        # also when the thread is cancelled: the child has been ended then, and a restarted child must not start the
-        # event for an observer whose registration failed
+        # also when the thread is cancelled
         defer_thread_cancel(sub () {
             AutoLock al(global_lock);
+            # it can have been released
+            if (!event || event.no != event_no) {
+                return;
+            }
             remove event.omap{ekey};
             remove event_commits{ekey};
             if (!event.omap) {
@@ -2159,6 +2241,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 stop = True;
             } else {
                 others = True;
+                # the thread of the setup has given up: a restart sets up the event source for the others
+                event.ready = True;
+                remove event.lost_children;
             }
         });
         if (others) {
@@ -2168,9 +2253,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         # event source is not registered any more, so its messages are ignored
         if (stop) {
             try {
-                stopEventListenerForGen(NOTHING, True);
+                # also when the thread is cancelled: this does not wait
+                defer_thread_cancel(\stopEventListenerForGen(), NOTHING, True);
             } catch (hash<ExceptionInfo> ex) {
-                # the thread is cancelled: the listener ends with its child, and the error of the setup counts
+                # the error of the setup counts
                 info("Not stopping the event listener: %s", TSAI::getErrorLine(ex));
             }
         }
@@ -3278,6 +3364,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param out_reply_started assigned True if the command failed after its reply had started to arrive
         @param once if True, the command is not sent again when the child may have run it (see RepeatableCalls)
         @param out_reply assigned the whole reply of the child, whose \c rv is returned
+        @param counter the count of the children that are started for the command, if it is shared by several commands
 
         @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
         and before it answered; the command may have been carried out
@@ -3288,7 +3375,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
             *bool deadline, *reference<*Process> out_proc, *reference<bool> out_reply_started, *bool once,
-            *reference<*hash<auto>> out_reply) {
+            *reference<*hash<auto>> out_reply, *RetryCounter counter) {
         @debug {
             *string response_timeout_ms = getenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             if (response_timeout_ms && response_timeout_ms.val()) {
@@ -3307,7 +3394,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         int no = ++command_count;
         string yaml = makeSend(cmd, {"no": no, "args": args});
         hash<auto> h;
-        RetryCounter rc();
+        RetryCounter rc = counter ?? new RetryCounter();
         int flags = restart_flags ?? (no_restart_event ? RF_NO_EVENT : 0);
 
         # the child that gets the command: another thread can replace it by a new one meanwhile
@@ -3390,13 +3477,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # a command with RF_NO_EVENT is retried when this call restarted the child: the restart has not set
                 # up the event source again, so the retried command is the only one that runs; an event setup sent
                 # to a child that had ended, such as one ended by a release whose event function did not return in
-                # time, failed while its child was restarted (module-v8#298).  It is not retried after the restart
-                # of another thread, which set up the event source again itself, nor when no child was restarted.
+                # time, failed while its child was restarted (module-v8#298).  After the restart of another thread, it
+                # is retried only with RF_REPEAT, as the setup of an event source, which such a restart leaves to it
+                # (see EventSourceInfo::ready).  It is not retried when no child was restarted.
                 # The commands that must not run on a new child have RF_NO_RESTART, with which no child is restarted
                 bool own_restart;
                 *hash<ExceptionInfo> start_error;
-                bool restarted = retryIntern(ex, rc, flags, \own_restart, \start_error);
-                if (restarted && (!(flags & RF_NO_EVENT) || own_restart)) {
+                # another thread can have replaced the child already: the new one is not checked for the old one's end
+                bool replaced = (flags & RF_REPEAT) && cmd_proc && proc != cmd_proc;
+                bool restarted = replaced || retryIntern(ex, rc, flags, \own_restart, \start_error);
+                if (restarted && !own_restart && (flags & RF_REPEAT)) {
+                    # the restart of another thread counts as well
+                    if (restarted = rc.canRestart()) {
+                        rc.restart();
+                    }
+                }
+                if (restarted && (!(flags & RF_NO_EVENT) || own_restart || (flags & RF_REPEAT))) {
                     if (pending && proc == cmd_proc) {
                         endUnansweredChild(cmd, cmd_proc, cmd_sock);
                     }
@@ -3571,7 +3667,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         if (v.cmd == CC_ERR) {
             logChildOutput();
             _ts_child_error = {"desc": v.ex.desc, "text": v.ex.text ?? v.ex.err};
-            throw v.ex.err, v.ex.desc, v.ex.arg;
+            # checked again: the child can have another version of the module
+            throw v.ex.err, v.ex.desc, TypeScriptActionDataProviderBase::getSentErrorArg(v.ex.err, v.ex.arg);
         }
         return v;
     }
@@ -3893,9 +3990,16 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             search_id = remove self.search_id;
         }
 
-        if (event) {
+        if (event && !event.ready) {
+            info("Event source %y is set up by the thread that starts it", event.key);
+        } else if (event) {
             info("Restarting event listener for @%s/%s %y", event.app, event.action, event.key);
-            setupEventSourceIntern(RF_NO_EVENT | RF_NO_RESTART);
+            setupEventSourceIntern(event, RF_NO_EVENT | RF_NO_RESTART);
+            # the child is ended then
+            if (!isEventPresent(event.no)) {
+                throw "EVENT-ERROR", sprintf("event source %y was released while the child process was restarted",
+                    event.key);
+            }
         } else if (search_id.val()) {
             info("Search %y aborted", search_id);
         }
@@ -4300,6 +4404,11 @@ hashdecl EventSourceInfo {
     int no;
     #! set when the event source has ended and its observers are told; no other observer is added then
     bool ended = False;
+    #! set when the event function runs in the child, or the thread of the setup has given up: from then on a restart
+    #! of the child sets up the event source again, and before that only the thread of the setup does
+    bool ready = False;
+    #! the children whose event connections ended before \a ready was set, by their unique hashes
+    *hash<string, Process> lost_children;
 }
 #! The control of an event listener thread of a JavaScriptProgramProxy
 /** Each listener thread has its own, so that a thread that ends by itself never removes the pipe or the stop flag of

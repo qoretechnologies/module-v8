@@ -264,7 +264,7 @@ export const checkAnswer = async (response: Response): Promise<void> => {
 };
 
 /** Finds the error that this file puts in the place of another one, also if a library wrapped it */
-const findWriteError = (error: any, depth = 0): WriteError | undefined =>
+export const findWriteError = (error: any, depth = 0): WriteError | undefined =>
   !error || depth > 5
     ? undefined
     : error instanceof WriteError

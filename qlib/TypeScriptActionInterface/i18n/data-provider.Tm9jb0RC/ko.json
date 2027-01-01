@@ -576,8 +576,8 @@
           "message": "파일을 첨부할 레코드의 ID"
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record where the file should be uploaded.",
-          "message": "파일을 업로드할 레코드의 ID를 지정합니다."
+          "source": "Specify the ID of the record where the file should be uploaded. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "파일을 업로드할 레코드의 ID를 지정합니다. 선택 항목에는 처음 100개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.Tm9jb0RC.action.dXBsb2FkX2F0dGFjaG1lbnQ.option.YXR0YWNobWVudEZpZWxk.display_name": {
           "source": "Attachment field",
@@ -792,8 +792,8 @@
           "message": "소스 레코드 ID"
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to link from.",
-          "message": "연결을 시작할 소스 테이블의 레코드 ID를 지정하세요."
+          "source": "Specify the ID of the record in the source table to link from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "연결을 시작할 소스 테이블의 레코드 ID를 지정하세요. 선택 항목에는 처음 100개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.Tm9jb0RC.action.bGlua19yZWNvcmRz.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to link",
@@ -876,8 +876,8 @@
           "message": "소스 레코드 ID"
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.cmVjb3JkSWQ.desc": {
-          "source": "Specify the ID of the record in the source table to unlink from.",
-          "message": "연결을 해제할 소스 테이블의 레코드 ID를 지정합니다."
+          "source": "Specify the ID of the record in the source table to unlink from. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "연결을 해제할 소스 테이블의 레코드 ID를 지정합니다. 선택 항목에는 처음 100개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.Tm9jb0RC.action.dW5saW5rX3JlY29yZHM.option.bGlua2VkUmVjb3JkSWRz.display_name": {
           "source": "Records to unlink",
@@ -960,8 +960,8 @@
           "message": "처리할 레코드의 ID"
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cmVjb3JkSWRz.desc": {
-          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request.",
-          "message": "버튼 액션을 트리거할 레코드의 ID를 제공하세요. 요청당 최대 25개의 레코드입니다."
+          "source": "Provide the IDs of records to trigger the button action for. Maximum 25 records per request. The list of choices has at most the first 100 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "버튼 액션을 트리거할 레코드의 ID를 제공하세요. 요청당 최대 25개의 레코드입니다. 선택 항목에는 처음 100개까지의 레코드만 표시됩니다. 다른 레코드는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 레코드에 영향을 줄 수 있습니다."
         },
         "app.Tm9jb0RC.action.dHJpZ2dlcl9idXR0b24.option.cHJldmlldw.display_name": {
           "source": "Preview mode",

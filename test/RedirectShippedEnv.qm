@@ -1,0 +1,48 @@
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+%modern
+
+%requires FsUtil
+
+#! Test support for tenant-redirects-shipped.qtest, which requires it before the module TypeScriptActionInterface
+/** The module TypeScriptActionInterface loads the action scripts when it is loaded itself, so the environment must have
+    them by then
+*/
+module RedirectShippedEnv {
+    version = "1.0";
+    desc = "sets the action script of tenant-redirects-shipped.qtest";
+    author = "David Nichols <david@qore.org>";
+    url = "https://qore.org";
+    license = "MIT";
+    # it changes the environment
+    domains = "PROCESS_CONTROL";
+    init = sub () {
+        ShippedAppEnv::prepare();
+    };
+}
+
+#! the action script of the test and the directory of the built catalogue
+public class ShippedAppEnv {
+    public {
+        #! the directory of the built catalogue, if there is one
+        static *string dist;
+        #! the test's action script
+        static *string script;
+        static TmpDir tmp("v8-redirects-shipped-");
+    }
+
+    static prepare() {
+        *string master = getenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+        if (!master.val() || !is_dir(dirname(master) + "/apps/contentful")) {
+            return;
+        }
+        dist = dirname(master);
+        script = tmp.path + "/catalogue.js";
+        File f();
+        f.open2(script, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(replace(ReadOnlyFile::readTextFile(get_script_dir() + "/tenant-redirects-shipped.js"), "DIST", dist));
+        f.close();
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+    }
+}

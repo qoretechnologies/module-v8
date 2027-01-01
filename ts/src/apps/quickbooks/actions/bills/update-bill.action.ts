@@ -16,6 +16,7 @@ import { getQuickbooksClassIdAllowedValues } from '../../helpers/get-class-id-al
 import { getQuickbooksCustomerIdAllowedValues } from '../../helpers/get-customer-id-allowed-values';
 import { getQuickbooksItemIdAllowedValues } from '../../helpers/get-item-id-allowed-values';
 import { getQuickbooksBillIdAllowedValues } from '../../helpers/get-bill-id-allowed-values';
+import { optionalTypedId, typedId, typedPathId } from '../../helpers/typed-id';
 
 type AccountBasedLineItem = TQoreMappedOptions<typeof accountBasedLineItems>['line_items'][number];
 type ItemBasedLineItem = TQoreMappedOptions<typeof itemBasedLineItems>['line_items'][number];
@@ -104,11 +105,13 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getQuickbooksBillIdAllowedValues,
+    allowed_values_creatable: true,
   },
   vendor_id: {
     type: 'string',
     required: false,
     get_allowed_values: getQuickbooksVendorIdAllowedValues,
+    allowed_values_creatable: true,
   },
   line_item_type: {
     type: 'string',
@@ -149,8 +152,10 @@ const updateBill = QoreAppCreator.createLocalizedAction<
       ErrorClass: QuickbooksError,
     });
 
+    const checkedBillId = typedId(bill_id, 'bill_id');
+    const billPathId = typedPathId(bill_id, 'bill_id');
     const line_items = obj?.line_items as Array<ItemBasedLineItem | AccountBasedLineItem>;
-    const vendor_id = obj?.vendor_id;
+    const vendor_id = optionalTypedId(obj?.vendor_id, 'vendor_id');
     const line_item_type = obj?.line_item_type;
 
     const client = createQuickbooksClient({
@@ -160,11 +165,11 @@ const updateBill = QoreAppCreator.createLocalizedAction<
     });
 
     try {
-      const bill = await client.getBill(bill_id);
+      const bill = await client.getBill(billPathId);
 
       const response = await client.updateBill({
         SyncToken: bill.Bill.SyncToken,
-        Id: bill_id,
+        Id: checkedBillId,
         ...(vendor_id && {
           VendorRef: {
             value: vendor_id,

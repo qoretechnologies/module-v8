@@ -2,7 +2,7 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { RecordingInstance } from 'twilio/lib/rest/api/v2010/account/recording';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TWILIO_CONN_OPTIONS, TwilioError } from '../constants';
-import { createTwilioClient } from './constants';
+import { createTwilioClient, listTwilioItems } from './constants';
 
 type TTwilioItem = RecordingInstance;
 
@@ -27,10 +27,12 @@ export const getTwilioRecordingAllowedValues: TQoreGetAllowedValuesFunction<
   const client = createTwilioClient(username, password);
 
   try {
-    const recordings = await client.recordings.list({ pageSize: 1000 });
+    const recordings = await listTwilioItems(client.recordings, 'recordings', { pageSize: 1000 });
 
     return recordings.map(mapTwilioItemToAllowedValue);
   } catch (error) {
-    throw new TwilioError(`Failed to fetch allowed values for recording: ${error.message || error}`);
+    throw new TwilioError(
+      `Failed to fetch allowed values for recording: ${error.message || error}`
+    );
   }
 };

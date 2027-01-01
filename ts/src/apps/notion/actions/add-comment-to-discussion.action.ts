@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { idText } from '../../../global/helpers/path-id';
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient } from '../helpers/constants';
 import { getNotionDiscussionsAllowedValues } from '../helpers/get-discussion-allowed-values';
@@ -143,6 +144,7 @@ const options = {
   discussion_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getNotionDiscussionsAllowedValues,
   },
   text: {
@@ -167,7 +169,7 @@ const addCommentToDiscussion = QoreAppCreator.createLocalizedAction<typeof optio
     try {
       const client = createNotionClient(token);
       const response = await client.comments.create({
-        discussion_id,
+        discussion_id: idText(discussion_id, 'discussion_id', NotionError),
         rich_text: [{ text: { content: text } }],
       });
 

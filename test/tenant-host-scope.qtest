@@ -372,6 +372,11 @@ class TenantHostScopeTest inherits QUnit::Test {
             "TypeScriptActionInterface::TypeScriptActionInterface::initApp(\"x\");",
             "TypeScriptActionInterface::TypeScriptActionInterface::getPendingApps();",
             "TypeScriptActionInterface::JavaScriptProgramProxy::getStartupTimeout();",
+            # without the last argument, whose class is not visible outside the module
+            "TypeScriptActionInterface::JavaScriptThreadProcessPool p; Observable o; "
+                "p.setupEventSource(o, \"a\", \"b\", \"c\");",
+            "TypeScriptActionInterface::JavaScriptThreadProcessPool p; Observable o; "
+                "TypeScriptActionInterface::JavaScriptProgramProxy x; p.releaseEventSource(x, o, \"a\");",
             "TypeScriptActionInterface::JavaScriptProgramPool p; p.getProgram();",
             "TypeScriptActionInterface::JavaScriptProgramPool p; p.registerAppActions(new Mutex());",
             "TypeScriptActionInterface::JavaScriptInProcessPool p; hash<TypeScriptActionInterface::"

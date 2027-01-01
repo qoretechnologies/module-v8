@@ -10,6 +10,7 @@ import {
 import { getGoogleAdsCampaignAllowedValues } from '../helpers/get-campaign-allowed-values';
 import { getGoogleAdsAdGroupAllowedValues } from '../helpers/get-ad-group-allowed-values';
 import { getGoogleAdsDateRangeCondition } from '../helpers/get-date-range-condition';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'run_keyword_report';
 
@@ -27,6 +28,7 @@ const options = {
   campaign_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCampaignAllowedValues,
     depends_on: ['customer_id'],
     on_change: ['refetch'],
@@ -34,6 +36,7 @@ const options = {
   ad_group_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsAdGroupAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -72,11 +75,11 @@ const runKeywordReport = QoreAppCreator.createLocalizedAction<typeof options>({
       const whereClauses: string[] = [];
 
       if (campaign_id) {
-        whereClauses.push(`campaign.id = ${campaign_id}`);
+        whereClauses.push(`campaign.id = ${googleAdsId(campaign_id, 'campaign_id')}`);
       }
 
       if (ad_group_id) {
-        whereClauses.push(`ad_group.id = ${ad_group_id}`);
+        whereClauses.push(`ad_group.id = ${googleAdsId(ad_group_id, 'ad_group_id')}`);
       }
 
       const dates = getGoogleAdsDateRangeCondition(date_range, start_date, end_date);

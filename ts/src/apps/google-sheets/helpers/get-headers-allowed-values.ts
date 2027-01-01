@@ -7,6 +7,7 @@ import { GoogleSheetsError } from '../constants';
 import { quoteSheetTitle } from '../actions/constants';
 import { createGoogleSheetsClient } from './constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getGoogleSheetHeadersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -16,7 +17,9 @@ export const getGoogleSheetHeadersAllowedValues: TQoreGetAllowedValuesFunction<
     context,
     connectionFields: ['token'],
     optionFields: ['spreadsheet_id', 'sheet_id'],
+    ErrorClass: GoogleSheetsError,
   });
+  checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
 
   try {
     const sheetsClient = createGoogleSheetsClient(token);

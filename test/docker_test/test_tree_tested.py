@@ -32,14 +32,16 @@ def api_server(responder):
         def do_GET(self):
             requests.append((self.path, dict(self.headers)))
             try:
-                status, body = responder(self.path, self.headers)
+                status, body, *location = responder(self.path, self.headers)
             except Exception as error:
                 errors.append(error)
-                status, body = 500, {"message": "test responder failed"}
+                status, body, location = 500, {"message": "test responder failed"}, []
             data = body if isinstance(body, bytes) else json.dumps(body).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
+            for target in location:
+                self.send_header("Location", target)
             self.end_headers()
             self.wfile.write(data)
 
@@ -275,6 +277,18 @@ class TreeTestedTest(unittest.TestCase):
         report, requests = self.run_check(CI_JOB_TOKEN="", QORE_CI_READ_API_TOKEN="read-test-secret")
         self.assertEqual("100", report["QORE_TREE_TESTED_IN"])
         self.assertTrue(all(headers.get("Private-Token") == "read-test-secret" for _, headers in requests))
+
+    def test_a_redirect_is_followed_without_the_token(self):
+        self.success()
+        for name, header in (("CI_JOB_TOKEN", "Job-Token"), ("QORE_CI_READ_API_TOKEN", "Private-Token")):
+            with self.subTest(header=header), api_server(self.respond) as (other, redirected):
+                def redirect(path, headers):
+                    return 302, {}, other.removesuffix("/api/v4") + path
+                report, requests = self.run_check(redirect, **{"CI_JOB_TOKEN": "", name: "invented-test-secret"})
+                self.assertEqual("100", report["QORE_TREE_TESTED_IN"])
+                self.assertEqual(["invented-test-secret"] * 2, [headers.get(header) for _, headers in requests])
+                self.assertEqual([path for path, _ in requests], [path for path, _ in redirected])
+                self.assertNotIn("test-secret", str(redirected))
 
     def test_api_errors_and_malformed_json_run_full(self):
         for response in ((403, {"message": "denied"}), (500, b"internal error"),

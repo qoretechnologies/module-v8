@@ -64,7 +64,7 @@ The Business Central environment name (e.g., \`Production\`, \`Sandbox\`).
           displayName: 'Object',
           shortDesc: 'Business Central object to monitor',
           longDesc:
-            'The Business Central object (entity) to monitor for new records, such as customers, items, or sales orders.',
+            'The Business Central object (entity) to monitor for new records, such as customers, items, or sales orders. The list of choices has at most the first 1000 objects; for another one, type its ID (customers).',
         },
         filter: {
           displayName: 'Filter',
@@ -105,7 +105,7 @@ The Business Central environment name (e.g., \`Production\`, \`Sandbox\`).
           displayName: 'Object',
           shortDesc: 'Business Central object to monitor',
           longDesc:
-            'The Business Central object (entity) to monitor for updated records, such as customers, items, or sales orders.',
+            'The Business Central object (entity) to monitor for updated records, such as customers, items, or sales orders. The list of choices has at most the first 1000 objects; for another one, type its ID (customers).',
         },
         filter: {
           displayName: 'Filter',

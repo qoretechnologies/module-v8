@@ -5,6 +5,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { createMicrosoftGraphClient } from '../../../global/helpers/microsoft-graph';
+import { readNextGraphPage } from '../../../global/helpers/graph-pages';
 
 export const getTeamsMeetingIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -21,14 +22,15 @@ export const getTeamsMeetingIdAllowedValues: TQoreGetAllowedValuesFunction<
   const allowedValues: IQoreAllowedValue<string>[] = [];
 
   try {
-    let response: PageCollection = await client
+    const seen = new Set<string>();
+    let response: PageCollection | undefined = await client
       .api('/me/events')
       .select('id,subject,start,end,onlineMeeting,organizer')
       .top(50)
       .get();
 
-    while (response.value && response.value.length > 0) {
-      for (const meeting of response.value) {
+    while (response) {
+      for (const meeting of response.value ?? []) {
         const startDate = new Date(meeting.start?.dateTime);
         let formattedDate = 'Unknown date';
 
@@ -58,11 +60,7 @@ export const getTeamsMeetingIdAllowedValues: TQoreGetAllowedValuesFunction<
         });
       }
 
-      if (response['@odata.nextLink']) {
-        response = await client.api(response['@odata.nextLink']).get();
-      } else {
-        break;
-      }
+      response = await readNextGraphPage(client, response, seen, 'Teams, meetings');
     }
 
     return allowedValues;

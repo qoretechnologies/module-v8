@@ -6,9 +6,10 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
-import { createClient, Typeform } from '@typeform/api-client';
+import { Typeform } from '@typeform/api-client';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { TypeformError } from '../constants';
+import { createTypeformClient } from './create-client';
 
 type Image = Typeform.Image;
 
@@ -28,7 +29,7 @@ export const getTypeformImageIdAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: TypeformError,
   });
 
-  const client = createClient({ token });
+  const client = createTypeformClient({ token });
 
   const items: Image[] = [];
 

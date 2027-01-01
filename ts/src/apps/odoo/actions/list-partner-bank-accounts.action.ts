@@ -17,6 +17,7 @@ const options = {
   partner_id: {
     type: 'integer',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getOdooPartnerAllowedValues,
   },
   partner_ids: {
@@ -25,6 +26,7 @@ const options = {
       element_type: 'integer',
     },
     required: false,
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getOdooPartnerAllowedValues,
   },
   include_archived: ODOO_INCLUDE_ARCHIVED_OPTION,

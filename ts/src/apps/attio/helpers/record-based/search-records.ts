@@ -12,6 +12,7 @@ import { AttioError } from '../../constants';
 import { buildAttioFilter } from './apply-where-condition';
 import { attioApiClient } from '../client';
 import { formatAttioResponse, TAttioRecordAttributes } from '../format-response';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 export const searchAttioRecords: TQoreSearchRecordsFunction = async (ctx, where, opts) => {
   const { token } = getQoreContextRequiredValues({
@@ -53,7 +54,7 @@ export const searchAttioRecords: TQoreSearchRecordsFunction = async (ctx, where,
 
     const records =
       (await attioApiClient<TAttioRecordAttributes[]>({
-        path: `/v2/objects/${tableName}/records/query`,
+        path: `/v2/objects/${encodePathId(tableName, 'table', AttioError)}/records/query`,
         method: 'POST',
         object: 'data',
         token,

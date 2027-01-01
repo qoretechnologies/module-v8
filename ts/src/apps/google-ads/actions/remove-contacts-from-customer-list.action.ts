@@ -9,6 +9,7 @@ import {
   getGoogleAdsErrorMessage,
 } from '../helpers/constants';
 import { getGoogleAdsCustomerListAllowedValues } from '../helpers/get-customer-list-allowed-values';
+import { googleAdsId } from '../helpers/typed-id';
 
 const action = 'remove_contacts_from_customer_list';
 
@@ -31,6 +32,7 @@ const options = {
   user_list_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getGoogleAdsCustomerListAllowedValues,
     depends_on: ['customer_id'],
   },
@@ -121,7 +123,7 @@ const removeContactsFromCustomerList = QoreAppCreator.createLocalizedAction<type
           job: {
             type: 'CUSTOMER_MATCH_USER_LIST',
             customer_match_user_list_metadata: {
-              user_list: `customers/${customerId}/userLists/${user_list_id}`,
+              user_list: `customers/${customerId}/userLists/${googleAdsId(user_list_id, 'user_list_id')}`,
             },
           },
         }

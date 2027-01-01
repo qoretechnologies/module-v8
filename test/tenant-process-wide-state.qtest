@@ -92,6 +92,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "startServerOnDemand": "TypeScriptActionInterface::startServerOnDemand(); return \"set\";",
             "disableServerOnDemand": "TypeScriptActionInterface::disableServerOnDemand(); return \"set\";",
             "setCallTimeout": "TypeScriptActionInterface::setCallTimeout(7s); return \"set\";",
+            "setChildIdleTimeout": "TypeScriptActionInterface::setChildIdleTimeout(7s); return \"set\";",
+            "getChildIdleTimeout": "return sprintf(\"%y\", TypeScriptActionInterface::getChildIdleTimeout());",
+            "setMaxEventSources": "TypeScriptActionInterface::setMaxEventSources(7); return \"set\";",
+            "getMaxEventSources": "return sprintf(\"%y\", TypeScriptActionInterface::getMaxEventSources());",
             "shutdownInProcessServer": "TypeScriptActionInterface::shutdownInProcessServer(); return \"set\";",
             "createConnection": "return TypeScriptActionInterface::createConnection(\"" + HostApp + "\", {});",
             "getConnection": "return TypeScriptActionInterface::getConnection(\"" + HostApp + "\").name;",
@@ -272,6 +276,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionDataProviderBase::getKeyValue": "works on its arguments",
             "TypeScriptActionDataProviderBase::processError": "works on its arguments",
             "TypeScriptActionDataProviderBase::getCreationArg": "works on its arguments",
+            "TypeScriptActionDataProviderBase::getSentErrorArg": "works on its arguments",
             "TypeScriptActionDataProviderBase::stripNonSerializableData": "works on its arguments",
             "TypeScriptHubspotRestClient::getCmsScope": "works on its arguments",
             "TypeScriptAppRestConnection::scrubRequestUri": "works on its arguments: scrubs secret URL path segments "
@@ -367,8 +372,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionEventDataProvider::setCheckpointPersistence": "configures the caller's own provider; "
                 "refused while a run of the event function is current, so a holder cannot replace a run's saver or "
                 "position (ts-action-interface.qtest: eventCheckpointTenantTest())",
-            "TypeScriptActionEventDataProvider::stop": "the caller's own provider",
-            "TypeScriptActionEventDataProvider::stopEvents": "the caller's own provider",
+            "TypeScriptActionEventDataProvider::stop": "refuses the event source of a process server before anything "
+                "changes (ts-event-checkpoint-proxy.qtest: refusedStopTest())",
+            "TypeScriptActionEventDataProvider::stopEvents": "calls stop()",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
             "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code before anything "
                 "changes",
@@ -388,7 +394,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::destructor": "runs for the caller's own object; the webhook "
                 "API refuses sandboxed code",
             "TypeScriptActionWebhookEventDataProvider::observersReady": "the webhook API refuses sandboxed code",
-            "TypeScriptActionWebhookEventDataProvider::stopEvents": "the webhook API refuses sandboxed code",
+            "TypeScriptActionWebhookEventDataProvider::stopEvents": "refuses sandboxed code before anything changes "
+                "(ts-proxy-app-dir.qtest: refusedStopTest())",
             "TypeScriptActionRecordBasedDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::beginTransaction": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::commit": "the caller's own provider",
@@ -795,6 +802,10 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         #! The call time limit before the test
         date old_timeout;
 
+        #! The idle time of the child processes and the limit of the event sources before the test
+        date old_idle_timeout = TypeScriptActionInterface::getChildIdleTimeout();
+        int old_max_sources = TypeScriptActionInterface::getMaxEventSources();
+
         #! The startup timeout of the proxies before the test
         date old_startup_timeout = JavaScriptProgramProxy::getStartupTimeout();
 
@@ -945,6 +956,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             TypeScriptActionInterface::deregisterDynamicApp(schema_app);
         }
         TypeScriptActionInterface::setCallTimeout(old_timeout);
+        TypeScriptActionInterface::setChildIdleTimeout(old_idle_timeout);
+        TypeScriptActionInterface::setMaxEventSources(old_max_sources);
         TypeScriptActionInterface::setAppBaseDir(old_base_dir == getcwd() ? NOTHING : old_base_dir);
         JavaScriptProgramProxy::setStartupTimeout(old_startup_timeout);
         TypeScriptActionInterface::disableServerOnDemand();
@@ -1104,6 +1117,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "in-process server": True,
             "in-process server state": "running",
             "call time limit": old_timeout,
+            "child idle time": old_idle_timeout,
+            "event source limit": old_max_sources,
             "call": "host",
             "tenant app load path": NOTHING,
             "webhook calls": (),
@@ -1115,6 +1130,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "in-process server": TypeScriptActionInterface::checkInProcessServer() == host_ip,
             "in-process server state": pool_state,
             "call time limit": TypeScriptActionInterface::getCallTimeout(),
+            "child idle time": TypeScriptActionInterface::getChildIdleTimeout(),
+            "event source limit": TypeScriptActionInterface::getMaxEventSources(),
             "call": TypeScriptActionInterface::getCall(HostCallKey).label,
             "tenant app load path": TypeScriptActionInterface::getAppLoadPath(TenantApp),
             "webhook calls": webhook_calls,
@@ -1154,6 +1171,12 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         TypeScriptActionInterface::setCallTimeout(9s);
         assertEq(9s, TypeScriptActionInterface::getCallTimeout());
         TypeScriptActionInterface::setCallTimeout(old_timeout);
+        TypeScriptActionInterface::setChildIdleTimeout(9s);
+        assertEq(9s, TypeScriptActionInterface::getChildIdleTimeout());
+        TypeScriptActionInterface::setChildIdleTimeout(old_idle_timeout);
+        TypeScriptActionInterface::setMaxEventSources(9);
+        assertEq(9, TypeScriptActionInterface::getMaxEventSources());
+        TypeScriptActionInterface::setMaxEventSources(old_max_sources);
         TypeScriptActionInterface::setInProcessServer(tenant_ip);
         assertTrue(TypeScriptActionInterface::checkInProcessServer() == tenant_ip);
         TypeScriptActionInterface::setInProcessServer(host_ip);

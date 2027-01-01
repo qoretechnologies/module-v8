@@ -6,10 +6,10 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { FirestoreError, getFirestoreErrorMessage } from '../constants';
 import {
-  buildDocumentsPath,
   firestoreApiClient,
   extractDocumentId,
   firestoreDocumentToJs,
+  getCollectionQuery,
   TFirestoreDocument,
 } from './constants';
 
@@ -25,16 +25,15 @@ export const getFirestoreDocumentIdAllowedValues: TQoreGetAllowedValuesFunction<
   });
 
   try {
-    const basePath = buildDocumentsPath(project_id);
-    const collectionId = collection_path.split('/').pop();
+    const { path, from } = getCollectionQuery(project_id, collection_path);
 
     const response = await firestoreApiClient<any[]>({
       token,
-      path: `${basePath}:runQuery`,
+      path,
       method: 'POST',
       body: {
         structuredQuery: {
-          from: [{ collectionId }],
+          from,
           limit: 500,
         },
       },

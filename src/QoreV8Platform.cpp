@@ -35,13 +35,25 @@
 #endif
 
 namespace {
+// the release tasks of the page pool that exist, for tests in debug builds (see QoreV8ReleaseTaskKeeper::getState())
+std::atomic<int64_t> release_tasks_alive{0};
+
 //! A foreground task that is not run once the program of its isolate has ended
 /** The posted task is destroyed with this object, whether it was run or not
 */
 class EndMarkTask : public v8::Task {
 public:
-    EndMarkTask(std::unique_ptr<v8::Task> task, std::shared_ptr<const QoreV8EndMark> mark)
-            : task(std::move(task)), mark(std::move(mark)) {
+    EndMarkTask(std::unique_ptr<v8::Task> task, std::shared_ptr<const QoreV8EndMark> mark, bool release_task)
+            : task(std::move(task)), mark(std::move(mark)), release_task(release_task) {
+        if (release_task) {
+            release_tasks_alive.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+
+    ~EndMarkTask() override {
+        if (release_task) {
+            release_tasks_alive.fetch_sub(1, std::memory_order_relaxed);
+        }
     }
 
     void Run() override {
@@ -50,16 +62,42 @@ public:
         }
     }
 
+    //! Returns true if the task has the form of the release task of the page pool
+    bool isReleaseTask() const {
+        return release_task;
+    }
+
 private:
     std::unique_ptr<v8::Task> task;
     std::shared_ptr<const QoreV8EndMark> mark;
+    //! true if the task has the form of the release task of the page pool; counted in all versions of V8
+    bool release_task;
 };
+
+//! The task of a worker thread that runs the kept release task (see QoreV8ReleaseTaskKeeper)
+class RunKeptReleaseTask : public v8::Task {
+public:
+    explicit RunKeptReleaseTask(std::shared_ptr<QoreV8ReleaseTaskKeeper> keeper) : keeper(std::move(keeper)) {
+    }
+
+    void Run() override {
+        keeper->runKept();
+    }
+
+private:
+    std::shared_ptr<QoreV8ReleaseTaskKeeper> keeper;
+};
+
+// the state of the disposal of an isolate by this thread (see QoreV8DisposeScope)
+thread_local v8::Isolate* disposed_isolate = nullptr;
+thread_local bool disposed_kept = false;
 
 //! The foreground task runner of an isolate: its tasks check the end mark before they run
 class EndMarkTaskRunner : public v8::TaskRunner {
 public:
-    EndMarkTaskRunner(std::shared_ptr<v8::TaskRunner> runner, std::shared_ptr<const QoreV8EndMark> mark)
-            : runner(std::move(runner)), mark(std::move(mark)) {
+    EndMarkTaskRunner(std::shared_ptr<v8::TaskRunner> runner, std::shared_ptr<const QoreV8EndMark> mark,
+            v8::Isolate* isolate, QoreV8Platform& platform)
+            : runner(std::move(runner)), mark(std::move(mark)), isolate(isolate), platform(platform) {
     }
 
     bool IdleTasksEnabled() override {
@@ -87,7 +125,14 @@ protected:
 
     void PostDelayedTaskImpl(std::unique_ptr<v8::Task> task, double delay_in_seconds,
             [[maybe_unused]] const v8::SourceLocation& location) override {
-        runner->PostDelayedTask(wrap(std::move(task)), delay_in_seconds QORE_V8_TASK_LOCATION(location));
+        // the release task of the page pool runs in a worker thread (qoretechnologies/qore#10405); it is wrapped
+        // too, so that it is not run once the program of its isolate has ended
+        std::unique_ptr<v8::Task> wrapped = std::make_unique<EndMarkTask>(std::move(task), mark,
+            QoreV8ReleaseTaskKeeper::isReleaseTaskPost(isolate, delay_in_seconds));
+        if (platform.getReleaseTaskKeeper().take(wrapped, platform)) {
+            return;
+        }
+        runner->PostDelayedTask(std::move(wrapped), delay_in_seconds QORE_V8_TASK_LOCATION(location));
     }
 
     void PostNonNestableDelayedTaskImpl(std::unique_ptr<v8::Task> task, double delay_in_seconds,
@@ -105,9 +150,13 @@ protected:
 private:
     std::shared_ptr<v8::TaskRunner> runner;
     std::shared_ptr<const QoreV8EndMark> mark;
+    //! the isolate of the runner
+    v8::Isolate* isolate;
+    //! the platform, which lives longer than the isolates and their runners
+    QoreV8Platform& platform;
 
     std::unique_ptr<v8::Task> wrap(std::unique_ptr<v8::Task> task) const {
-        return std::make_unique<EndMarkTask>(std::move(task), mark);
+        return std::make_unique<EndMarkTask>(std::move(task), mark, false);
     }
 };
 }
@@ -137,7 +186,133 @@ std::shared_ptr<v8::TaskRunner> QoreV8Platform::getTaskRunner(v8::Isolate* isola
     if (!runner) {
         return runner;
     }
-    return std::make_shared<EndMarkTaskRunner>(std::move(runner), getEndMark(isolate));
+    return std::make_shared<EndMarkTaskRunner>(std::move(runner), getEndMark(isolate), isolate, *this);
+}
+
+QoreV8DisposeScope::QoreV8DisposeScope(v8::Isolate* isolate)
+        : outer_isolate(disposed_isolate), outer_kept(disposed_kept) {
+    disposed_isolate = isolate;
+    disposed_kept = false;
+}
+
+QoreV8DisposeScope::~QoreV8DisposeScope() {
+    disposed_isolate = outer_isolate;
+    disposed_kept = outer_kept;
+}
+
+v8::Isolate* QoreV8DisposeScope::getIsolate() {
+    return disposed_isolate;
+}
+
+bool QoreV8DisposeScope::markKept() {
+    if (disposed_kept) {
+        return false;
+    }
+    disposed_kept = true;
+    return true;
+}
+
+bool QoreV8ReleaseTaskKeeper::isReleaseTaskPost(v8::Isolate* target, double delay) {
+    v8::Isolate* disposed = QoreV8DisposeScope::getIsolate();
+    return disposed && disposed != target && delay == ReleaseTaskDelay;
+}
+
+bool QoreV8ReleaseTaskKeeper::take([[maybe_unused]] std::unique_ptr<v8::Task>& task,
+        [[maybe_unused]] QoreV8Platform& platform) {
+#ifdef QORE_V8_KEEP_RELEASE_TASK
+    // only a post of the exact form is taken: to another isolate, with the delay of the release task, while this
+    // thread disposes of an isolate
+    if (!static_cast<EndMarkTask*>(task.get())->isReleaseTask()) {
+        return false;
+    }
+    // the sources read post one release task for each disposal; a second one is forwarded
+    if (!QoreV8DisposeScope::markKept()) {
+        assert(false);
+        return false;
+    }
+    std::unique_ptr<v8::Task> old;
+    bool post = false;
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        old = std::move(kept);
+        kept = std::move(task);
+        ++taken;
+        if (old) {
+            ++replaced;
+        }
+        if (!pending) {
+            pending = true;
+            post = true;
+        }
+    }
+    // the task that is replaced is destroyed after the lock is released: its destructor takes the lock of its task
+    // manager; the newer task frees its pages
+    old.reset();
+    if (post) {
+        platform.postDelayedWorkerTask(std::make_unique<RunKeptReleaseTask>(shared_from_this()), ReleaseTaskDelay);
+    }
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool QoreV8ReleaseTaskKeeper::runKept() {
+    std::unique_ptr<v8::Task> task;
+    {
+        std::lock_guard<std::mutex> guard(lock);
+        task = std::move(kept);
+        // a release task that is taken from now on posts a new task of a worker thread; the newest one is run now,
+        // also if its own delay has not ended yet: its pages are freed earlier then
+        pending = false;
+        if (task) {
+            ++run_count;
+            ++running;
+        }
+    }
+    if (!task) {
+        return false;
+    }
+    {
+        // the run ends when the task is destroyed, also if the task raises an exception
+        struct RunEnd {
+            QoreV8ReleaseTaskKeeper& keeper;
+            std::unique_ptr<v8::Task>& task;
+            ~RunEnd() {
+                // destroyed outside the lock: its destructor takes the lock of its task manager
+                task.reset();
+                std::lock_guard<std::mutex> guard(keeper.lock);
+                if (!--keeper.running) {
+                    keeper.idle.notify_all();
+                }
+            }
+        } run_end{*this, task};
+        task->Run();
+    }
+    return true;
+}
+
+void QoreV8ReleaseTaskKeeper::waitIdle() {
+    std::unique_lock<std::mutex> guard(lock);
+    idle.wait(guard, [this] () { return !running; });
+}
+
+void QoreV8ReleaseTaskKeeper::getState(int& kept_count, int& pending_count, int& running_count, int64_t& taken_count,
+        int64_t& replaced_count, int64_t& run, int64_t& alive) {
+    std::lock_guard<std::mutex> guard(lock);
+    // read with the lock held: a task that runKept() runs is in "running" until it has been destroyed
+    alive = release_tasks_alive.load(std::memory_order_relaxed);
+    running_count = running;
+    kept_count = kept ? 1 : 0;
+    pending_count = pending ? 1 : 0;
+    taken_count = taken;
+    replaced_count = replaced;
+    run = run_count;
+}
+
+void QoreV8Platform::postDelayedWorkerTask(std::unique_ptr<v8::Task> task, double delay_in_seconds) {
+    PostDelayedTaskOnWorkerThreadImpl(v8::TaskPriority::kUserVisible, std::move(task), delay_in_seconds,
+        v8::SourceLocation::Current());
 }
 
 void QoreV8Platform::runInWorkerThread(std::unique_ptr<v8::Task> task) {

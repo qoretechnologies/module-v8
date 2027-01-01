@@ -7,6 +7,8 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from './constants';
+import { nextListPositionIfAny } from '../../../global/helpers/list-position';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -19,6 +21,7 @@ export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: GoogleTasksError,
   });
 
+  checkPathId(taskList, 'taskList', GoogleTasksError);
   const client = createGoogleTasksClient(token);
   try {
     const initialTasksResponse = await client.tasks.list({
@@ -26,7 +29,15 @@ export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
       tasklist: taskList,
     });
 
-    let nextPageToken = initialTasksResponse.data.nextPageToken;
+    const seen = new Set<string>();
+    const nextPosition = (response: typeof initialTasksResponse) =>
+      nextListPositionIfAny(
+        response.data.nextPageToken,
+        seen,
+        'Google Tasks, tasks',
+        response.data.items?.length ?? 0
+      );
+    let nextPageToken = nextPosition(initialTasksResponse);
     const tasks: tasks_v1.Schema$Task[] = initialTasksResponse.data.items || [];
 
     while (nextPageToken) {
@@ -37,7 +48,7 @@ export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
       });
 
       tasks.push(...(response.data.items || []));
-      nextPageToken = response.data.nextPageToken;
+      nextPageToken = nextPosition(response);
     }
 
     const allowedValues: IQoreAllowedValue<string>[] =

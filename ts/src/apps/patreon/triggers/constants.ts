@@ -4,7 +4,7 @@ import {
   TWebhookRegisterFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { PATREON_APP_NAME, PatreonError } from '../constants';
+import { PATREON_APP_NAME, PATREON_URL, PatreonError } from '../constants';
 import { createPatreonClient } from '../helpers/constants';
 
 export const DeregisterPatreonWebhook: TWebhookDeregisterFunction = async (
@@ -34,7 +34,7 @@ export const DeregisterPatreonWebhook: TWebhookDeregisterFunction = async (
         },
       },
       {
-        url: `https://patreon.com`,
+        url: PATREON_URL,
         endpointId: PATREON_APP_NAME,
       }
     );

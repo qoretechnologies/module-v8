@@ -360,8 +360,8 @@
           "message": "ノートを追加する会話"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "ノートを追加する会話のIDを選択または入力します。番号または件名で会話を検索できます。"
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "ノートを追加する会話のIDを選択または入力します。番号または件名で会話を検索できます。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "タグを追加する会話"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "タグを追加する会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "タグを追加する会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "会話を作成するメールボックス"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "この会話を作成するHelp Scoutメールボックス（受信トレイ）を選択します。通常、各メールボックスは異なるサポートメールアドレスまたはチームに対応しています。"
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "この会話を作成するHelp Scoutメールボックス（受信トレイ）を選択します。通常、各メールボックスは異なるサポートメールアドレスまたはチームに対応しています。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のメールボックスに影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "既存の顧客のID"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "Help Scoutから既存の顧客を選択します。顧客IDまたは顧客のメールアドレスのいずれかを指定する必要があります。"
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Help Scoutから既存の顧客を選択します。顧客IDまたは顧客のメールアドレスのいずれかを指定する必要があります。選択肢に表示されるのは最初の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "削除する会話"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "削除する会話の ID を選択または入力してください。"
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "削除する会話の ID を選択または入力してください。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "取得する会話"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "取得する会話の ID を選択または入力してください。"
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "取得する会話の ID を選択または入力してください。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "メールボックスでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "このメールボックスの会話のみを返します。"
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "このメールボックスの会話のみを返します。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "更新する会話"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "更新する会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "更新する会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "取得する顧客"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "プロファイルを取得する顧客のIDを選択または入力します。"
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "プロファイルを取得する顧客のIDを選択または入力します。選択肢に表示されるのは最初の 500 件までの顧客です。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "削除する顧客"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "削除する顧客の ID を選択または入力してください。"
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "削除する顧客の ID を選択または入力してください。選択肢に表示されるのは最初の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "メールボックスでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "このメールボックス内の会話に関連付けられている顧客のみを返します。"
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "このメールボックス内の会話に関連付けられている顧客のみを返します。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "更新する顧客"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "プロファイルを更新する顧客を選択します。"
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "プロファイルを更新する顧客を選択します。選択肢に表示されるのは最初の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "スレッドを一覧表示する会話"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "スレッドを取得する会話の ID を選択または入力してください。"
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "スレッドを取得する会話の ID を選択または入力してください。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "スレッドを含む会話"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "スレッドが含まれる会話の ID を選択または入力してください。"
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "スレッドが含まれる会話の ID を選択または入力してください。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "取得するスレッド"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "取得する特定のメッセージ (スレッド) の ID を入力してください。"
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "取得する特定のメッセージ (スレッド) の ID を入力してください。選択肢に表示されるのは最初の 500 件までのスレッドです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "返信先の会話"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "返信先の会話の ID を選択または入力します。"
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "返信先の会話の ID を選択または入力します。選択肢に表示されるのは最初の 500 件までの会話です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の会話に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "返信先の顧客"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "この返信を受信する顧客を選択します。これは会話に関連付けられた顧客と一致する必要があります。"
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "この返信を受信する顧客を選択します。これは会話に関連付けられた顧客と一致する必要があります。選択肢に表示されるのは最初の 500 件までの顧客です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の顧客に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "保存済み返信を一覧表示するメールボックス"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "保存済み返信を取得するメールボックスを選択します。保存済み返信はメールボックスごとに固有です。"
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "保存済み返信を取得するメールボックスを選択します。保存済み返信はメールボックスごとに固有です。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "メールボックスでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "このメールボックスに関連付けられているユーザーのみを返します。"
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "このメールボックスに関連付けられているユーザーのみを返します。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "メールボックスでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "特定のメールボックス内の会話に対してのみトリガーするように任意でフィルタリングします。すべてのメールボックスに対してトリガーする場合は空のままにしてください。"
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "特定のメールボックス内の会話に対してのみトリガーするように任意でフィルタリングします。すべてのメールボックスに対してトリガーする場合は空のままにしてください。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "メールボックスでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "特定のメールボックス内の会話に対してのみトリガーするように任意でフィルタリングします。すべてのメールボックスに対してトリガーする場合は空のままにしてください。"
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "特定のメールボックス内の会話に対してのみトリガーするように任意でフィルタリングします。すべてのメールボックスに対してトリガーする場合は空のままにしてください。選択肢に表示されるのは最初の 500 件までのメールボックスです。それ以外は ID を入力してください。"
         }
       }
     }

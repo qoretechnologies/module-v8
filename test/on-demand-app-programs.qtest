@@ -1,0 +1,118 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# Writes a master catalogue that loads its apps on demand and the index that registers them, then parses
+# on-demand-app-programs.qc: the module reads the catalogue's path when it is loaded
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires QUnit
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%exec-class OnDemandAppProgramsLauncher
+%ifndef MISSING_EXTERNAL_MODULE
+%requires ProviderIndexUtil
+
+class OnDemandAppProgramsLauncher {
+    private {
+        TmpDir dir();
+
+        #! the apps of the catalogue by their directories
+        const Apps = {"first": "OnDemandFirst", "second": "OnDemandSecond", "loads": "OnDemandLoads",
+            "late": "OnDemandLate"};
+        #! the app that is not in the index: the test loads it in the catalogue's program, without a load path
+        const Late = "late";
+
+        #! the catalogue: each program has its own ID and counts the loads of each app in it
+        const Catalogue = "exports.actionsCatalogue = (() => {
+    const fs = require('fs');
+    const apps = %s;
+    // the program that runs this code: each program of a pool runs the script anew
+    const program = String(Math.random());
+    const loads = {};
+    const text = (n) => ({display_name: n, short_desc: n, desc: n});
+    return {
+        registerAppActions: () => {},
+        getNewAppDirs: () => [],
+        loadAppFromPath: (api, path) => {
+            const app = apps[path.split('/').pop()];
+            // the test makes the load of an app fail in the programs that load it afterwards
+            if (fs.existsSync(path + '/fail')) {
+                throw new Error('the load of ' + app + ' failed');
+            }
+            loads[app] = (loads[app] ?? 0) + 1;
+            api.registerApp({name: app, ...text(app), groups: ['Other'], logo: 'PHN2Zy8+', logo_file_name: 'test.svg',
+                logo_mime_type: 'image/svg+xml',
+                rest: {data: 'json', url: 'tsrest-' + app.toLowerCase() + '://app.example',
+                    oauth2_grant_type: 'none'}});
+            api.registerAction({app, action: 'where', ...text('where'), action_code: 2,
+                api_function: async () => ({program, loads: loads[app]})});
+            api.registerAction({app, action: 'events', ...text('events'), action_code: 1,
+                event_function: async (ctx, update, should_stop) => {
+                    update({program});
+                    // the module tells the function to stop only through should_stop()
+                    while (!should_stop()) {
+                        await new Promise((resolve) => setTimeout(resolve, 10));
+                    }
+                },
+                event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
+                    display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+            api.registerAction({app, action: 'failing-events', ...text('failing-events'), action_code: 1,
+                event_function: async (ctx, update) => {
+                    update({program});
+                    throw new Error('the events failed');
+                },
+                event_info: {desc: 'events', type: {type: 'hash', fields: {program: {type: 'string',
+                    display_name: 'p', short_desc: 'p', desc: 'p'}}}}});
+            return app;
+        },
+    };
+})();
+";
+    }
+
+    constructor() {
+        string cat = dir.path + "/cat";
+        map mkdir(cat + $1), ("", "/apps");
+        map mkdir(cat + "/apps/" + $1), keys Apps;
+        write(cat + "/ts-app-dirs.yaml", foldl $1 + $2, (map sprintf("%s: %s\n", $1.key, $1.value),
+            Apps.pairIterator(), $1.key != Late));
+        write(cat + "/index.js", sprintf(Catalogue, make_json(Apps)));
+        list<string> indexed = map $1.value, Apps.pairIterator(), $1.key != Late;
+        map ProviderIndexUtil::addAppToCache({"name": $1, "scheme": "tsrest-" + $1.lwr(), "display_name": $1,
+            "short_desc": $1, "desc": $1}), indexed;
+        # read when the module is loaded
+        setenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", cat + "/index.js");
+        unsetenv("QORE_TYPESCRIPT_ACTION_SCRIPTS");
+        setenv("QORE_V8_TEST_APP_DIR", cat + "/apps");
+        # loaded here, so that the module has the debugging of this program (its test hooks) and not that of the program
+        # below
+        load_module("TypeScriptActionInterface");
+
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.setScriptPath(get_script_path());
+        p.parse(ReadOnlyFile::readTextFile(get_script_dir() + "/on-demand-app-programs.qc"),
+            "on-demand-app-programs.qc");
+        set_return_value(p.run());
+    }
+
+    private write(string path, string text) {
+        File f();
+        f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+}
+%else
+class OnDemandAppProgramsLauncher inherits QUnit::Test {
+    constructor() : Test("on-demand-app-programs", "1.0", \ARGV) {
+        addTestCase("missing modules", sub () { testSkip("the json or yaml module is missing"); });
+        set_return_value(main());
+    }
+}
+%endif

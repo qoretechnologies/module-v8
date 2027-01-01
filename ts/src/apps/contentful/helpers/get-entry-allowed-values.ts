@@ -4,6 +4,7 @@
 import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { getContentfulScopedClient } from '../client';
 import { getDefaultLocale } from './contentful-type-mapping';
+import { readContentfulChoices } from './read-choices';
 
 export const getContentfulEntryAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -20,14 +21,15 @@ export const getContentfulEntryAllowedValues: TQoreGetAllowedValuesFunction<
   const client = getContentfulScopedClient(context, spaceId, environmentId);
   const defaultLocale = await getDefaultLocale(client);
 
-  const query: Record<string, unknown> = { limit: 100 };
+  // the newest come first, as a list can have more than the choices take; the order is the same for all pages
+  const query: Record<string, unknown> = { order: '-sys.createdAt,sys.id' };
   if (contentTypeId) {
     query.content_type = contentTypeId;
   }
 
-  const entries = await client.entry.getMany({ query });
+  const readPage = (page: object) => client.entry.getMany({ query: { ...query, ...page } });
 
-  return entries.items.map((entry) => {
+  return await readContentfulChoices('entries', readPage, (entry) => {
     const fields = entry.fields as Record<string, Record<string, unknown>>;
     const displayField = Object.keys(fields)[0];
     const displayValue = displayField

@@ -17,6 +17,7 @@ import {
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmCompanyResponseType } from '../response-types/company';
+import { withTypedIds } from '../helpers/typed-id';
 
 const action = 'search_companies';
 
@@ -33,6 +34,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmCompanyAllowedValues,
   },
   page_number: {
@@ -160,7 +162,7 @@ const SearchCompanies = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: CopperCrmError,
     });
 
-    const formattedObj = { ...obj } as Record<string, any>;
+    const formattedObj = withTypedIds<Record<string, any>>({ ...obj }, ['ids']);
 
     dateFields.forEach((field) => {
       const value = formattedObj[field];

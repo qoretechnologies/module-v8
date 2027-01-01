@@ -101,6 +101,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! Data cache for retrieving allowed values
         static TypeScriptDataCache cache();
 
+        #! Called in debug mode with each program that an event function runs in by itself (for tests)
+        static *code test_event_program_hook;
+
+        #! The event functions that the programs of their pool do not have: pool, load path of the app and key -> True
+        static hash<string, bool> shared_event_calls;
+        #! Protects \c shared_event_calls
+        static Mutex event_program_lock();
+
         #! The declared functions, if the provider has functions of an answer; see keepDeclaredFunctions()
         *hash<string, *hash<string, hash<AsyncCallInfo>>> declared_functions;
 
@@ -692,7 +700,115 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return proxy.getAsyncValue(api, args);
         }
 
+        # an event function holds its program until its events are stopped: it runs in a program of its own, as with
+        # the in-process pool, so that the other calls of the catalogue do not wait for it (qoretechnologies/qore#10082)
+        if (api.type == "event_function" && api.unlimited) {
+            if (*JavaScriptProgramPool pool = TsaiProcessState::app_pools{api.app}) {
+                return TypeScriptActionDataProviderBase::execEventFunctionDirect(logger, pool, api, args);
+            }
+        }
+
         return execAsyncValueDirectUnchecked(logger, api, args);
+    }
+
+    #! Runs an event function in a program of its own, made from the pool of the app's catalogue
+    /** Used without a process server or an in-process pool: the event function holds its program for as long as it
+        runs, and in the catalogue's own program it would block every other call of the catalogue
+        (qoretechnologies/qore#10082).  The program is made as those of the in-process pool are, with the same
+        catalogue, its initialization and its options; an app that the master catalogue loads on demand is loaded into
+        it.  Each running event function costs the memory of one program of its catalogue.
+
+        When the event function ends, also by an error or by a cancellation of the thread, the program is terminated,
+        so that no thread waits for it any more, and removed from the program map.
+
+        An event function that such a program does not have, as the pool's initialization does not register its app
+        (the app was registered in the catalogue's program by other code), runs in the catalogue's program, as before;
+        this is noted for the pool, the load path of the app and the call, so that no program is made for it again
+        until the app has another load path.
+
+        @param logger optional logger for post-processing callbacks
+        @param pool the pool of the app's catalogue
+        @param api the event function
+        @param args the arguments of the call
+
+        @return the result of the event function
+    */
+    private:internal static auto execEventFunctionDirect(*LoggerInterface logger, JavaScriptProgramPool pool,
+            hash<AsyncCallInfo> api, *softlist<auto> args) {
+        # with the load path of the app: a path that is recorded later can give the program the app
+        string shared_key = sprintf("%s-%s-%s", TsaiProcessState::Internal.poolUniqueHash(pool),
+            TsaiProcessState::app_load_paths{api.app} ?? "", api.key);
+        bool shared;
+        {
+            AutoLock al(event_program_lock);
+            shared = shared_event_calls{shared_key} ?? False;
+        }
+        *hash<auto> own = shared ? NOTHING : TypeScriptActionDataProviderBase::makeEventProgram(pool, api);
+        if (!own) {
+            if (!shared) {
+                TSAI::info("%y: the programs of the catalogue's pool do not have the event function; it runs in the "
+                    "catalogue's program", api.label);
+                AutoLock al(event_program_lock);
+                shared_event_calls{shared_key} = True;
+            }
+            return execAsyncValueDirectUnchecked(logger, api, args);
+        }
+        JavaScriptProgram pgm = own.pgm;
+        on_exit TypeScriptActionDataProviderBase::endEventProgram(pgm);
+        @debug {
+            # TEST: gives the program to a test (test/on-demand-app-programs.qtest)
+            *code hook = test_event_program_hook;
+            if (hook) {
+                hook(pgm);
+            }
+        }
+        api.async_call = own.call;
+        return execAsyncValueDirectUnchecked(logger, api, args);
+    }
+
+    #! Makes the program of an event function; see execEventFunctionDirect()
+    /** @return a hash with the program (\c pgm) and the event function in it (\c call), or @ref nothing if the program
+        does not have the event function; the program is ended then
+    */
+    private:internal static *hash<auto> makeEventProgram(JavaScriptProgramPool pool, hash<AsyncCallInfo> api) {
+        JavaScriptProgram pgm;
+        *hash<string, code> calls;
+        {
+            PoolCloneModeHelper clone_helper();
+            pgm = pool.createProgramForPool();
+            calls = PoolCloneModeHelper::getClosures();
+        }
+        on_error TypeScriptActionDataProviderBase::endEventProgram(pgm);
+        if (!calls{api.key}) {
+            calls += TypeScriptActionInterfacePriv::loadAppIntoPoolProgram(pool, pgm, api.app);
+        }
+        if (*code call = calls{api.key}) {
+            return {"pgm": pgm, "call": call};
+        }
+        TypeScriptActionDataProviderBase::endEventProgram(pgm);
+    }
+
+    #! Ends the program of an event function: terminates it, so that no thread waits for it, and unmaps it
+    private:internal static endEventProgram(JavaScriptProgram pgm) {
+        string id = pgm.uniqueHash();
+        # also when the thread is cancelled: a program that is not ended keeps the threads that wait for it
+        defer_thread_cancel(sub () {
+            pgm.terminate();
+            TsaiProcessState::Internal.poolUnmapProgram(id);
+        });
+    }
+
+    #! Sets the code that is called in debug mode with each program that an event function runs in by itself, without
+    #! a process server or an in-process pool (for tests)
+    /** The hook is called with the program before the event function starts
+
+        @param hook the code to call, or @ref nothing to remove it
+
+        @throw SANDBOX-REGISTRATION-ERROR the caller is sandboxed or acts for sandboxed code
+    */
+    static setTestEventProgramHook(*code hook) [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("set the test hook of the event functions of the TypeScript action interface");
+        test_event_program_hook = hook;
     }
 
     #! Executes the async call directly (no pool/server dispatch)
@@ -721,8 +837,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
         stack left for the event loop skips the pass.
 
-        A stop of the program during this pass is raised.  The pass is not made in a program that was stopped before it:
-        the call then keeps its result, unless the program must still convert it.
+        A stop of the program during this pass is raised.  The pass is not made in a program that was stopped before it,
+        and it is skipped when another thread has the program: the call keeps its result, which was converted while
+        its waiting thread had the program.
 
         A cancellation of the thread or an interrupt of the caller stays set.
 
@@ -736,8 +853,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     */
     private:internal static spinAfterCall(JavaScriptProgram js, string label) {
         try {
+            # a best-effort pass: it is skipped when another thread has the program, which runs the loop itself; the
+            # call has its result, and must not wait for it (qoretechnologies/qore#10082)
+            JavaScriptEntryLimit limit(1);
             js.spinOnce();
         } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+                return;
+            }
             if (js.isTerminated()) {
                 throw "JAVASCRIPT-PROGRAM-ERROR", "The JavaScriptProgram was terminated and can no longer be used";
             }
@@ -763,58 +886,123 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             TypeScriptProxy::valueNames(args));
         on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
 
+        # another thread can use the app's program, such as one that waits for an event function in it: each wait of
+        # this call to enter the program ends with JAVASCRIPT-PROGRAM-BUSY at the call's time limit
+        # (qoretechnologies/qore#10082); for an event function, which runs until it is stopped, only its start
+        date entry_end = start + (api.to ?? TsaiProcessState::Internal.getCallTimeout());
+
+        # takes the changed options of a response.  The functions of a record action (_tenant_call.take_update), a
+        # search and a block of records give none with a response.  Found here, as _tenant_call is data of this thread,
+        # and another one converts the result of a promise
+        *code take_response;
+        if (take_update && !_tenant_call.take_update && api.type != "get_records" && api.type != "search_records") {
+            take_response = take_update;
+        }
+
         auto v;
+        # set when the app's function has been called: an end of a wait for the program after it is told apart
+        bool called;
+        # the error of the call, made while the thread can enter the program; see getCallError()
+        *hash<auto> call_err;
         try {
+            JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
             # the function is the app's own only for some calls; see guardCall() and guardTableChange() for the others
             TsaiProcessState::spinBeforeCall(api.async_call, api.label);
             v = call_function_args(api.async_call, args);
-        } catch (hash<ExceptionInfo> ex) {
-            if (take_update && ex.err == "JAVASCRIPT-EXCEPTION" && ex.arg.typeCode() == NT_HASH
-                    && ex.arg.hasKey("connection_update")) {
-                take_update(remove ex.arg.connection_update);
-                TSAI::error("%y: error making async JavaScript request: %s", api.label, ex.err);
-                # V8 appends the source line, which can include the update itself.
-                throw ex.err, (ex.desc =~ x/^([^\n]*)/)[0], ex.arg;
+            called = True;
+            # a result that is not a promise is converted within the call's limit
+            if (!(v instanceof JavaScriptPromise)) {
+                if (TypeScriptActionDataProviderBase::isErrorValue(v)) {
+                    # an error that a function returns without a promise is an error of the app as well
+                    call_err = TypeScriptActionDataProviderBase::getCallError("returned an error",
+                        TypeScriptActionDataProviderBase::getQueuedError(v.getProgram(), v), take_update);
+                } else {
+                    TypeScriptActionDataProviderBase::takeResponseUpdate(v, take_response);
+                    v = TypeScriptActionDataProviderBase::resultData(v);
+                }
             }
-            TSAI::error("%y: error making async JavaScript request: %s", api.label,
-                TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
+        } catch (hash<ExceptionInfo> ex) {
+            if (called) {
+                TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+            }
+            bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
+                "error making async JavaScript request");
+            if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
+                    TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
+            }
             rethrow;
         }
         auto rv;
-        auto err;
-        string errloc;
-        if (v instanceof JavaScriptPromise) {
+        if (call_err) {
+            # nothing of the app's program is read here
+        } else if (v instanceof JavaScriptPromise) {
             JavaScriptProgram js = v.getProgram();
             # an unlimited call (an event function) runs until its events are stopped
             if (!api.unlimited) {
-                code run = js.getGlobal().runWithTimeout.toData();
-                int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
-                TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
-                v = run(v, ms);
+                try {
+                    JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
+                    code run = js.getGlobal().runWithTimeout.toData();
+                    int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
+                    TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
+                    v = run(v, ms);
+                } catch (hash<ExceptionInfo> ex) {
+                    TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+                    bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api,
+                        args, "error running async JavaScript request");
+                    if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                        rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
+                            TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
+                    }
+                    rethrow;
+                }
             }
             Queue q();
+            # the first result of the callbacks; the thread that waits for the I/O gives it to the caller when its wait
+            # has returned and it has left the program, so that the pass after the call finds the program free unless
+            # another thread uses it
+            *hash<auto> first;
+            # the thread that waits for the I/O, once it has started; a callback that runs in another thread, such as
+            # one of another call that runs the loop, gives the result at once, as the waiting thread can get the
+            # program only much later
+            *int waiter;
+            # the values and the errors are made here, in the thread that waits for the result while it has the
+            # program: the caller does not enter the program again for them, and does not wait for another thread that
+            # gets the program next, such as one of an event function (qoretechnologies/qore#10082); an error of a
+            # conversion is raised by the caller as it is; the first value wins
             code push_val = sub (string w, auto v) {
-                if (w == "rejected" || (v.name && v.message && v.stack)) {
-                    # the parts of an error are read one by one, can have the same text and are copied for the error
-                    # that is raised: together they are in the program's limit
-                    if (js.isRestricted()) {
-                        js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
+                if (first) {
+                    return;
+                }
+                try {
+                    if (w != "then" || TypeScriptActionDataProviderBase::isErrorValue(v)) {
+                        # a promise that is fulfilled with an error is an error of the app, as if it were rejected;
+                        # its result would be lost otherwise, and the call would seem to have succeeded without one;
+                        # an error of the app gives its changed options, also one that the promise is fulfilled
+                        # with; an error of the module's own callback gives none
+                        first = ({
+                            "where": w,
+                            "call_err": TypeScriptActionDataProviderBase::getCallError(
+                                "promise " + (w == "then" ? "fulfilled with an error" : w),
+                                TypeScriptActionDataProviderBase::getQueuedError(js, v),
+                                w == "exception caught" ? NOTHING : take_update),
+                        });
+                    } else {
+                        # before the conversion, which a limit can end with an error
+                        TypeScriptActionDataProviderBase::takeResponseUpdate(v, take_response);
+                        first = ({
+                            "where": w,
+                            "val": TypeScriptActionDataProviderBase::resultData(v),
+                        });
                     }
-                    q.push({
+                } catch (hash<ExceptionInfo> ex) {
+                    first = ({
                         "where": w,
-                        "err": {
-                            'name': v.name,
-                            'message': v.message,
-                            'stack': v.stack,
-                            'errstr': v.toString(),
-                            'err': v,
-                        },
+                        "ex": ex,
                     });
-                } else {
-                    q.push({
-                        "where": w,
-                        "val": v,
-                    });
+                }
+                if (gettid() != waiter) {
+                    q.push(first);
                 }
             };
             # best-effort non-blocking pump to drain any I/O that is already complete; the actual wait for
@@ -833,6 +1021,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
 
             try {
+                JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
                 v = v.then(sub (auto val) {
                     push_val("then", val);
                 }, sub (auto e) {
@@ -845,62 +1034,84 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # and the error is the result, so that the call does not wait forever
                 wait_tid = background sub () {
                     try {
+                        # the thread that waits for the result of a call with a time limit waits for the program
+                        # within it too; the one of an event function waits for as long as it runs
+                        *JavaScriptEntryLimit wait_limit = api.unlimited
+                            ? NOTHING
+                            : TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
+                        waiter = gettid();
                         v.wait();
                     } catch (hash<ExceptionInfo> ex) {
+                        # a call that has its result keeps it; the error of the wait is the result only without one
+                        if (first) {
+                            q.push(first);
+                            return;
+                        }
                         q.push({
                             "where": "wait",
+                            "busy": ex.err == "JAVASCRIPT-PROGRAM-BUSY",
                             "err": {
                                 "name": ex.err,
                                 "message": ex.desc,
                                 "errstr": sprintf("%s: %s", ex.err, ex.desc),
                             },
                         });
+                        return;
                     }
+                    # the wait has returned when the promise of the callbacks is settled: one of them has run; with no
+                    # result, which cannot be, the caller would wait forever
+                    q.push(first ?? {
+                        "where": "wait",
+                        "err": {
+                            "name": "JAVASCRIPT-PROGRAM-ERROR",
+                            "message": "the promise was settled without a result",
+                            "errstr": "JAVASCRIPT-PROGRAM-ERROR: the promise was settled without a result",
+                        },
+                    });
                 }();
                 TSAI::debug("Waiting for result");
-                # this will return a value as soon as the first value is ready
+                # returns the first value when the thread that waits for the I/O has left the program
                 rv = q.get();
                 remove wait_tid;
-                if (rv."where" == "then" && rv.hasKey("val")) {
+                if (rv.ex) {
+                    throw rv.ex.err, rv.ex.desc, rv.ex.arg;
+                }
+                if (rv.busy) {
+                    TypeScriptActionDataProviderBase::throwBusyAfterCall(api.label);
+                }
+                if (rv.call_err) {
+                    call_err = rv.call_err;
+                } else if (rv."where" == "then" && rv.hasKey("val")) {
                     rv = rv.val;
                 } else {
-                    # a promise that is fulfilled with an error is an error of the app, as if it were rejected; its
-                    # result would be lost otherwise, and the call would seem to have succeeded without one
-                    errloc = rv."where" == "then" ? "fulfilled with an error" : rv."where";
-                    err = rv.err ?? rv.val;
-                    if (err instanceof JavaScriptObject) {
-                        err = err.toData();
-                    }
+                    # the error of the wait, which is data of the module
+                    call_err = TypeScriptActionDataProviderBase::getCallError("promise " + rv."where", rv.err);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
+                # also the error of a conversion of the result (rv.ex above)
+                bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
+                    "error waiting for async JavaScript request");
+                TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+                if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                    rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
+                        TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
+                }
                 rethrow;
-            }
-
-            if (exists err) {
-                string desc;
-                hash<auto> arg;
-                TypeScriptActionDataProviderBase::processCallError(\desc, \arg, errloc, err,
-                    errloc == "rejected" ? take_update : NOTHING);
-                # not the data of the error, which can have the request with its credentials
-                TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
-                    errloc,
-                    TypeScriptActionDataProviderBase::getLoggedText(TypeScriptProxy::errorText(err), args, api.app));
-                throw "JAVASCRIPT-ASYNC-ERROR", desc, arg;
             }
         } else {
             rv = v;
         }
 
-        if (rv instanceof JavaScriptObject) {
-            rv = rv.toData();
-        } else if (rv.typeCode() == NT_LIST && (rv[0] instanceof JavaScriptObject)) {
-            rv = TypeScriptActionDataProviderBase::listToData(rv);
+        if (call_err) {
+            # not the data of the error, which can have the request with its credentials
+            TSAI::error("JAVASCRIPT-ASYNC-ERROR: Async JavaScript request returned an error %y (%s): %s", api.label,
+                call_err.errloc, TypeScriptActionDataProviderBase::getLoggedText(call_err.text, args, api.app));
+            throw "JAVASCRIPT-ASYNC-ERROR", call_err.desc, call_err.arg;
         }
 
         TSAI::debug("Async result: %y", TypeScriptProxy::valueNames(rv));
 
-        if (!exists err && api.post_processing) {
+        if (api.post_processing) {
             try {
                 api.post_processing(logger, api, args, \rv);
                 TSAI::debug("Post-processed async result: %y", TypeScriptProxy::valueNames(rv));
@@ -911,6 +1122,130 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
 
         return rv;
+    }
+
+    #! Takes the changed options of an action's response before the response is converted
+    /** The time or memory limit can end the call in what follows: while the rest of the response is converted, or in a
+        callback that the app left in the program.  Called in the thread that converts the response.
+
+        @param rv the response as the app gave it
+        @param take_response takes the options, if the call can give any with a response; it raises no error for them
+    */
+    private:internal static takeResponseUpdate(auto rv, *code take_response) {
+        if (take_response && rv instanceof JavaScriptObject) {
+            take_response(rv.connection_update);
+        }
+    }
+
+    #! Takes the changed options of an exception of JavaScript and logs the exception without its data
+    /** The argument of \c JAVASCRIPT-EXCEPTION has all of the thrown value's enumerable properties, such as the request
+        of an HTTP client's error with its login: it is raised only with getThrownErrorArgument() and logged only with
+        getLoggedException(); the changed options (\c connection_update) are taken out of it first, as
+        getThrownErrorArgument() leaves them out
+
+        @param ex the exception; \c connection_update is removed from its argument
+        @param take_update takes the options, if the call gives them
+        @param api the call
+        @param args the call's arguments, for the log
+        @param what what failed, for the log
+
+        @return @ref True if the exception had options
+    */
+    private:internal static bool takeThrownUpdate(reference<hash<ExceptionInfo>> ex, *code take_update,
+            hash<AsyncCallInfo> api, *softlist<auto> args, string what) {
+        bool had_update = False;
+        if (take_update && ex.err == "JAVASCRIPT-EXCEPTION" && ex.arg.typeCode() == NT_HASH
+                && ex.arg.hasKey("connection_update")) {
+            take_update(remove ex.arg.connection_update);
+            had_update = True;
+        }
+        TSAI::error("%y: %s: %s", api.label, what, had_update
+            ? ex.err
+            : TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
+        return had_update;
+    }
+
+    #! Returns the text of an exception of JavaScript to raise: V8 appends the source line, which can have the options
+    private:internal static string getThrownErrorText(hash<ExceptionInfo> ex, bool had_update) {
+        return had_update ? (ex.desc =~ x/^([^\n]*)/)[0] : ex.desc;
+    }
+
+    #! Makes the error of a call; called while the thread can enter the program
+    /** The text and the argument of the exception and the logged text are made here, as the parts of the error are read
+        from the program: the caller raises them after the wait for the program has ended (qoretechnologies/qore#10082).
+
+        @param errloc where the error was raised
+        @param err the error, as processError() takes it
+        @param take_update takes the changed options that the app gives with its error: thrown, rejected, returned
+        or one that a promise is fulfilled with
+
+        @return a hash with \c errloc, \c desc, \c arg and \c text
+    */
+    private:internal static hash<auto> getCallError(string errloc, auto err, *code take_update) {
+        if (take_update) {
+            TypeScriptActionDataProviderBase::takeErrorUpdate(err, take_update);
+        }
+        string desc;
+        hash<auto> arg;
+        TypeScriptActionDataProviderBase::processError(\desc, \arg, errloc, err);
+        return {
+            "errloc": errloc,
+            "desc": desc,
+            "arg": arg,
+            "text": TypeScriptProxy::errorText(err),
+        };
+    }
+
+    #! Takes the changed options of an app's error, which the argument of the exception does not have
+    /** The property is read by itself, as processError() reads the others: one that cannot be read gives none
+
+        @param err the error, as processError() takes it
+        @param take_update takes the options
+    */
+    private:internal static takeErrorUpdate(auto err, code take_update) {
+        if (err.typeCode() == NT_HASH && err.hasKey("errstr") && err.hasKey("err")) {
+            err = err.err;
+        }
+        auto update = TypeScriptActionDataProviderBase::getErrorProperty(err, "connection_update");
+        if (exists update) {
+            take_update(update);
+        }
+    }
+
+    #! Returns a result or an error of an app's function as data; called while the thread can enter the program
+    private:internal static auto resultData(auto v) {
+        if (v instanceof JavaScriptObject) {
+            return v.toData();
+        }
+        if (v.typeCode() == NT_LIST && (v[0] instanceof JavaScriptObject)) {
+            return TypeScriptActionDataProviderBase::listToData(v);
+        }
+        return v;
+    }
+
+    #! Raises JAVASCRIPT-CALL-BUSY for an end of a wait for the program after the app's function was called
+    /** The action can have begun: a repeat can make it twice, unlike after JAVASCRIPT-PROGRAM-BUSY, which a call
+        raises before the function is called.  A wait for another program in the app's function itself reaches the
+        caller as JAVASCRIPT-EXCEPTION, as an exception of the function.
+    */
+    private:internal static checkBusyAfterCall(hash<ExceptionInfo> ex, string label) {
+        if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+            TypeScriptActionDataProviderBase::throwBusyAfterCall(label);
+        }
+    }
+
+    #! Raises JAVASCRIPT-CALL-BUSY; see checkBusyAfterCall()
+    private:internal static throwBusyAfterCall(string label) {
+        throw "JAVASCRIPT-CALL-BUSY", sprintf("%s: the app's function was called, but another thread used its "
+            "program until the call's time limit: the action can have begun, and a repeat can make it again", label);
+    }
+
+    #! Returns the limit of the waits of the calling thread to enter a program, which ends at the given time
+    /** A time that has passed gives the shortest limit: the next wait ends at once
+    */
+    private:internal static JavaScriptEntryLimit getEntryLimit(date end) {
+        int ms = (end - now_us()).durationMilliseconds();
+        return new JavaScriptEntryLimit(ms > 0 ? ms : 1);
     }
 
     #! Returns a text of an error without the logins of addresses, headers and assignments in it
@@ -1062,16 +1397,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             return;
         }
         list<hash<auto>> created = ();
-        foreach auto value in (err.created) {
-            # as a plain hash: an entry can be a hashdecl without one of the two members
-            *hash<auto> record = value.typeCode() == NT_HASH ? cast<hash>(value) : NOTHING;
-            if (!record
-                || (exists record.record && !TypeScriptActionDataProviderBase::isRecordPlace(record.record))
-                || !(record.id.typeCode() == NT_INT
-                    || (record.id.typeCode() == NT_STRING && record.id.length() <= MaxCreationIdSize))) {
+        foreach auto entry in (err.created) {
+            # an entry can be a hashdecl as well
+            auto record = TSAI::getArgValue(entry, "record");
+            auto id = TSAI::getArgValue(entry, "id");
+            if (entry.typeCode() != NT_HASH
+                || (exists record && !TypeScriptActionDataProviderBase::isRecordPlace(record))
+                || !(id.typeCode() == NT_INT || (id.typeCode() == NT_STRING && id.length() <= MaxCreationIdSize))) {
                 return;
             }
-            push created, (exists record.record ? {"record": record.record} : {}) + {"id": record.id};
+            push created, (exists record ? {"record": record} : {}) + {"id": id};
         }
         list<int> not_created = ();
         foreach auto place in (err.not_created) {
@@ -1095,94 +1430,89 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return js.isRestricted() ? js.toData(l) : (map $1.toData(), l);
     }
 
+    #! The greatest number of characters of a text of an error that is given on
+    const MaxErrorText = 10000;
+
+    #! The greatest number of characters of the name, the code and the status text of an error that are given on
+    const MaxErrorName = 200;
+
+    #! The greatest number of values and of levels of the data of an answer that are read for the text of an error
+    const MaxErrorDataValues = 1000;
+    const MaxErrorDataDepth = 10;
+
+    #! Makes the text and the argument of the exception for an error of an app
+    /** Only the properties that are needed are read, each one by itself: the error of a library has the request with
+        the login of the connection, and an error can have properties that cannot be read, which must not replace it by
+        another one.
+
+        @param desc is set to the text
+        @param arg is set to the argument; see getErrorArgument()
+        @param errloc where the error was raised
+        @param err the error: a @ref V8::JavaScriptObject "JavaScriptObject", or a hash with the keys \c name,
+        \c message, \c stack, \c errstr and \c err (the object)
+    */
     static processError(reference<string> desc, reference<hash<auto>> arg, *string errloc, auto err) {
-        TypeScriptActionDataProviderBase::processCallError(\desc, \arg, errloc, err, NOTHING);
-    }
-
-    private:internal static processCallError(reference<string> desc, reference<hash<auto>> arg, *string errloc,
-            auto err, *code take_update) {
-        *string name;
-        *string message;
-        *string errstr;
-        *string stack;
-        # push_val wraps every rejection, also an error whose message or stack is empty.
-        if (take_update || (err.typeCode() == NT_HASH && err.size() == 5 && err.name
-                && err.message && err.stack && err.errstr && err.err)) {
-            name = err.name;
-            message = err.message;
-            stack = err.stack;
-            errstr = err.errstr;
+        if (err instanceof JavaScriptObject) {
+            err = TypeScriptActionDataProviderBase::getErrorValues(err);
+        }
+        *string name = TypeScriptActionDataProviderBase::getErrorString(err, "name", MaxErrorName);
+        *string message = TypeScriptActionDataProviderBase::getErrorString(err, "message");
+        *string stack = TypeScriptActionDataProviderBase::getErrorString(err, "stack");
+        *string errstr = TypeScriptActionDataProviderBase::getErrorString(err, "errstr");
+        if (err.typeCode() == NT_HASH && err.hasKey("errstr") && err.hasKey("err")) {
             err = err.err;
-            if (err instanceof JavaScriptObject) {
-                err = err.toData();
-            }
         }
-        else if (err instanceof JavaScriptObject) {
-            name = err.name;
-            message = err.message;
-            stack = err.stack;
-            errstr = err.toString();
-            err = err.toData();
-        } else if (err.typeCode() == NT_LIST && (err[0] instanceof JavaScriptObject)) {
-            err = TypeScriptActionDataProviderBase::listToData(err);
-        }
-
         if (exists stack) {
             stack =~ s/\n+/\n/g;
         }
 
-        if (take_update && err.typeCode() == NT_HASH && err.hasKey("connection_update")) {
-            take_update(remove err.connection_update);
-        }
-
-        # strip non-serializable data from err
-        err = TypeScriptActionEventDataProviderBase::stripNonSerializableData(err);
-
-        if (err._err{"message", "name", "code"}.size() == 3) {
-            desc = sprintf("Error in async request: %s: %s: ", err._err.name, err._err."code");
-            if (err._err.response{"status", "statusText"}.size() == 2) {
-                desc += sprintf("%s %s: ", err._err.response.status, err._err.response.statusText);
+        *int status = TypeScriptActionDataProviderBase::getErrorStatus(err);
+        auto cause = TypeScriptActionDataProviderBase::getErrorProperty(err, "_err");
+        if (TypeScriptActionDataProviderBase::hasErrorProperties(cause, ("message", "name", "code"))) {
+            *string cause_message = TypeScriptActionDataProviderBase::getErrorString(cause, "message");
+            *string cause_name = TypeScriptActionDataProviderBase::getErrorString(cause, "name", MaxErrorName);
+            desc = sprintf("Error in async request: %s: %s: ", cause_name,
+                TypeScriptActionDataProviderBase::getErrorString(cause, "code", MaxErrorName));
+            auto response = TypeScriptActionDataProviderBase::getErrorProperty(cause, "response");
+            if (TypeScriptActionDataProviderBase::hasErrorProperties(response, ("status", "statusText"))) {
+                desc += sprintf("%s %s: ", TypeScriptActionDataProviderBase::getErrorString(response, "status",
+                    MaxErrorName), TypeScriptActionDataProviderBase::getErrorString(response, "statusText",
+                    MaxErrorName));
             }
-            if (err._err.response."data".error_summary.val()) {
-                desc += sprintf("%y: ", err._err.response."data".error_summary);
+            auto summary = TypeScriptActionDataProviderBase::getErrorProperty(
+                TypeScriptActionDataProviderBase::getErrorProperty(response, "data"), "error_summary");
+            if (summary.val()) {
+                desc += TypeScriptActionDataProviderBase::getErrorDataText(summary) + ": ";
             }
-            desc += err._err.message;
+            desc += cause_message;
             if (exists stack) {
                 desc += sprintf(" detail: %s", stack);
             }
-            if (err._err{"config", "response"}.size() == 2) {
-                arg = err._err{"config", "response"};
-            } else {
-                arg = err;
-            }
+            arg = TypeScriptActionDataProviderBase::getErrorArgument(name ?? cause_name, message ?? cause_message,
+                status ?? TypeScriptActionDataProviderBase::getErrorStatus(cause), err);
             return;
         }
-        if (err.response{"status", "statusText", "headers", "data"}.size() == 4) {
+        arg = TypeScriptActionDataProviderBase::getErrorArgument(name, message, status, err);
+        auto response = TypeScriptActionDataProviderBase::getErrorProperty(err, "response");
+        if (TypeScriptActionDataProviderBase::hasErrorProperties(response, ("status", "statusText", "headers",
+            "data"))) {
+            string data = TypeScriptActionDataProviderBase::getErrorDataText(
+                TypeScriptActionDataProviderBase::getErrorProperty(response, "data"));
             if (errstr.val()) {
-                desc = sprintf("Error in async request: %s: %y", errstr, err.response."data");
+                desc = sprintf("Error in async request: %s: %s", errstr, data);
             } else {
-                desc = sprintf("Error in async request: %d %s: %y", err.response.status, err.response.statusText,
-                    err.response."data");
+                desc = sprintf("Error in async request: %d %s: %s",
+                    TypeScriptActionDataProviderBase::getErrorProperty(response, "status"),
+                    TypeScriptActionDataProviderBase::getErrorString(response, "statusText", MaxErrorName), data);
             }
             if (exists stack) {
                 desc += sprintf(" detail: %s", stack);
             }
             return;
-        }
-        if (!err && !errstr) {
-            err = sprintf("No JavaScript exception information available: %y (from: %s)", err, errloc);
         }
         desc = "Error in async request";
-        # the error's own message, for callers that report it to the user (qoretechnologies/qore#8493); its other
-        # properties are not given, as they can hold a request with its credentials
-        if (message.val()) {
-            arg = {"name": name, "message": message} + TypeScriptActionDataProviderBase::getCreationArg(err);
-            if (err.typeCode() == NT_HASH && err.err.typeCode() == NT_STRING) {
-                arg.err = err.err;
-            }
-        }
         if (exists errloc) {
-            desc += sprintf(" (promise %s)", errloc);
+            desc += sprintf(" (%s)", errloc);
         }
         if (exists stack) {
             desc += sprintf(" detail: %s", stack);
@@ -1190,6 +1520,261 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             desc += sprintf(" detail: %s", errstr);
         } else if (exists name) {
             desc += sprintf(" %s", name);
+        }
+    }
+
+    #! Returns True if a value of an app is an error of JavaScript
+    /** A value is an error by its kind, as the engine made it (@ref V8::JavaScriptObject::isNativeError()
+        "JavaScriptObject::isNativeError()"): an \c Error, of any subclass and of any realm, also with an empty
+        message; a plain object with the properties \c name, \c message and \c stack is data.  No property is read
+        and no code of the app runs, so the app's code cannot change the answer.
+
+        @param v the value
+    */
+    private:internal static bool isErrorValue(auto v) {
+        return v instanceof JavaScriptObject && v.isNativeError();
+    }
+
+    #! Returns the parts of an error of an app for processError()
+    /** A property that cannot be read must not replace the error by another one, see getErrorValues()
+    */
+    private:internal static hash<auto> getQueuedError(JavaScriptProgram js, auto v) {
+        # the parts of an error are read one by one, can have the same text and are copied for the error that is
+        # raised: together they are in the program's limit
+        if (js.isRestricted()) {
+            js.setConversionLimit(js.getConversionLimit() / 8 ?: 1);
+        }
+        return TypeScriptActionDataProviderBase::getErrorValues(v);
+    }
+
+    #! Returns what processError() needs of a thrown value; never raises an exception for a property
+    private:internal static hash<auto> getErrorValues(auto v) {
+        hash<auto!> rv = {
+            "name": TypeScriptActionDataProviderBase::getErrorString(v, "name", MaxErrorName),
+            "message": TypeScriptActionDataProviderBase::getErrorString(v, "message"),
+            "stack": TypeScriptActionDataProviderBase::getErrorString(v, "stack"),
+            "errstr": NOTHING,
+            "err": v,
+        };
+        if (v.typeCode() == NT_STRING || v.typeCode() == NT_INT || v.typeCode() == NT_FLOAT) {
+            # a thrown text: an exception of Qore that passes through JavaScript is one as well
+            rv.message = rv.errstr = TypeScriptActionDataProviderBase::cutErrorText(v.toString());
+        } else if (exists rv.message || exists rv.stack) {
+            try {
+                rv.errstr = TypeScriptActionDataProviderBase::cutErrorText(v.toString());
+            } catch () {
+                # the error has no text of its own
+            }
+        }
+        return rv;
+    }
+
+    #! Returns the argument of the exception for an error that a function throws before it returns a promise
+    /** @param err the properties of the error
+    */
+    private:internal static *hash<auto> getThrownErrorArgument(auto err) {
+        auto cause = TypeScriptActionDataProviderBase::getErrorProperty(err, "_err");
+        hash<auto> rv = TypeScriptActionDataProviderBase::getErrorArgument(
+            TypeScriptActionDataProviderBase::getErrorString(err, "name", MaxErrorName),
+            TypeScriptActionDataProviderBase::getErrorString(err, "message"),
+            TypeScriptActionDataProviderBase::getErrorStatus(err)
+                ?? TypeScriptActionDataProviderBase::getErrorStatus(cause), err);
+        return rv ?: NOTHING;
+    }
+
+    #! Returns the part of an exception's argument that a process of the server sends to the main process
+    /** Both processes call it: only the values described in getErrorArgument() are given, each one in its form
+
+        @param err the code of the exception; only that of an error of an app has more than the created records
+        @param arg the argument of the exception
+
+        @return the checked argument, or @ref nothing "NOTHING" if nothing is left
+    */
+    static *hash<auto> getSentErrorArg(auto err, auto arg) {
+        if (err !== "JAVASCRIPT-ASYNC-ERROR" && err !== "JAVASCRIPT-EXCEPTION") {
+            return TypeScriptActionDataProviderBase::getCreationArg(arg);
+        }
+        hash<auto> rv = TypeScriptActionDataProviderBase::getErrorArgument(
+            TypeScriptActionDataProviderBase::getErrorString(arg, "name", MaxErrorName),
+            TypeScriptActionDataProviderBase::getErrorString(arg, "message"),
+            TypeScriptActionDataProviderBase::getErrorStatus(arg), arg);
+        return rv ?: NOTHING;
+    }
+
+    #! Returns the argument of the exception for an error; it has only values that were checked
+    /** @param name the class of the error
+        @param message the error's own message, for callers that report it to the user (qoretechnologies/qore#8493)
+        @param status the HTTP status
+        @param err the error
+
+        @return a hash with these keys, each one only if the error has it in that form
+        - \c name: the class of the error
+        - \c message: its message
+        - \c status: the HTTP status as an integer
+        - \c err: the code that the app gave to its error
+        - \c option: the name of the connection option that the app refuses
+        - \c created, \c not_created: see getCreationArg()
+    */
+    private:internal static hash<auto> getErrorArgument(*string name, *string message, *int status, auto err) {
+        hash<auto!> rv = (message.val() ? (exists name ? {"name": name} : {}) + {"message": message} : {})
+            + (exists status ? {"status": status} : {});
+        # a value in another form is left out and not cut: it can be a text that has a login
+        *string code = TypeScriptActionDataProviderBase::getErrorString(err, "err");
+        if (code.size() <= MaxErrorName && code =~ /^[A-Z][A-Z0-9]*([-_][A-Z0-9]+)+\z/) {
+            rv.err = code;
+        }
+        *string option = TypeScriptActionDataProviderBase::getErrorString(err, "option");
+        if (option.size() <= MaxErrorName && option =~ /^[A-Za-z_][A-Za-z0-9_]*\z/) {
+            rv.option = option;
+        }
+        try {
+            rv += TypeScriptActionDataProviderBase::getCreationArg(
+                map {$1: TypeScriptActionDataProviderBase::getCreationList(err, $1)}, ("created", "not_created"));
+        } catch () {
+            # a list that is not plain data is left out
+        }
+        return rv;
+    }
+
+    #! Returns one of the lists of getCreationArg() as plain data
+    private:internal static auto getCreationList(auto err, string key) {
+        auto v = TypeScriptActionDataProviderBase::getErrorProperty(err, key);
+        if (v.typeCode() == NT_LIST && v.size() <= MaxCreationRecords) {
+            int left = MaxCreationRecords * 4;
+            return TypeScriptActionDataProviderBase::getPlainData(v, \left, MaxErrorDataDepth - 2);
+        }
+    }
+
+    #! Returns the HTTP status of an error, if it has one
+    /** The status is \c status of the error or of its \c response, or \c statusCode, which the shared client of the
+        apps sets (\c withRequestStatus() in \c ts/src/global/helpers/poll-report.ts); only an integer from 100 to 599
+        counts
+    */
+    private:internal static *int getErrorStatus(auto err) {
+        foreach auto v in (err, TypeScriptActionDataProviderBase::getErrorProperty(err, "response")) {
+            foreach string key in (("status", "statusCode")) {
+                auto status = TypeScriptActionDataProviderBase::getErrorProperty(v, key);
+                if (status.typeCode() == NT_INT && status >= 100 && status <= 599) {
+                    return status;
+                }
+            }
+        }
+    }
+
+    #! Returns a property of an error as a text that is not longer than the limit; nothing for another type
+    private:internal static *string getErrorString(auto err, string key, int max = MaxErrorText) {
+        auto v = TypeScriptActionDataProviderBase::getErrorProperty(err, key);
+        return TypeScriptActionDataProviderBase::cutErrorText(v.typeCode() == NT_INT ? v.toString() : v, max);
+    }
+
+    #! Returns a text that is not longer than the limit; nothing for another type
+    private:internal static *string cutErrorText(auto v, int max = MaxErrorText) {
+        if (v.typeCode() != NT_STRING) {
+            return;
+        }
+        return v.length() > max ? v.substr(0, max - 3) + "..." : v;
+    }
+
+    #! Returns the text of the data of an answer
+    private:internal static string getErrorDataText(auto v) {
+        try {
+            int left = MaxErrorDataValues;
+            return TypeScriptActionDataProviderBase::cutErrorText(
+                sprintf("%y", TypeScriptActionDataProviderBase::getPlainData(v, \left)));
+        } catch () {
+            return "<data that cannot be read>";
+        }
+    }
+
+    #! Returns a copy of plain data: texts, numbers, dates, lists, and objects without a class
+    /** The data of an answer can be an object of the library, such as a stream, that leads to the request with its
+        login, and that may have no end: such an object is never read, a text stands in its place.
+
+        @param v the value
+        @param left the number of values that can still be read; what follows them is left out
+        @param depth the level of the value
+
+        @throw JAVASCRIPT-EXCEPTION a property cannot be read
+    */
+    private:internal static auto getPlainData(auto v, reference<int> left, int depth = 0) {
+        if (--left < 0 || depth > MaxErrorDataDepth) {
+            return "...";
+        }
+        switch (v.typeCode()) {
+            case NT_STRING:
+                return TypeScriptActionDataProviderBase::cutErrorText(v);
+
+            case NT_INT:
+            case NT_BOOLEAN:
+            case NT_FLOAT:
+            case NT_NUMBER:
+            case NT_DATE:
+            case NT_NOTHING:
+            case NT_NULL:
+                return v;
+
+            case NT_LIST: {
+                list<auto!> rv = ();
+                foreach auto e in (v) {
+                    push rv, TypeScriptActionDataProviderBase::getPlainData(e, \left, depth + 1);
+                    if (left < 0) {
+                        break;
+                    }
+                }
+                return rv;
+            }
+        }
+        bool plain = v.typeCode() == NT_HASH;
+        if (v instanceof JavaScriptObject) {
+            auto cls = v.getProperty("constructor");
+            plain = !exists cls || (cls instanceof JavaScriptObject && cls.getProperty("name") === "Object");
+        }
+        if (!plain) {
+            return "<data that is not text>";
+        }
+        hash<auto!> rv = {};
+        foreach string key in (v.typeCode() == NT_HASH ? keys v : v.getPropertyList()) {
+            rv{key} = TypeScriptActionDataProviderBase::getPlainData(v.typeCode() == NT_HASH ? v{key}
+                : v.getProperty(key), \left, depth + 1);
+            if (left < 0) {
+                break;
+            }
+        }
+        return rv;
+    }
+
+    #! Returns True if the error has all properties, and they are listed when its data is read
+    private:internal static bool hasErrorProperties(auto err, softlist<string> names) {
+        hash<string, bool> listed;
+        if (err.typeCode() == NT_HASH) {
+            listed = map {$1: True}, keys err;
+        } else if (err instanceof JavaScriptObject) {
+            try {
+                listed = map {$1: True}, err.getPropertyList();
+            } catch () {
+                return False;
+            }
+        }
+        foreach string name in (names) {
+            if (!listed{name}) {
+                return False;
+            }
+        }
+        return True;
+    }
+
+    #! Returns a property of an error; nothing if the error does not have it, or if it cannot be read
+    private:internal static auto getErrorProperty(auto err, string key) {
+        if (err.typeCode() == NT_HASH) {
+            # a member that a hashdecl does not have cannot be read
+            return err.hasKey(key) ? err{key} : NOTHING;
+        }
+        if (err instanceof JavaScriptObject) {
+            try {
+                return err.getProperty(key);
+            } catch () {
+                # the other properties are given
+            }
         }
     }
 

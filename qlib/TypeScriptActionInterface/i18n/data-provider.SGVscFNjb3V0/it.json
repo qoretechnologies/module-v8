@@ -360,8 +360,8 @@
           "message": "La conversazione a cui aggiungere la nota"
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject.",
-          "message": "Seleziona o inserisci l'ID della conversazione a cui desideri aggiungere la nota. Puoi cercare le conversazioni per numero o oggetto."
+          "source": "Select or enter the ID of the conversation where you want to add the note. You can search for conversations by number or subject. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Seleziona o inserisci l'ID della conversazione a cui desideri aggiungere la nota. Puoi cercare le conversazioni per numero o oggetto. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra conversazione."
         },
         "app.SGVscFNjb3V0.action.YWRkX25vdGU.option.dGV4dA.display_name": {
           "source": "Note text",
@@ -440,8 +440,8 @@
           "message": "La conversazione a cui aggiungere i tag"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to add tags to.",
-          "message": "Seleziona o inserisci l'ID della conversazione a cui desideri aggiungere tag."
+          "source": "Select or enter the ID of the conversation you want to add tags to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Seleziona o inserisci l'ID della conversazione a cui desideri aggiungere tag. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra conversazione."
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.display_name": {
           "source": "Tags",
@@ -488,8 +488,8 @@
           "message": "La casella di posta in cui creare la conversazione"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team.",
-          "message": "Seleziona la casella di posta (inbox) di Help Scout in cui creare questa conversazione. Ciascuna casella di posta corrisponde in genere a un indirizzo email di supporto o a un team diverso."
+          "source": "Select the Help Scout mailbox (inbox) where this conversation should be created. Each mailbox typically corresponds to a different support email address or team. The list of choices has at most the first 500 mailboxes; for another one, type its ID. Check it: a wrong ID can hit another mailbox.",
+          "message": "Seleziona la casella di posta (inbox) di Help Scout in cui creare questa conversazione. Ciascuna casella di posta corrisponde in genere a un indirizzo email di supporto o a un team diverso. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra casella di posta."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dHlwZQ.display_name": {
           "source": "Type",
@@ -548,8 +548,8 @@
           "message": "L'ID di un cliente esistente"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided.",
-          "message": "Seleziona un cliente esistente da Help Scout. È necessario specificare l'ID cliente o l'email del cliente."
+          "source": "Select an existing customer from Help Scout. Either Customer ID or Customer Email must be provided. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Seleziona un cliente esistente da Help Scout. È necessario specificare l'ID cliente o l'email del cliente. Le opzioni comprendono al massimo i primi 500 clienti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.Y3VzdG9tZXJFbWFpbA.display_name": {
           "source": "Customer email",
@@ -664,8 +664,8 @@
           "message": "La conversazione da eliminare"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to delete.",
-          "message": "Seleziona o inserisci l'ID della conversazione che desideri eliminare."
+          "source": "Select or enter the ID of the conversation you want to delete. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Seleziona o inserisci l'ID della conversazione che desideri eliminare. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra conversazione."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Get conversation",
@@ -688,8 +688,8 @@
           "message": "La conversazione da recuperare"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to retrieve.",
-          "message": "Seleziona o inserisci l'ID della conversazione che desideri recuperare."
+          "source": "Select or enter the ID of the conversation you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Seleziona o inserisci l'ID della conversazione che desideri recuperare. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.display_name": {
           "source": "List conversations",
@@ -712,8 +712,8 @@
           "message": "Filtra per casella di posta"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bWFpbGJveA.desc": {
-          "source": "Only return conversations from this mailbox.",
-          "message": "Restituisci solo le conversazioni di questa casella di posta."
+          "source": "Only return conversations from this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Restituisci solo le conversazioni di questa casella di posta. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.c3RhdHVz.display_name": {
           "source": "Status",
@@ -896,8 +896,8 @@
           "message": "La conversazione da aggiornare"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to update.",
-          "message": "Seleziona o inserisci l'ID della conversazione che desideri aggiornare."
+          "source": "Select or enter the ID of the conversation you want to update. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Seleziona o inserisci l'ID della conversazione che desideri aggiornare. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra conversazione."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2NvbnZlcnNhdGlvbg.option.c3ViamVjdA.display_name": {
           "source": "Subject",
@@ -968,8 +968,8 @@
           "message": "Il cliente da recuperare"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer whose profile you want to retrieve.",
-          "message": "Seleziona o inserisci l'ID del cliente di cui desideri recuperare il profilo."
+          "source": "Select or enter the ID of the customer whose profile you want to retrieve. The list of choices has at most the first 500 customers; for another one, type its ID.",
+          "message": "Seleziona o inserisci l'ID del cliente di cui desideri recuperare il profilo. Le opzioni comprendono al massimo i primi 500 clienti; per un altro, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.display_name": {
           "source": "Create customer",
@@ -1196,8 +1196,8 @@
           "message": "Il cliente da eliminare"
         },
         "app.SGVscFNjb3V0.action.ZGVsZXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select or enter the ID of the customer you want to delete.",
-          "message": "Seleziona o inserisci l'ID del cliente che desideri eliminare."
+          "source": "Select or enter the ID of the customer you want to delete. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Seleziona o inserisci l'ID del cliente che desideri eliminare. Le opzioni comprendono al massimo i primi 500 clienti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.display_name": {
           "source": "List customers",
@@ -1220,8 +1220,8 @@
           "message": "Filtra per casella di posta"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.bWFpbGJveA.desc": {
-          "source": "Only return customers associated with conversations in this mailbox.",
-          "message": "Restituisce solo i clienti associati alle conversazioni in questa casella di posta."
+          "source": "Only return customers associated with conversations in this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Restituisce solo i clienti associati alle conversazioni in questa casella di posta. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jdXN0b21lcnM.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1436,8 +1436,8 @@
           "message": "Il cliente da aggiornare"
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer whose profile you want to update.",
-          "message": "Seleziona il cliente di cui desideri aggiornare il profilo."
+          "source": "Select the customer whose profile you want to update. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Seleziona il cliente di cui desideri aggiornare il profilo. Le opzioni comprendono al massimo i primi 500 clienti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente."
         },
         "app.SGVscFNjb3V0.action.dXBkYXRlX2N1c3RvbWVy.option.Zmlyc3ROYW1l.display_name": {
           "source": "First name",
@@ -1796,8 +1796,8 @@
           "message": "La conversazione da cui elencare i thread"
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation whose threads you want to retrieve.",
-          "message": "Seleziona o inserisci l'ID della conversazione di cui desideri recuperare i thread."
+          "source": "Select or enter the ID of the conversation whose threads you want to retrieve. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Seleziona o inserisci l'ID della conversazione di cui desideri recuperare i thread. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF90aHJlYWRz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -1832,8 +1832,8 @@
           "message": "La conversazione contenente il thread"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation that contains the thread.",
-          "message": "Seleziona o inserisci l'ID della conversazione che contiene il thread."
+          "source": "Select or enter the ID of the conversation that contains the thread. The list of choices has at most the first 500 conversations; for another one, type its ID.",
+          "message": "Seleziona o inserisci l'ID della conversazione che contiene il thread. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.display_name": {
           "source": "Thread ID",
@@ -1844,8 +1844,8 @@
           "message": "Il thread da recuperare"
         },
         "app.SGVscFNjb3V0.action.Z2V0X3RocmVhZA.option.dGhyZWFkSWQ.desc": {
-          "source": "Enter the ID of the specific thread you want to retrieve.",
-          "message": "Inserisci l'ID del thread specifico che desideri recuperare."
+          "source": "Enter the ID of the specific thread you want to retrieve. The list of choices has at most the first 500 threads; for another one, type its ID.",
+          "message": "Inserisci l'ID del thread specifico che desideri recuperare. Le opzioni comprendono al massimo i primi 500 thread; per un altro, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.display_name": {
           "source": "Send reply",
@@ -1868,8 +1868,8 @@
           "message": "La conversazione a cui rispondere"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y29udmVyc2F0aW9uSWQ.desc": {
-          "source": "Select or enter the ID of the conversation you want to reply to.",
-          "message": "Seleziona o inserisci l'ID della conversazione a cui vuoi rispondere."
+          "source": "Select or enter the ID of the conversation you want to reply to. The list of choices has at most the first 500 conversations; for another one, type its ID. Check it: a wrong ID can hit another conversation.",
+          "message": "Seleziona o inserisci l'ID della conversazione a cui vuoi rispondere. Le opzioni comprendono al massimo le prime 500 conversazioni; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra conversazione."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.display_name": {
           "source": "Customer",
@@ -1880,8 +1880,8 @@
           "message": "Il cliente a cui si risponde"
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.Y3VzdG9tZXJJZA.desc": {
-          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation.",
-          "message": "Seleziona il cliente che riceverà questa risposta. Deve corrispondere al cliente associato alla conversazione."
+          "source": "Select the customer who will receive this reply. This should match the customer associated with the conversation. The list of choices has at most the first 500 customers; for another one, type its ID. Check it: a wrong ID can hit another customer.",
+          "message": "Seleziona il cliente che riceverà questa risposta. Deve corrispondere al cliente associato alla conversazione. Le opzioni comprendono al massimo i primi 500 clienti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro cliente."
         },
         "app.SGVscFNjb3V0.action.c2VuZF9yZXBseQ.option.dGV4dA.display_name": {
           "source": "Reply text",
@@ -2008,8 +2008,8 @@
           "message": "La casella di posta da cui elencare le risposte salvate"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bWFpbGJveElk.desc": {
-          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox.",
-          "message": "Seleziona la casella di posta di cui desideri recuperare le risposte salvate. Le risposte salvate sono specifiche per ogni casella di posta."
+          "source": "Select the mailbox whose saved replies you want to retrieve. Saved replies are specific to each mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Seleziona la casella di posta di cui desideri recuperare le risposte salvate. Le risposte salvate sono specifiche per ogni casella di posta. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9zYXZlZF9yZXBsaWVz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2080,8 +2080,8 @@
           "message": "Filtra per casella di posta"
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bWFpbGJveA.desc": {
-          "source": "Only return users associated with this mailbox.",
-          "message": "Restituisci solo gli utenti associati a questa casella di posta."
+          "source": "Only return users associated with this mailbox. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Restituisci solo gli utenti associati a questa casella di posta. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.bGlzdF91c2Vycw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -2152,8 +2152,8 @@
           "message": "Filtra per casella di posta"
         },
         "app.SGVscFNjb3V0.action.bmV3X2NvbnZlcnNhdGlvbg.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "Filtra facoltativamente per attivare il trigger solo per le conversazioni in una casella di posta specifica. Lascia vuoto per attivare il trigger per tutte le caselle di posta."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Filtra facoltativamente per attivare il trigger solo per le conversazioni in una casella di posta specifica. Lascia vuoto per attivare il trigger per tutte le caselle di posta. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID."
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.display_name": {
           "source": "Assigned conversation",
@@ -2176,8 +2176,8 @@
           "message": "Filtra per casella di posta"
         },
         "app.SGVscFNjb3V0.action.YXNzaWduZWRfY29udmVyc2F0aW9u.option.bWFpbGJveElk.desc": {
-          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes.",
-          "message": "Filtra facoltativamente per attivare il trigger solo per le conversazioni in una casella di posta specifica. Lascia vuoto per attivare il trigger per tutte le caselle di posta."
+          "source": "Optionally filter to only trigger for conversations in a specific mailbox. Leave empty to trigger for all mailboxes. The list of choices has at most the first 500 mailboxes; for another one, type its ID.",
+          "message": "Filtra facoltativamente per attivare il trigger solo per le conversazioni in una casella di posta specifica. Lascia vuoto per attivare il trigger per tutte le caselle di posta. Le opzioni comprendono al massimo le prime 500 caselle di posta; per un'altra, digita il suo ID."
         }
       }
     }

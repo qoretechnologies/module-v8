@@ -10,6 +10,7 @@ import { GOOGLE_FORMS_APP_NAME, GoogleFormsError } from '../constants';
 import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { mapGoogleFormsQuestions } from '../helpers/map-form-questions.helper';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 const options = {
   form_id: {
@@ -95,6 +96,7 @@ const getForm = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
+    checkPathId(form_id, 'form_id', GoogleFormsError);
 
     const include_questions = obj?.include_questions === true;
 

@@ -35,6 +35,9 @@
  * ```
  */
 
+import { IQoreAllowedValue } from '@qoretechnologies/ts-toolkit';
+import { readChoices } from '../../global/helpers/choice-list';
+import { nameListByPath } from '../../global/helpers/list-position';
 import {
   PaginatedRequestOptions,
   QoreApiClient,
@@ -61,6 +64,29 @@ export class ClickUpApiClient extends QoreApiClient {
    */
   v3(path: string): string {
     return `api/v3/${path.replace(/^\/+/, '')}`;
+  }
+
+  /**
+   * Reads the choices of a list of the v3 API, whose pages have a cursor and no last_page
+   * @param key the name of the list in the answer
+   */
+  async readV3Choices<Item>(
+    token: string,
+    path: string,
+    key: string,
+    toChoice: (item: Item) => IQoreAllowedValue<string>
+  ) {
+    return await readChoices(
+      nameListByPath(CLICKUP_APP_NAME, path),
+      async (cursor) => {
+        const answer = await this.get<Record<string, any>>(this.v3(path), {
+          token,
+          params: { limit: 100, ...(cursor && { cursor }) },
+        });
+        return { items: answer[key] as Item[] | undefined, next: answer.next_cursor };
+      },
+      toChoice
+    );
   }
 
   /**

@@ -499,6 +499,7 @@ export const getNotionDataSourceByTitle = async (options: {
   const { token, titleQuery } = options;
   const notion = createNotionClient(token);
   const found = new Map<string, DataSourceObjectResponse>();
+  const seen = new Set<string>();
   let cursor: string | undefined;
 
   do {
@@ -513,7 +514,7 @@ export const getNotionDataSourceByTitle = async (options: {
     });
     const next = response.next_cursor || undefined;
 
-    if (next && next === cursor) {
+    if (next && seen.has(next)) {
       throw new NotionError('The service names the same page as the next one again');
     }
 
@@ -531,6 +532,7 @@ export const getNotionDataSourceByTitle = async (options: {
 
     cursor = next;
     if (cursor) {
+      seen.add(cursor);
       await delay(NOTION_FETCH_DELAY);
     }
   } while (cursor);

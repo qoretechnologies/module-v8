@@ -4,7 +4,6 @@
     "active-directory/actions/get-group.action.ts": 1,
     "active-directory/actions/get-user.action.ts": 1,
     "active-directory/actions/list-users.action.ts": 1,
-    "active-directory/helpers/get-group-user-allowed-values.ts": 1,
     "active-directory/triggers/new-user.action.ts": 1,
     "airtable/actions/list-tables.action.ts": 1,
     "airtable/helpers/get-record-id-allowed-values.ts": 1,
@@ -24,10 +23,10 @@
     "asana/helpers/get-team-id-allowed-values.ts": 1,
     "asana/helpers/get-workspace-project-id-allowed-values.ts": 1,
     "asana/helpers/record-based/constants.ts": 2,
-    "asana/helpers/record-based/delete-records.ts": 2,
+    "asana/helpers/record-based/delete-records.ts": 1,
     "asana/helpers/record-based/get-table-list.ts": 1,
     "asana/helpers/record-based/search-records.ts": 1,
-    "asana/helpers/record-based/update-records.ts": 2,
+    "asana/helpers/record-based/update-records.ts": 1,
     "asana/triggers/helpers.ts": 10,
     "asana/triggers/new-attachment.trigger.ts": 7,
     "asana/triggers/new-completed-subtask.trigger.ts": 5,
@@ -43,17 +42,12 @@
     "asana/triggers/new-workspace-tag.trigger.ts": 5,
     "asana/triggers/task-moved-to-section.trigger.ts": 5,
     "attio/helpers/client.ts": 2,
-    "attio/helpers/get-attio-list-attribute-allowed-values.ts": 1,
-    "attio/helpers/get-list-entry-id-allowed-values.ts": 1,
-    "attio/helpers/get-object-attribute-allowed-values.ts": 2,
-    "attio/helpers/get-object-properties.ts": 3,
+    "attio/helpers/get-object-properties.ts": 1,
     "attio/helpers/get-reference-allowed-values.ts": 1,
     "attio/helpers/get-status-attribute-allowed-values.ts": 1,
     "attio/helpers/record-based/create-records.ts": 2,
     "attio/helpers/record-based/delete-records.ts": 1,
-    "attio/helpers/record-based/search-records.ts": 1,
-    "attio/helpers/record-based/update-records.ts": 2,
-    "attio/helpers/record-based/upsert-records.ts": 1,
+    "attio/helpers/record-based/update-records.ts": 1,
     "azure-devops/actions/list-users.action.ts": 1,
     "azure-devops/helpers/constants.ts": 1,
     "azure-devops/helpers/get-user-allowed-values.ts": 1,
@@ -76,14 +70,7 @@
     "browse-ai/helpers/constants.ts": 1,
     "browse-ai/helpers/get-robot-input-params.ts": 1,
     "browse-ai/triggers/new-task.trigger.ts": 3,
-    "business-central/helpers/constants.ts": 1,
-    "calendly/actions/get-event-invitee.action.ts": 1,
-    "calendly/actions/get-event-type.action.ts": 1,
-    "calendly/actions/get-event.action.ts": 1,
-    "calendly/actions/get-group.action.ts": 1,
-    "calendly/actions/list-event-invitees.action.ts": 1,
     "calendly/helpers/constants.ts": 2,
-    "calendly/helpers/get-event-invitee-allowed-values.ts": 1,
     "calendly/triggers/invitee-canceled.trigger.ts": 1,
     "calendly/triggers/invitee-created.trigger.ts": 1,
     "calendly/triggers/invitee-no-show-created.trigger.ts": 1,
@@ -149,7 +136,7 @@
     "firebase/helpers/constants.ts": 1,
     "firebase/helpers/get-user-allowed-values.ts": 1,
     "firebase/triggers/new-user.trigger.ts": 1,
-    "firestore/helpers/constants.ts": 5,
+    "firestore/helpers/constants.ts": 3,
     "firestore/helpers/get-collection-id-allowed-values.ts": 1,
     "firestore/helpers/get-collection-path-allowed-values.ts": 1,
     "freshdesk/helpers/get-record-allowed-values.ts": 4,
@@ -162,23 +149,9 @@
     "google-ads/actions/remove-contacts-from-customer-list.action.ts": 1,
     "google-ads/client.ts": 4,
     "google-analytics/actions/get-metadata.action.ts": 1,
-    "google-chat/actions/get-member.action.ts": 1,
-    "google-chat/actions/get-message.action.ts": 1,
-    "google-chat/actions/get-space.action.ts": 1,
-    "google-chat/actions/list-members.action.ts": 1,
-    "google-chat/actions/list-messages.action.ts": 1,
-    "google-chat/helpers/get-member-id-allowed-values.ts": 1,
-    "google-chat/helpers/get-message-id-allowed-values.ts": 1,
-    "google-chat/triggers/new-message.trigger.ts": 1,
     "google-docs/helpers/export-document.helper.ts": 1,
-    "helpscout/actions/get-conversation.action.ts": 1,
-    "helpscout/actions/get-customer.action.ts": 1,
-    "helpscout/actions/get-thread.action.ts": 1,
-    "helpscout/actions/list-saved-replies.action.ts": 1,
-    "helpscout/actions/list-threads.action.ts": 1,
     "helpscout/helpers/constants.ts": 2,
     "helpscout/helpers/get-folder-allowed-values.ts": 1,
-    "helpscout/helpers/get-thread-allowed-values.ts": 1,
     "helpscout/helpers/webhook-helper.ts": 1,
     "hubspot/actions/get-form-submissions.action.ts": 1,
     "hubspot/actions/get-list-records.action.ts": 3,
@@ -188,9 +161,9 @@
     "hubspot/helpers/get-object-properties.ts": 1,
     "hubspot/helpers/object-properties-allowed-values.ts": 2,
     "hubspot/helpers/record-based/create-records.ts": 1,
-    "hubspot/helpers/record-based/delete-records.ts": 2,
+    "hubspot/helpers/record-based/delete-records.ts": 1,
     "hubspot/helpers/record-based/search-records.ts": 1,
-    "hubspot/helpers/record-based/update-records.ts": 2,
+    "hubspot/helpers/record-based/update-records.ts": 1,
     "hubspot/helpers/record-based/upsert-records.ts": 1,
     "hubspot/triggers/form-submitted.trigger.ts": 1,
     "jira/helpers/get-comment-id-allowed-values.ts": 1,
@@ -271,7 +244,6 @@
     "pipedrive/helpers/record-based/update-records.ts": 4,
     "pipedrive/triggers/constants.ts": 2,
     "seatable/client.ts": 6,
-    "sendgrid/actions/get-global-suppression.action.ts": 1,
     "shopify/helpers/constants.ts": 1,
     "shopify/helpers/get-fulfillment-order-item-id-allowed-values.ts": 2,
     "slack/client.ts": 1,
@@ -307,14 +279,12 @@
     "trello/triggers/new-member.trigger.ts": 2,
     "zendesk/helpers/constants.ts": 2,
     "zendesk/helpers/create-get-allowed-values-function.ts": 1,
-    "zendesk/helpers/get-object-custom-fields.ts": 1,
     "zendesk/helpers/record-based/constants.ts": 1,
     "zendesk/helpers/record-based/create-records.ts": 5,
     "zendesk/helpers/record-based/delete-records.ts": 2,
     "zendesk/helpers/record-based/search-records.ts": 1,
     "zendesk/helpers/record-based/shared-utils.ts": 1,
     "zendesk/helpers/record-based/update-records.ts": 2,
-    "zendesk/triggers/new-custom-object-record.trigger.ts": 1,
     "zendesk/triggers/new-ticket.trigger.ts": 6,
     "zohocrm/constants.ts": 1,
     "zohocrm/helpers/constants.ts": 2,
@@ -327,6 +297,7 @@
     "zoom/helpers/get-webinar-tracking-source-allowed-values.ts": 1
   },
   "not_an_address": {
+    "airtable/helpers/send-write.ts": 1,
     "amazon-cloudfront/actions/get-distribution.action.ts": 1,
     "amazon-cloudfront/actions/get-invalidation.action.ts": 1,
     "amazon-cloudfront/actions/invalidate-item.action.ts": 2,
@@ -394,6 +365,20 @@
         "why": "the name of the kind of records in the address, a constant of the app"
       }
     },
+    "airtable/helpers/send-write.ts": {
+      "rawPath(_endpointUrl)": {
+        "uses": 1,
+        "why": "the address of the service, a constant of the client library"
+      },
+      "rawPath(base.getId())": {
+        "uses": 1,
+        "why": "the ID of the base, which the callers encode"
+      },
+      "rawPath(path)": {
+        "uses": 1,
+        "why": "a path of the client library, which encodes the table; the callers encode the ID of a record"
+      }
+    },
     "attio/actions/update-list-entry.action.ts": {
       "rawPath(ATTIO_APP_API_URL)": {
         "uses": 1,
@@ -406,6 +391,12 @@
         "why": "the address of the service, a constant of the app"
       }
     },
+    "business-central/helpers/constants.ts": {
+      "pathNames(object)": {
+        "uses": 1,
+        "why": "the name of an object, or a path such as companies(<ID>)/customers; each part is encoded"
+      }
+    },
     "google-ads/actions/add-contacts-to-customer-list.action.ts": {
       "pathNames(jobResourceName)": {
         "uses": 2,
@@ -416,18 +407,6 @@
       "pathNames(jobResourceName)": {
         "uses": 2,
         "why": "the name of the job from the answer of the service, such as customers/1/offlineUserDataJobs/2; each part is encoded"
-      }
-    },
-    "google-chat/actions/delete-message.action.ts": {
-      "pathNames(name)": {
-        "uses": 1,
-        "why": "the full name of a message, spaces/A/messages/B, whose form is checked before; each part is encoded"
-      }
-    },
-    "google-chat/actions/send-message.action.ts": {
-      "pathNames(spaceId)": {
-        "uses": 1,
-        "why": "the name of a space as Google Chat gives it, spaces/A; each part is encoded"
       }
     },
     "outlook/actions/manage-email.ts": {

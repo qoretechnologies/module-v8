@@ -478,10 +478,20 @@ hash<auto> sub provider(TypeScriptActionInterface::TypeScriptAppRestConnection c
                 # not the connection's own address
                 assertEq("SOCKET-SSL-ERROR: the certificate of the server was refused: " + i.value,
                     run({}, i.key, {"via": via}, NOTHING, plain).error, via);
-                assertEq("SOCKET-SSL-ERROR: the certificate of the server that the request was redirected to was refused: "
-                    + i.value, run({}, redirect(plain, i.key), {"via": via}, NOTHING, plain).error, via);
+                hash<auto> r = run({}, redirect(plain, i.key), {"via": via}, NOTHING, plain);
+                if (via == "fetch") {
+                    assertEq("SOCKET-SSL-ERROR: the certificate of the server that the request was redirected to was "
+                        "refused: " + i.value, r.error, via);
+                } else {
+                    # http.request() gives the redirect as its answer, as in Node.js: nothing was sent to the server
+                    assertEq((302, i.key), (r.status, r.location), via);
+                }
                 assertEq((plain,), TlsHandler::take(), via);
             }
+            # an app that follows the redirect itself makes a new request, with the same check of the certificate
+            assertEq("SOCKET-SSL-ERROR: the certificate of the server was refused: " + i.value,
+                run({}, redirect(plain, i.key), {"via": "http", "follow": True}, NOTHING, plain).error, "follow");
+            assertEq((plain,), TlsHandler::take(), "follow");
             checkAdvice(run({}, i.key, {}, NOTHING, i.key).error, i.value);
         }
         assertRegex("^SOCKET-SSL-ERROR: the certificate of the server was refused: it was issued for another host \\(IP "

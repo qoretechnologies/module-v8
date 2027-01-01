@@ -211,7 +211,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         owner: {
           displayName: 'Account owner',
           shortDesc: 'The user who will own this account',
-          longDesc: 'Select the user who will be responsible for managing this account',
+          longDesc:
+            'Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         fieldOptions: {
           displayName: 'Custom fields',
@@ -268,12 +269,14 @@ Both credentials can be found in the same location within your ActiveCampaign De
         account: {
           displayName: 'Account',
           shortDesc: 'The account associated with this deal',
-          longDesc: 'Select the account/company that this deal is associated with',
+          longDesc:
+            'Select the account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The primary contact for this deal',
-          longDesc: 'Select the main contact person for this deal',
+          longDesc:
+            'Select the main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         value: {
           displayName: 'Deal value',
@@ -298,7 +301,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         owner: {
           displayName: 'Deal owner',
           shortDesc: 'The user responsible for this deal',
-          longDesc: 'Select the user who will be responsible for managing this deal',
+          longDesc:
+            'Select the user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         percent: {
           displayName: 'Completion percentage',
@@ -515,12 +519,14 @@ Both credentials can be found in the same location within your ActiveCampaign De
         formid: {
           displayName: 'Form ID',
           shortDesc: 'Filter by form subscription',
-          longDesc: 'Filter contacts who subscribed through a specific form',
+          longDesc:
+            'Filter contacts who subscribed through a specific form. The list of choices has at most the first 500 forms; for another one, type its ID',
         },
         listid: {
           displayName: 'List ID',
           shortDesc: 'Filter by list membership',
-          longDesc: 'Filter contacts who are members of a specific list',
+          longDesc:
+            'Filter contacts who are members of a specific list. The list of choices has at most the first 500 lists; for another one, type its ID',
         },
         sort: {
           displayName: 'Sort options',
@@ -699,12 +705,14 @@ Both credentials can be found in the same location within your ActiveCampaign De
         assignee: {
           displayName: 'Assignee',
           shortDesc: 'Filter by task assignee',
-          longDesc: 'Filter tasks by the user they are assigned to',
+          longDesc:
+            'Filter tasks by the user they are assigned to. The list of choices has at most the first 500 users; for another one, type its ID',
         },
         userid: {
           displayName: 'User ID',
           shortDesc: 'Filter by task creator',
-          longDesc: 'Filter tasks by the user who created them',
+          longDesc:
+            'Filter tasks by the user who created them. The list of choices has at most the first 500 users; for another one, type its ID',
         },
         title: {
           displayName: 'Title',
@@ -775,7 +783,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         owner: {
           displayName: 'Account owner',
           shortDesc: 'The updated owner of the account',
-          longDesc: 'Select the user who will be responsible for managing this account',
+          longDesc:
+            'Select the user who will be responsible for managing this account. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         fieldOptions: {
           displayName: 'Custom fields',
@@ -844,12 +853,14 @@ Both credentials can be found in the same location within your ActiveCampaign De
         account: {
           displayName: 'Account',
           shortDesc: 'The updated account associated with this deal',
-          longDesc: 'Select the new account/company that this deal is associated with',
+          longDesc:
+            'Select the new account/company that this deal is associated with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account',
         },
         contact: {
           displayName: 'Contact',
           shortDesc: 'The updated primary contact for this deal',
-          longDesc: 'Select the new main contact person for this deal',
+          longDesc:
+            'Select the new main contact person for this deal. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact',
         },
         value: {
           displayName: 'Deal value',
@@ -874,7 +885,8 @@ Both credentials can be found in the same location within your ActiveCampaign De
         owner: {
           displayName: 'Deal owner',
           shortDesc: 'The updated user responsible for this deal',
-          longDesc: 'Select the new user who will be responsible for managing this deal',
+          longDesc:
+            'Select the new user who will be responsible for managing this deal. The list of choices has at most the first 500 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         percent: {
           displayName: 'Completion percentage',

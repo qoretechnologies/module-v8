@@ -8,8 +8,10 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { Page } from 'facebook-nodejs-business-sdk';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { nextListPosition } from '../../../global/helpers/list-position';
 import { FacebookPagesError } from '../constants';
 import { createFacebookClient } from './constants';
+import { encodeFacebookIds } from './typed-id';
 
 export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -22,19 +24,22 @@ export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: FacebookPagesError,
   });
 
+  const ids = encodeFacebookIds({ page_id });
+
   try {
     createFacebookClient(token);
 
-    let page = new Page(page_id);
+    let page = new Page(ids.page_id);
 
     const pageInfo = await page.read(['id', 'name', 'access_token']);
 
     const api = createFacebookClient(pageInfo._data.access_token);
-    page = new Page(page_id, undefined, undefined, api);
+    page = new Page(ids.page_id, undefined, undefined, api);
 
     const posts: Record<string, any>[] = [];
     let hasMore = true;
-    let cursor = null;
+    const positions = new Set<string>();
+    let cursor: string | undefined;
 
     do {
       const pageCursor = await page.getPosts(['id', 'message', 'created_time', 'full_picture'], {
@@ -44,19 +49,19 @@ export const getFacebookPostIdAllowedValues: TQoreGetAllowedValuesFunction<
 
       posts.push(...pageCursor);
 
-      hasMore = pageCursor.hasNext();
+      hasMore = pageCursor.hasNext() && posts.length < 100;
 
       if (hasMore) {
-        const nextBatch = await pageCursor.next();
-        cursor = nextBatch.paging?.cursors?.after;
-      }
-
-      if (posts.length >= 100) {
-        hasMore = false;
+        cursor = nextListPosition(
+          pageCursor.paging?.cursors?.after,
+          positions,
+          'Facebook Pages, posts',
+          pageCursor.length
+        );
       }
     } while (hasMore);
 
-    const allowedValues: IQoreAllowedValue<string>[] = posts.map((post: any) => {
+    const allowedValues: IQoreAllowedValue<string>[] = posts.slice(0, 100).map((post: any) => {
       const message = post.message || 'No message';
       const truncatedMessage = message.length > 50 ? message.substring(0, 50) + '...' : message;
 

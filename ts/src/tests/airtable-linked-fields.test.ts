@@ -51,7 +51,8 @@ describe('Airtable fields that link to another table', () => {
     eachPage = jest.fn(async (page: (records: any[], next: () => void) => void) =>
       page([{ id: 'rec1', fields: { fldTitle: 'One' } }], () => undefined)
     );
-    table = jest.fn(() => ({ select: () => ({ eachPage }) }));
+    // the app checks the positions of the pages in "_base"; this stand-in gives none
+    table = jest.fn(() => ({ _base: {}, select: () => ({ eachPage }) }));
     jest
       .spyOn(airtable, 'createAirtableClient')
       .mockReturnValue({ base: () => ({ table }) } as any);

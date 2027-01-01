@@ -11,15 +11,15 @@ import { TQoreUpdateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
 import { Debugger } from '../../../../utils/Debugger';
 import { asanaClient } from '../../client';
-import { buildAsanaFilter, filterParamsToQueryParams } from './apply-where-condition';
+import { buildAsanaFilter } from './apply-where-condition';
 import {
   AsanaError,
   CUSTOM_FIELD_PREFIX,
   getAsanaCustomFields,
   getAsanaProjectByPath,
-  MAX_PAGE_SIZE,
   normalizeSetToSingleRecord,
 } from './constants';
+import { getMatchingAsanaTasks } from './matching-tasks';
 
 type TTask = {
   gid: string;
@@ -172,34 +172,12 @@ export const updateAsanaRecords: TQoreUpdateRecordsFunction = async (context, se
 
     // First, find all tasks matching the WHERE condition
     const filterParams = where ? buildAsanaFilter(where, customFieldsMap) : {};
-    const queryParams = filterParamsToQueryParams(filterParams);
-    queryParams['projects.any'] = projectGid;
-    queryParams.opt_fields = 'gid,name';
-    queryParams.limit = String(MAX_PAGE_SIZE);
-
-    const matchingTasks: TTask[] = [];
-    let offset: string | undefined;
-
-    // Paginate through all matching tasks
-    do {
-      const params: Record<string, string> = { ...queryParams };
-      if (offset) {
-        params.offset = offset;
-      }
-
-      const response = await asanaClient.get<{
-        data: TTask[];
-        next_page?: { offset: string } | null;
-      }>(`workspaces/${workspaceGid}/tasks/search`, {
-        token,
-        params,
-      });
-
-      const tasks = response?.data || [];
-      matchingTasks.push(...tasks);
-
-      offset = response?.next_page?.offset || undefined;
-    } while (offset);
+    const matchingTasks = await getMatchingAsanaTasks({
+      token,
+      workspaceGid,
+      projectGid,
+      filterParams,
+    });
 
     if (matchingTasks.length === 0) {
       return 0;
