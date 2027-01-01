@@ -925,20 +925,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             if (called) {
                 TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
             }
-            # the changed options of a thrown error; getThrownErrorArgument() leaves them out
-            bool had_update;
-            if (take_update && ex.err == "JAVASCRIPT-EXCEPTION" && ex.arg.typeCode() == NT_HASH
-                    && ex.arg.hasKey("connection_update")) {
-                take_update(remove ex.arg.connection_update);
-                had_update = True;
-            }
-            TSAI::error("%y: error making async JavaScript request: %s", api.label, had_update
-                ? ex.err
-                : TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
+            bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
+                "error making async JavaScript request");
             if (ex.err == "JAVASCRIPT-EXCEPTION") {
-                # the argument has all of the error's properties; V8 appends the source line to the text, which can
-                # include the update itself
-                rethrow ex.err, had_update ? (ex.desc =~ x/^([^\n]*)/)[0] : ex.desc,
+                rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
                     TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
             }
             rethrow;
@@ -958,6 +948,12 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     v = run(v, ms);
                 } catch (hash<ExceptionInfo> ex) {
                     TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+                    bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api,
+                        args, "error running async JavaScript request");
+                    if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                        rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
+                            TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
+                    }
                     rethrow;
                 }
             }
@@ -1092,8 +1088,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     call_err = TypeScriptActionDataProviderBase::getCallError("promise " + rv."where", rv.err);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                TSAI::error("Error waiting for async JavaScript request %y: %s", api.label, TSAI::getExceptionText(ex));
+                # also the error of a conversion of the result (rv.ex above)
+                bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
+                    "error waiting for async JavaScript request");
                 TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
+                if (ex.err == "JAVASCRIPT-EXCEPTION") {
+                    rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
+                        TypeScriptActionDataProviderBase::getThrownErrorArgument(ex.arg);
+                }
                 rethrow;
             }
         } else {
@@ -1133,6 +1135,39 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (take_response && rv instanceof JavaScriptObject) {
             take_response(rv.connection_update);
         }
+    }
+
+    #! Takes the changed options of an exception of JavaScript and logs the exception without its data
+    /** The argument of \c JAVASCRIPT-EXCEPTION has all of the thrown value's enumerable properties, such as the request
+        of an HTTP client's error with its login: it is raised only with getThrownErrorArgument() and logged only with
+        getLoggedException(); the changed options (\c connection_update) are taken out of it first, as
+        getThrownErrorArgument() leaves them out
+
+        @param ex the exception; \c connection_update is removed from its argument
+        @param take_update takes the options, if the call gives them
+        @param api the call
+        @param args the call's arguments, for the log
+        @param what what failed, for the log
+
+        @return @ref True if the exception had options
+    */
+    private:internal static bool takeThrownUpdate(reference<hash<ExceptionInfo>> ex, *code take_update,
+            hash<AsyncCallInfo> api, *softlist<auto> args, string what) {
+        bool had_update = False;
+        if (take_update && ex.err == "JAVASCRIPT-EXCEPTION" && ex.arg.typeCode() == NT_HASH
+                && ex.arg.hasKey("connection_update")) {
+            take_update(remove ex.arg.connection_update);
+            had_update = True;
+        }
+        TSAI::error("%y: %s: %s", api.label, what, had_update
+            ? ex.err
+            : TypeScriptActionDataProviderBase::getLoggedException(ex, args, api.app));
+        return had_update;
+    }
+
+    #! Returns the text of an exception of JavaScript to raise: V8 appends the source line, which can have the options
+    private:internal static string getThrownErrorText(hash<ExceptionInfo> ex, bool had_update) {
+        return had_update ? (ex.desc =~ x/^([^\n]*)/)[0] : ex.desc;
     }
 
     #! Makes the error of a call; called while the thread can enter the program

@@ -197,7 +197,7 @@ class LogValuesTest inherits QUnit::Test {
         assertTrue(hasText(lines, "api_key"), "the names are in the log");
         assertTrue(hasText(lines, "token"), "the names of the connection's options are in the log");
 
-        foreach string action in (("rejects", "throws")) {
+        foreach string action in (("rejects", "throws", "converts")) {
             *hash<ExceptionInfo> ex;
             try {
                 provider(action).doRequest(Request);
@@ -205,7 +205,11 @@ class LogValuesTest inherits QUnit::Test {
                 ex = ex0;
             }
             assertTrue(exists ex, action + " raises an exception");
-            assertRegex("^JAVASCRIPT-", ex.err);
+            assertRegex("^JAVASCRIPT-", ex.err, sprintf("%s: %s: %s", action, ex.err, ex.desc));
+            if (action == "converts") {
+                # raised by the conversion of the value, with only the checked values of the error
+                assertEq("JAVASCRIPT-EXCEPTION", ex.err);
+            }
             if (action == "rejects") {
                 assertRegex("made-up-token", ex.desc, "the caller gets the answer of the service");
             } else {
