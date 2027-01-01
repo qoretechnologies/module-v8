@@ -962,6 +962,10 @@ public class TenantActionRunner {
         #! the host's resolver of a connection's tenant context (setTenantContextResolver())
         static *code context_resolver;
 
+        #! set by the setter of a hook for tenants, after its checks and before the hook is stored; never cleared;
+        #! under lock (see @ref typescriptactioninterface_tenant_hooks_order)
+        static bool tenants_used = False;
+
         #! the host's handler of the connection updates of tenants' calls (setConnectionUpdateHandler())
         static *code update_handler;
 
@@ -1187,9 +1191,15 @@ public class TenantActionRunner {
         every code hook.
     */
     private:internal static setHostHooks(*hash<auto> code_hooks, *hash<TsTenantLimits> host_limits) {
+        # the resolver first: a hook for tenants marks the process as one with tenants, and a call between the two
+        # would be refused for the missing resolver
+        if (code_hooks.tenant_context_resolver) {
+            TenantActionRunner::setTenantContextResolver(code_hooks.tenant_context_resolver);
+        }
         foreach hash<auto> i in (code_hooks.pairIterator()) {
             switch (i.key) {
-                case "tenant_context_resolver": TenantActionRunner::setTenantContextResolver(i.value); break;
+                # set above
+                case "tenant_context_resolver": break;
                 case "connection_update_handler": TenantActionRunner::setConnectionUpdateHandler(i.value); break;
                 case "egress_policy": TenantActionRunner::setEgressPolicy(i.value); break;
                 case "egress_meter": TenantActionRunner::setEgressMeter(i.value); break;
@@ -1302,6 +1312,7 @@ public class TenantActionRunner {
         if (egress_policy) {
             throw ErrorContext, "the egress policy is set already";
         }
+        tenants_used = True;
         egress_policy = check;
     }
 
@@ -1315,7 +1326,7 @@ public class TenantActionRunner {
         sandbox governs.
 
         A host that has tenants sets both this hook and setTenantContextResolver() before the first use of a tenant's
-        connection.
+        connection; see @ref typescriptactioninterface_tenant_hooks_order.
 
         @throw TS-TENANT-ERROR the hook is set already, or the calling code is sandboxed
     */
@@ -1325,6 +1336,7 @@ public class TenantActionRunner {
         if (trusted_call_sandbox) {
             throw ErrorContext, "the sandbox for the tenant calls of trusted code is set already";
         }
+        tenants_used = True;
         trusted_call_sandbox = run;
     }
 
@@ -1478,6 +1490,7 @@ public class TenantActionRunner {
         if (egress_meter) {
             throw ErrorContext, "the egress meter is set already";
         }
+        tenants_used = True;
         egress_meter = meter;
     }
 
@@ -1499,6 +1512,15 @@ public class TenantActionRunner {
         A connection that trusted code creates is given to the resolver before it exists, if its app calls a function
         in the constructor: see @ref typescriptactioninterface_connection_owner for the configuration keys that tell
         its owner.
+
+        @anchor typescriptactioninterface_tenant_hooks_order
+        A host that sets one of the hooks for tenants (setConnectionUpdateHandler(), setEgressMeter(),
+        setEgressPolicy(), setTenantLimits() or setTrustedCallSandbox()) has tenants: from then on, as long as no
+        resolver is set, every connection is refused when trusted code uses it (\c TS-TENANT-HOOK-MISSING), as its
+        owner is not known; restricted code that uses a connection under its own sandbox gets its client.  A host that
+        uses the single setters therefore sets the resolver first; setHostHooks() and the hooks of
+        DataProvider::setModuleHostHooks() set it first by themselves.  A setter that refuses its value does not count.
+        A host that sets none of these hooks runs every connection that no tenant marked as trusted code.
 
         @throw TS-TENANT-ERROR the resolver is set already, or the calling code is sandboxed
     */
@@ -1535,6 +1557,7 @@ public class TenantActionRunner {
         if (update_handler) {
             throw ErrorContext, "the connection update handler is set already";
         }
+        tenants_used = True;
         update_handler = handler;
     }
 
@@ -2047,10 +2070,14 @@ public class TenantActionRunner {
     }
 
     #! Returns @ref True if a connection has the rules of the restricted code that made it, and the host gives no others
+    /** A host that has set a hook for tenants gives others: getTrustedContext() finds the owner of the connection, or
+        refuses it if the host has set no tenant context resolver
+    */
     private:internal static bool hasOwnRules(AbstractConnection conn) {
         {
             AutoLock al(lock);
-            if (context_resolver || trusted_call_sandbox) {
+            # a trusted-call sandbox marks tenants_used as well
+            if (context_resolver || tenants_used) {
                 return False;
             }
         }
@@ -2075,12 +2102,21 @@ public class TenantActionRunner {
             reference<bool> tenant, bool tenant_provider = False) {
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
         *code resolver;
+        bool used;
         {
             AutoLock al(lock);
             resolver = context_resolver;
+            used = tenants_used;
         }
         bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver) || tenant_provider;
         if (!resolver) {
+            # a host that uses tenants and has no resolver cannot tell the owner of any connection
+            if (used && !marked) {
+                tenant = True;
+                throw ErrorHookMissing, sprintf("%s: connection %y: the host has set a hook for tenants but no tenant "
+                    "context resolver (TenantActionRunner::setTenantContextResolver()), so the owner of the connection "
+                    "is not known; the call is refused", label, conn.name), {"hook": "tenant_context_resolver"};
+            }
             if (marked) {
                 tenant = True;
                 throw ErrorHookMissing, sprintf("%s: connection %y belongs to a sandboxed caller, but the host has set "
@@ -2338,15 +2374,18 @@ public class TenantActionRunner {
             return False;
         }
         *code resolver;
+        bool used;
         {
             AutoLock al(lock);
             resolver = context_resolver;
+            used = tenants_used;
         }
         if (TsaiProcessState::Internal.isTenantMarked(conn, exists resolver)) {
             return True;
         }
         if (!resolver) {
-            return False;
+            # the owner is not known in a host that uses tenants: the call is refused (getTrustedContext())
+            return used;
         }
         if (TsaiProcessState::Internal.resolveTenant(resolver, conn)) {
             return True;
@@ -2523,6 +2562,7 @@ public class TenantActionRunner {
         TenantActionRunner::checkLimits(new_limits);
         {
             AutoLock al(lock);
+            tenants_used = True;
             limits = new_limits;
         }
         # a waiting call can have room now, or never get it anymore

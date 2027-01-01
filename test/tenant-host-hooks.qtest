@@ -89,6 +89,12 @@ hash<auto> sub call(string what, *hash<auto> arg) {
         addTestCase("a hook that is not code fails the module's initialization", \notCodeHook());
         addTestCase("sandboxed code can neither read the limits nor apply the hooks", \sandboxedCaller());
         addTestCase("a module loaded lazily takes the host's hooks; sandboxed code cannot load it", \lazyLoad());
+        addTestCase("a hook for tenants without a resolver refuses the host's connection", \hookNoResolver());
+        addTestCase("a hook for tenants without a resolver refuses a connection that restricted code made",
+            \madeNoResolver());
+        addTestCase("the registry's hooks are one step: the resolver is set first", \registryOneStep());
+        addTestCase("a setter that refuses its value does not mark the process", \refusedSetter());
+        addTestCase("with no hook, or with the resolver first, the host's connection runs as trusted code", \noHook());
         set_return_value(main());
     }
 
@@ -241,6 +247,78 @@ hash<auto> sub call(string what, *hash<auto> arg) {
         assertRegex("^sandboxed before: PROVIDER-ERROR: data provider factory \"ts-actions\" is not loaded and "
             "cannot be loaded from a sandbox", out[0]);
         assertEq(("loaded: False", "trusted: True", "sandboxed after: True", "setEgressMeter 6"), out[1..]);
+    }
+
+    #! a connection of the host, which no tenant marked, is refused after any one hook for tenants, with no resolver
+    hookNoResolver() {
+        foreach string setter in (("setConnectionUpdateHandler", "setEgressMeter", "setEgressPolicy",
+                "setTenantLimits", "setTrustedCallSandbox")) {
+            list<string> out = runConn(("set:" + setter,));
+            assertEq(2, out.size(), sprintf("%s: %y", setter, out));
+            assertEq("set: ok", out[0], setter);
+            assertRegex("^use: TS-TENANT-HOOK-MISSING: .*connection \"host\": the host has set a hook for tenants "
+                "but no tenant context resolver.*\\{hook: \"tenant_context_resolver\"\\}$", out[1], setter);
+        }
+        # also the hooks of the registry, without a resolver
+        list<string> out = runConn((), "{\"egress_meter\": sub (string t, *string c, int o, int i) {}}");
+        assertRegex("^use: TS-TENANT-HOOK-MISSING: ", out[0] ?? "", sprintf("%y", out));
+    }
+
+    #! trusted code that asks for a client of a connection that restricted code made: the connection is refused after
+    #! any one hook for tenants, with no resolver, and has the rules of its maker without a hook
+    madeNoResolver() {
+        foreach string setter in (("setConnectionUpdateHandler", "setEgressMeter", "setEgressPolicy",
+                "setTenantLimits", "setTrustedCallSandbox")) {
+            list<string> out = runConn(("set:" + setter,), NOTHING, "useMade");
+            assertEq(2, out.size(), sprintf("%s: %y", setter, out));
+            assertEq("set: ok", out[0], setter);
+            assertRegex("^use: TS-TENANT-HOOK-MISSING: .*connection \"made\" belongs to a sandboxed caller, but the "
+                "host has set no tenant context resolver.*\\{hook: \"tenant_context_resolver\"\\}$", out[1], setter);
+        }
+        assertEq(("use: client",), runConn((), NOTHING, "useMade"));
+    }
+
+    #! the registry's hooks with a resolver: the resolver is there before the hook for tenants, whatever the order of
+    #! the keys, and the host's connection runs as trusted code
+    registryOneStep() {
+        list<string> out = runConn((), "{\"egress_meter\": sub (string t, *string c, int o, int i) {}, "
+            "\"tenant_limits\": {\"max_concurrent\": 3}, "
+            "\"tenant_context_resolver\": *hash<auto> sub (object conn) { return NOTHING; }}");
+        assertEq(("use: full",), out);
+    }
+
+    #! a setter that refuses its value leaves the process as it was
+    refusedSetter() {
+        list<string> out = runConn(("set:setTenantLimits-refused",));
+        assertEq(2, out.size(), sprintf("%y", out));
+        assertRegex("^set: TS-TENANT-ERROR: tenant limit \"max_concurrent\" must be greater than 0", out[0]);
+        assertEq("use: full", out[1]);
+    }
+
+    #! no hook: trusted code; the resolver set first, then the single setters: the resolver decides
+    noHook() {
+        assertEq(("use: full",), runConn(()));
+        list<string> steps = map "set:" + $1, ("setTenantContextResolver", "setConnectionUpdateHandler",
+            "setEgressMeter", "setEgressPolicy", "setTenantLimits", "setTrustedCallSandbox");
+        list<string> out = runConn(steps);
+        assertEq((map "set: ok", steps) + ("use: full",), out);
+    }
+
+    #! Runs, in a new process, the registry's hooks (if any), the setters named, and then a use of the host's
+    #! connection; returns the result lines
+    private list<string> runConn(list<string> steps, *string registry, string use = "use") {
+        string dir = get_script_dir();
+        string body = "";
+        if (registry) {
+            body += "DataProvider::setModuleHostHooks(\"TypeScriptActionInterface\", " + registry + ");\n";
+        }
+        body += sprintf("Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);\n"
+            "p.parse(ReadOnlyFile::readTextFile(%y), \"conn\");\n", dir + "/tenant-host-hooks-conn.qc");
+        foreach string step in (steps) {
+            body += sprintf("result(\"set: %%s\", p.callFunction(\"set\", %y));\n", (step =~ x/^set:(.*)$/)[0]);
+        }
+        body += sprintf("result(\"use: %%s\", p.callFunction(%y, %y));\n", use, dir);
+        return runChild(body);
     }
 
     #! Returns a new Program with the code that calls the runner's host methods
