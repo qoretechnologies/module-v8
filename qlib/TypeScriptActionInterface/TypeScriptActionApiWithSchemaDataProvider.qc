@@ -1052,7 +1052,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
         @throw REQUEST-TIMEOUT-ERROR the request reached its time limit; for a tenant's code, the error is
         \c TS-TENANT-TIMEOUT.  The argument has the keys \c timeout_ms and \c may_have_completed, which is @ref False
-        only for a request that only reads: otherwise the service can have carried out the request
+        only for a request that only reads, or that was not sent as no time was left for it: otherwise the service can
+        have carried out the request
     */
     private auto makeSchemaRequest(auto req, *hash<auto> request_options) {
         TsaiProcessState::Internal.baseCheckCallerAccess(self);
@@ -1119,6 +1120,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             on_exit client.setPreEncodedUrls(encoded);
             # the time without data has a limit in the client; this is the one for the whole request
             int limit = TsaiProcessState::Internal.runnerGetRequestTime(request_timeout);
+            if (limit <= 0) {
+                throwRequestTimeout(limit, False);
+            }
             CancellationScope scope(limit, "the request reached its time limit");
             try {
                 rv = prov.doRequest(req, request_options + {"rest_client": client} +
@@ -1134,7 +1138,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                     rethrow;
                 }
                 scope.release();
-                throwRequestTimeout(limit, !DataProviderReadOnlyHttpMethods{prov.getMethod().upr()});
+                throwRequestTimeout(limit, True, !DataProviderReadOnlyHttpMethods{prov.getMethod().upr()});
             }
         }
         if (!response_data_converter) {
@@ -1166,14 +1170,18 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
 
     #! Raises the error of a request that reached its time limit
     /** @param limit the limit in milliseconds
-        @param writes @ref False if the request only reads
+        @param sent @ref False if the request was not sent, as no time was left for it
+        @param writes @ref True if the request was sent and does not only read
     */
-    private:internal throwRequestTimeout(int limit, bool writes) {
+    private:internal throwRequestTimeout(int limit, bool sent, bool writes = False) {
         bool tenant = TenantActionRunner::isTenantCode() || exists _tenant_call;
         throw tenant ? TenantActionRunner::ErrorTimeout : "REQUEST-TIMEOUT-ERROR",
-            sprintf("the request of app %y action %y was ended: it exceeded its time limit of %dms%s", app, getName(),
-                limit, writes ? "; the service may have carried it out: check the service before the action is repeated"
-                    : ""),
+            sent
+                ? sprintf("the request of app %y action %y was ended: it exceeded its time limit of %dms%s", app,
+                    getName(), limit, writes
+                        ? "; the service may have carried it out: check the service before the action is repeated"
+                        : "")
+                : sprintf("the request of app %y action %y was not sent: no time was left for it", app, getName()),
             {"timeout_ms": limit, "may_have_completed": writes} + (tenant ? {"binding": "module"} : {});
     }
 

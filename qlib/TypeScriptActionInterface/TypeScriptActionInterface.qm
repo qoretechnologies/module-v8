@@ -484,8 +484,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     (@ref TypeScriptActionInterface::TsTenantLimits::max_timeout "TsTenantLimits::max_timeout") if their code runs in
     no call. A long upload or download can reach the limit: raise it for such actions. The error is
     \c REQUEST-TIMEOUT-ERROR, or \c TS-TENANT-TIMEOUT for a tenant's code. It says that the service may have carried out
-    the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. A login that the
-    connection makes before the request is not part of this time; it has the limits of the connection's client.
+    the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. If no time is
+    left when the request would start, it is not sent: the error says so, and the key is @ref False. The key is about
+    the action's own request only: a \c request_data_converter function of the action has already run then, and a
+    request that it made itself is not covered. A login that the connection makes before the request is not part of this
+    time; it has the limits of the connection's client.
 
     The argument of these errors is a hash. Its key \c may_have_completed tells if the action may have been carried out:
 
@@ -494,8 +497,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     |\c TS-ACTION-TIMEOUT|the child process did not answer in time|@ref True
     |\c RESPONSE-CONVERSION-ERROR|the service has answered, but the answer could not be converted|@ref True
     |\c TS-TENANT-TIMEOUT|a time limit of a tenant was reached|@ref False only if the function of the call has not \
-        started, or if the request of the action only reads
-    |\c REQUEST-TIMEOUT-ERROR|the request of an action reached its time limit|@ref True unless the request only reads
+        started, or if the request of the action only reads or was not sent
+    |\c REQUEST-TIMEOUT-ERROR|the request of an action reached its time limit|@ref True unless the request only \
+        reads or was not sent
     |the error of the start of a child process, such as \c CHILD-ERROR|no child process has run the action|@ref False
 
     An error without this key does not tell if the action was carried out. The start error of a call that only reads has
