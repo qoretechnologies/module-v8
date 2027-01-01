@@ -27,6 +27,8 @@ BuildRequires: libnode-devel >= 24.18.1
 BuildRequires: nodejs24-devel >= 24.18.0
 %endif
 BuildRequires: qore-devel >= 3.0.0~
+BuildRequires: qore-msgpack-module
+BuildRequires: qore-xml-module
 BuildRequires: qore-rpm-macros >= 3.0.0~
 BuildRequires: qore-process-module >= 2.3.0~
 BuildRequires: qore-uuid-module
