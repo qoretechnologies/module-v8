@@ -52,6 +52,36 @@ describe('Azure DevOps: a redirect', () => {
     run('delete_work_item', { id: 5, project: 'p' }, scenario);
   const list = (scenario: IScenario) => run('list_users', {}, scenario);
 
+  // a search is a POST request with a query, and then a request that reads the work items that it found
+  const WIQL = {
+    id: '1a9c53f7-f243-4447-b110-35ef023636e4',
+    area: 'wit',
+    resourceName: 'wiql',
+    routeTemplate: '{project}/_apis/{area}/{resource}',
+    resourceVersion: 2,
+    minVersion: '1.0',
+    maxVersion: '7.2',
+    releasedVersion: '7.1',
+  };
+  const search = (scenario: IScenario) =>
+    run(
+      'list_work_items',
+      { project: 'p' },
+      {
+        answer: (method, url) => {
+          if (method === 'OPTIONS') {
+            const { value } = answerOf('azure-devops')(method, url) as { value: unknown[] };
+            return { count: value.length + 1, value: [...value, WIQL] };
+          }
+          if (url.startsWith('/other')) {
+            return { workItems: [{ id: 7 }] };
+          }
+          return { count: 1, value: [{ id: 7, fields: { 'System.Title': 't' } }] };
+        },
+        ...scenario,
+      }
+    );
+
   it.each([301, 302, 303, 307, 308])(
     'with the status %i to another host or port: a request that writes ends there',
     async (status) => {
@@ -82,6 +112,67 @@ describe('Azure DevOps: a redirect', () => {
       }
     }
   );
+
+  it.each([301, 302, 303, 307, 308])(
+    'with the status %i to another host or port: a search ends there, as it is a POST request',
+    async (status) => {
+      for (const location of OTHER_HOSTS) {
+        const { writes, hosts, error } = await search({
+          headers: { location },
+          write: (count) => (count === 1 ? status : 200),
+        });
+        expect([location, writes.length]).toEqual([location, 1]);
+        expect(writes[0]).toMatch(/^POST .*\/wiql.* \{"query":"SELECT /);
+        expect([location, hosts.filter((host) => host !== HOST)]).toEqual([location, []]);
+        expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
+      }
+    }
+  );
+
+  it.each([301, 302, 303])(
+    'with the status %i at the same host: a search goes on as a GET request without the body',
+    async (status) => {
+      const { writes, reads, hosts, logins, result, error } = await search({
+        headers: { location: '/other' },
+        write: () => status,
+      });
+      expect(error).toBeUndefined();
+      expect(writes).toHaveLength(1);
+      expect(reads.filter((key) => key.includes('/other'))).toEqual(['GET /other ']);
+      expect(result).toEqual([expect.objectContaining({ id: 7, Title: 't' })]);
+      expect(hosts.filter((host) => host !== HOST)).toEqual([]);
+      expect(logins).not.toContain(false);
+    }
+  );
+
+  it.each([307, 308])(
+    'with the status %i at the same host: a search is sent there again with its body',
+    async (status) => {
+      const { writes, result, error } = await search({
+        headers: { location: '/other' },
+        write: (count) => (count === 1 ? status : 200),
+      });
+      expect(error).toBeUndefined();
+      expect(writes).toHaveLength(2);
+      const [first, second] = writes.map((key) => key.slice(key.indexOf('{')));
+      expect(writes[1]).toMatch(/^POST \/other \{"query":"SELECT /);
+      expect(second).toBe(first);
+      expect(result).toEqual([expect.objectContaining({ id: 7, Title: 't' })]);
+    }
+  );
+
+  it('whose own answer is long: it is not read to its end', async () => {
+    const first = (count: number) => (count === 1 ? 'long 307' : 200);
+    const followed = await remove({ headers: { location: '/other' }, write: first });
+    expect([followed.writes.length, followed.error, followed.cut]).toEqual([2, undefined, [true]]);
+
+    const ended = await remove({ headers: { location: OTHER_HOSTS[0] }, write: first });
+    expect([ended.writes.length, ended.cut]).toEqual([1, [true]]);
+    expect(ended.error?.message).toContain(`${TEXT} (HTTP status 307)`);
+
+    const read = await list({ headers: { location: OTHER_HOSTS[0] }, read: first });
+    expect([read.logins, read.cut]).toEqual([[true, false], [true]]);
+  });
 
   it.each<TOutcome>(['break 307', 'gzip 307'])(
     'whose own answer can not be read (%s): it is followed at the same host, and no other error takes its place',

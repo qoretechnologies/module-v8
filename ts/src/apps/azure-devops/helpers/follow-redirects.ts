@@ -24,9 +24,12 @@ const MAX_READ_REDIRECTS = 20;
 
 const getLocation = ({ message }: TAnswer) => message.headers.location;
 
-/** Frees the connection of an answer whose body is not needed: nothing in it, nor its end, can fail the request */
+/**
+ * Ends the connection of an answer whose body is not needed: nothing in it, nor its end, can fail the request, and no
+ * more of it is read, however long it is.  Each request has a connection of its own
+ */
 const discard = ({ message }: TAnswer): void => {
-  message.on('error', () => undefined).resume();
+  message.on('error', () => undefined).destroy();
 };
 
 /** Gives the address that a request that only reads is redirected to; none if it can't be followed */
