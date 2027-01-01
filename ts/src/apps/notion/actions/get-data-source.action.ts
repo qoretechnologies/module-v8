@@ -5,6 +5,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { NOTION_APP_NAME, NotionError } from '../constants';
 import { createNotionClient, getNotionRickTextFieldPlainText } from '../helpers/constants';
 import { getNotionDataSourceAllowedValues } from '../helpers/get-datasource-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'get_data_source';
 
@@ -32,7 +33,7 @@ const getDataSource = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const client = createNotionClient(token);
       const response = (await client.dataSources.retrieve({
-        data_source_id,
+        data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
       })) as DataSourceObjectResponse;
 
       return {

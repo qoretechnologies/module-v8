@@ -53,7 +53,7 @@ const NotionAppEn = {
           displayName: 'Page',
           shortDesc: 'The Notion page to monitor for updates',
           longDesc:
-            'Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the first 1000 pages; for another one, type its ID.',
+            'Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID.',
         },
       },
     },
@@ -71,7 +71,7 @@ const NotionAppEn = {
           displayName: 'Discussion',
           shortDesc: 'The discussion thread to reply to',
           longDesc:
-            'Select the discussion thread where you want to add your comment. The list of choices has at most the first 5000 discussions; for another one, type its ID. Check it: a wrong ID can hit another discussion',
+            'Select the discussion thread where you want to add your comment. The list of choices has at most 5000 discussions, from the 100 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another discussion',
         },
         text: {
           displayName: 'Comment text',
@@ -92,7 +92,7 @@ const NotionAppEn = {
           displayName: 'Page',
           shortDesc: 'The Notion page to comment on',
           longDesc:
-            'Select the Notion page where you want to add a comment. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page',
+            'Select the Notion page where you want to add a comment. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page',
         },
         text: {
           displayName: 'Comment text',
@@ -113,7 +113,7 @@ const NotionAppEn = {
           displayName: 'Page',
           shortDesc: 'The Notion page to append to',
           longDesc:
-            'Select the Notion page where you want to add content. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page',
+            'Select the Notion page where you want to add content. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page',
         },
         content: {
           displayName: 'Content',
@@ -160,7 +160,7 @@ const NotionAppEn = {
           displayName: 'Parent page',
           shortDesc: 'The parent page where the new page will be created',
           longDesc:
-            'Select the parent page under which the new page will be created. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page',
+            'Select the parent page under which the new page will be created. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page',
         },
         title: {
           displayName: 'Page title',
@@ -213,7 +213,7 @@ const NotionAppEn = {
           displayName: 'Page',
           shortDesc: 'The Notion page to retrieve',
           longDesc:
-            'Select the Notion page you want to get information about. The list of choices has at most the first 1000 pages; for another one, type its ID',
+            'Select the Notion page you want to get information about. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID',
         },
       },
     },
@@ -252,7 +252,7 @@ const NotionAppEn = {
           displayName: 'Page or block',
           shortDesc: 'The page or block to list comments for',
           longDesc:
-            'Select the Notion page or block you want to retrieve comments from. The list of choices has at most the first 1000 pages; for another one, type its ID',
+            'Select the Notion page or block you want to retrieve comments from. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID',
         },
       },
     },
@@ -397,7 +397,7 @@ const NotionAppEn = {
           displayName: 'Database item',
           shortDesc: 'The database item to update',
           longDesc:
-            'Select the specific database item (page) you want to update. The list of choices has at most the first 500 items; for another one, type its ID. Check it: a wrong ID can hit another item',
+            'Select the specific database item (page) you want to update. The list of choices has at most the 500 most recently changed items; for another one, type its ID. Check it: a wrong ID can hit another item',
         },
         properties: {
           displayName: 'Properties',

@@ -78,7 +78,9 @@ export const fetchBusinessCentralRecords = async <ItemType = unknown>(
     }
 
     if (options.filter) {
-      params.$filter = `${options.filter.field} ${options.filter.operator} '${options.filter.value}'`;
+      // a quote in the text is written twice
+      const value = `${options.filter.value}`.replace(/'/g, "''");
+      params.$filter = `${options.filter.field} ${options.filter.operator} '${value}'`;
     }
 
     if (options.orderBy) {

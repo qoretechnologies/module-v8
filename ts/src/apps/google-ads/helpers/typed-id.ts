@@ -1,4 +1,6 @@
 // Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
 import { GoogleAdsError } from '../constants';
 
 /** The options that have an ID of Google Ads; each of them can be typed */

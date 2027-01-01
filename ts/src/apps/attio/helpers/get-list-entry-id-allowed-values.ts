@@ -6,6 +6,7 @@ import {
 import { AttioError } from '../constants';
 import { fetchAttioAllowedValues } from './client';
 import { getAttioTokenRequired } from './constants';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 interface TAttioListEntry {
   entry_values: {
@@ -38,7 +39,7 @@ export const getAttioListEntryIdAllowedValues: TQoreGetAllowedValuesFunction<
     }
 
     return await fetchAttioAllowedValues<TAttioListEntry>({
-      path: `lists/${list}/entries/query`,
+      path: `lists/${encodePathId(list, 'list', AttioError)}/entries/query`,
       token,
       method: 'POST',
       mapItemToAllowedValue: mapAttioListEntryToAllowedValue,

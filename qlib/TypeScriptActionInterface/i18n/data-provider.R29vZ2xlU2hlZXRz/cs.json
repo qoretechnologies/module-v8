@@ -480,8 +480,8 @@
           "message": "Vyberte tabulku Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "Tabulka Google Sheets, do které chcete přidat řádky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
+          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Tabulka Google Sheets, do které chcete přidat řádky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -528,8 +528,8 @@
           "message": "Vyberte tabulku Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "Tabulka Google Sheets obsahující řádky k vymazání. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
+          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Tabulka Google Sheets obsahující řádky k vymazání. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -576,8 +576,8 @@
           "message": "Vyberte zdrojovou tabulku Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "Tabulka Google Sheets obsahující list, který chcete zkopírovat. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
+          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Tabulka Google Sheets obsahující list, který chcete zkopírovat. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NoZWV0X2lk.display_name": {
           "source": "Source worksheet",
@@ -600,8 +600,8 @@
           "message": "Vyberte cílovou tabulku Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.ZGVzdGluYXRpb25fc3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "Tabulka Google Sheets, do které se list zkopíruje. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
+          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Tabulka Google Sheets, do které se list zkopíruje. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.bmV3X3NoZWV0X25hbWU.display_name": {
           "source": "New worksheet name",
@@ -660,8 +660,8 @@
           "message": "ID existující tabulky ke zkopírování"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "Volitelné. Je-li zadáno, nová tabulka bude vytvořena jako kopie této existující tabulky. V takovém případě bude možnost záhlaví ignorována. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
+          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Volitelné. Je-li zadáno, nová tabulka bude vytvořena jako kopie této existující tabulky. V takovém případě bude možnost záhlaví ignorována. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.aGVhZGVycw.display_name": {
           "source": "Headers",
@@ -696,8 +696,8 @@
           "message": "Tabulka Google Sheets, kde bude list vytvořen"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "ID tabulky Google Sheets, ve které se má nový list vytvořit. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
+          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "ID tabulky Google Sheets, ve které se má nový list vytvořit. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.dGl0bGU.display_name": {
           "source": "Worksheet title",
@@ -768,8 +768,8 @@
           "message": "Tabulka Google Sheets obsahující řádek ke smazání"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "ID tabulky Google Sheets obsahující list s řádkem ke smazání. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
+          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "ID tabulky Google Sheets obsahující list s řádkem ke smazání. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -816,8 +816,8 @@
           "message": "ID tabulky Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "Jedinečný identifikátor tabulky Google Sheets, ve které se má vyhledávat. Lze jej nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID."
+          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Jedinečný identifikátor tabulky Google Sheets, ve které se má vyhledávat. Lze jej nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1080,8 +1080,8 @@
           "message": "ID tabulky Google Sheets k formátování"
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "ID tabulky Google Sheets obsahující řádky k formátování. Lze jej nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
+          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "ID tabulky Google Sheets obsahující řádky k formátování. Lze jej nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -1368,8 +1368,8 @@
           "message": "ID tabulky Google k prohledání"
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "Jedinečný identifikátor tabulky Google, ve které chcete vyhledávat listy. Lze jej nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID."
+          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Jedinečný identifikátor tabulky Google, ve které chcete vyhledávat listy. Lze jej nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.dGl0bGU.display_name": {
           "source": "Sheet title",
@@ -1416,8 +1416,8 @@
           "message": "ID tabulky Google Sheets."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "Jedinečný identifikátor tabulky Google Sheets, ve které chcete aktualizovat řádky. Najdete jej v URL adrese tabulky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
+          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Jedinečný identifikátor tabulky Google Sheets, ve které chcete aktualizovat řádky. Najdete jej v URL adrese tabulky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1596,8 +1596,8 @@
           "message": "Tabulka Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "ID tabulky Google Sheets, kde bude sloupec vytvořen. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
+          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "ID tabulky Google Sheets, kde bude sloupec vytvořen. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou tabulku."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -1656,8 +1656,8 @@
           "message": "ID tabulky Google ke sledování"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "Jedinečný identifikátor tabulky Google, která obsahuje list, jejž chcete sledovat pro nové řádky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID."
+          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Jedinečný identifikátor tabulky Google, která obsahuje list, jejž chcete sledovat pro nové řádky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1704,8 +1704,8 @@
           "message": "ID tabulky Google ke sledování"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3NoZWV0.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "Jedinečný identifikátor tabulky Google, kterou chcete sledovat pro nové listy. ID tabulky lze nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše prvních 1000 tabulek; pro jinou zadejte její ID."
+          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "Jedinečný identifikátor tabulky Google, kterou chcete sledovat pro nové listy. ID tabulky lze nalézt v URL adrese tabulky. Nabídka obsahuje nejvýše 1000 naposledy změněných tabulek; pro jinou zadejte její ID."
         }
       }
     }

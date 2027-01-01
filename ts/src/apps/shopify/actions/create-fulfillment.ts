@@ -308,14 +308,16 @@ const CreateShopifyFulfillment = QoreAppCreator.createLocalizedAction<typeof opt
           }
 
           return {
-            id: id.includes('gid://shopify/') ? id : `gid://shopify/FulfillmentOrderLineItem/${id}`,
+            id: id.startsWith('gid://shopify/FulfillmentOrderLineItem/')
+              ? id
+              : `gid://shopify/FulfillmentOrderLineItem/${id}`,
             quantity: lineItem.quantity,
           };
         }
       );
 
       lineItemsByFulfillmentOrder[0] = {
-        fulfillmentOrderId: fulfillmentOrderId.includes('gid://shopify/')
+        fulfillmentOrderId: fulfillmentOrderId.startsWith('gid://shopify/FulfillmentOrder/')
           ? fulfillmentOrderId
           : `gid://shopify/FulfillmentOrder/${fulfillmentOrderId}`,
         ...(lineItems?.length

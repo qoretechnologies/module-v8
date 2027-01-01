@@ -997,6 +997,14 @@ rest_modifiers: {
     - Google Chat: "get message" takes only the full name of a message, as "delete message" does
     - Firestore: "Query documents" returns the documents that it finds; with the path of a subcollection, the documents
       are listed, queried and polled there and no longer in the collection of the same name at the first level
+    - the descriptions of the spreadsheets of Google Sheets, and of the pages, database items and discussions of Notion,
+      say that the list of choices has the most recently changed ones
+    - IDs are checked before the request, and sent as one name of its address, also for a response of Google Forms, a
+      task of Google Tasks, a data source, database and user of Notion, and when the fields, choices or records of an
+      object or list of Attio are read
+    - a quote in a value is part of the value in the searches of Google Docs and Google Sheets by name or folder, and in
+      the filters of Business Central
+    - Shopify: the choice of a line item sends the ID of the fulfillment order as a variable of the query
 
     @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
     - the module requires DataProvider 3.71

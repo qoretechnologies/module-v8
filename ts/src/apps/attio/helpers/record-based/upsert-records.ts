@@ -2,6 +2,7 @@ import { TQoreUpsertRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
 import { AttioError } from '../../constants';
 import { attioApiClient } from '../client';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 type TAttioAssertRecordResponse = {
   id: {
@@ -43,7 +44,7 @@ export const upsertAttioRecords: TQoreUpsertRecordsFunction = async (context, re
       };
 
       await attioApiClient<TAttioAssertRecordResponse>({
-        path: `/v2/objects/${tableName}/records`,
+        path: `/v2/objects/${encodePathId(tableName, 'table', AttioError)}/records`,
         method: 'PUT',
         token,
         body: requestBody,

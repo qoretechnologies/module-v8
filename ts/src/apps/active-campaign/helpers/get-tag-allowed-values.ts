@@ -59,10 +59,12 @@ export const getActiveCampaignContactTagAllowedValues: TQoreGetAllowedValuesFunc
     ErrorClass: ActiveCampaignError,
   });
 
+  // checked before the first request
+  const path = apiPath`contacts/${typedId(contact, 'contact')}/contactTags`;
   const allTags = await getActiveCampaignTagAllowedValues(context);
 
   return await activeCampaignClient.fetchAllowedValues<ActiveCampaignItem>({
-    path: apiPath`contacts/${typedId(contact, 'contact')}/contactTags`,
+    path,
     token,
     baseUrl: instance_url,
     itemsPath: 'contactTags',

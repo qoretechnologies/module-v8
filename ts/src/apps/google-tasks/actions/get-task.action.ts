@@ -38,6 +38,7 @@ const getTask = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleTasksError,
     });
     checkPathId(taskList, 'taskList', GoogleTasksError);
+    checkPathId(task, 'task', GoogleTasksError);
 
     const client = createGoogleTasksClient(token);
 

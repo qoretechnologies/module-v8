@@ -17,6 +17,7 @@ import {
 import { getNotionDataSourcePropertiesAllowedValues } from '../helpers/get-data-source-properties-allowed-values';
 import { getNotionDataSourceAllowedValues } from '../helpers/get-datasource-allowed-values';
 import { DataSourceObjectResponse } from '@notionhq/client';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 type NotionSortsType = Array<
   | {
@@ -278,7 +279,7 @@ const listDataSourceItems = QoreAppCreator.createLocalizedAction<typeof options>
       const client = createNotionClient(token);
 
       const { properties } = await client.dataSources.retrieve({
-        data_source_id,
+        data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
       });
 
       const filterArray = formatNotionFilterValues(properties, filter_properties);
@@ -287,7 +288,7 @@ const listDataSourceItems = QoreAppCreator.createLocalizedAction<typeof options>
         ...(sorts?.length && {
           sorts: sorts as NotionSortsType,
         }),
-        data_source_id,
+        data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
         start_cursor: next_cursor,
         page_size,
         ...(filterArray.length > 0 && {

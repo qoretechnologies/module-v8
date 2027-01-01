@@ -48,6 +48,7 @@ const getFormResponse = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleFormsError,
     });
     checkPathId(form_id, 'form_id', GoogleFormsError);
+    checkPathId(response_id, 'response_id', GoogleFormsError);
 
     const include_questions = obj?.include_questions ?? false;
 

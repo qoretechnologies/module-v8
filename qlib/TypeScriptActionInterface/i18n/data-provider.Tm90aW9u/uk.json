@@ -480,8 +480,8 @@
           "message": "Гілка обговорення для відповіді"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.ZGlzY3Vzc2lvbl9pZA.desc": {
-          "source": "Select the discussion thread where you want to add your comment. The list of choices has at most the first 5000 discussions; for another one, type its ID. Check it: a wrong ID can hit another discussion",
-          "message": "Виберіть гілку обговорення, до якої потрібно додати коментар. Для вибору доступні щонайбільше перші 5000 обговорень; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого обговорення"
+          "source": "Select the discussion thread where you want to add your comment. The list of choices has at most 5000 discussions, from the 100 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another discussion",
+          "message": "Виберіть гілку обговорення, до якої потрібно додати коментар. Для вибору доступні щонайбільше 5000 обговорень зі 100 нещодавно змінених сторінок; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого обговорення"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fZGlzY3Vzc2lvbg.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -516,8 +516,8 @@
           "message": "Сторінка Notion для коментування"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add a comment. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
-          "message": "Виберіть сторінку Notion, до якої потрібно додати коментар. Для вибору доступні щонайбільше перші 1000 сторінок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої сторінки"
+          "source": "Select the Notion page where you want to add a comment. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Виберіть сторінку Notion, до якої потрібно додати коментар. Для вибору доступні щонайбільше 1000 нещодавно змінених сторінок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої сторінки"
         },
         "app.Tm90aW9u.action.YWRkX2NvbW1lbnRfdG9fcGFnZQ.option.dGV4dA.display_name": {
           "source": "Comment text",
@@ -552,8 +552,8 @@
           "message": "Сторінка Notion для додавання вмісту"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page where you want to add content. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
-          "message": "Виберіть сторінку Notion, до якої потрібно додати вміст. Для вибору доступні щонайбільше перші 1000 сторінок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої сторінки"
+          "source": "Select the Notion page where you want to add content. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Виберіть сторінку Notion, до якої потрібно додати вміст. Для вибору доступні щонайбільше 1000 нещодавно змінених сторінок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої сторінки"
         },
         "app.Tm90aW9u.action.YXBwZW5kX3RvX3BhZ2U.option.Y29udGVudA.display_name": {
           "source": "Content",
@@ -636,8 +636,8 @@
           "message": "Батьківська сторінка, де буде створено нову сторінку"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.cGFnZQ.desc": {
-          "source": "Select the parent page under which the new page will be created. The list of choices has at most the first 1000 pages; for another one, type its ID. Check it: a wrong ID can hit another page",
-          "message": "Виберіть батьківську сторінку, під якою буде створено нову сторінку. Для вибору доступні щонайбільше перші 1000 сторінок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої сторінки"
+          "source": "Select the parent page under which the new page will be created. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID. Check it: a wrong ID can hit another page",
+          "message": "Виберіть батьківську сторінку, під якою буде створено нову сторінку. Для вибору доступні щонайбільше 1000 нещодавно змінених сторінок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої сторінки"
         },
         "app.Tm90aW9u.action.Y3JlYXRlX3BhZ2U.option.dGl0bGU.display_name": {
           "source": "Page title",
@@ -732,8 +732,8 @@
           "message": "Сторінка Notion для отримання"
         },
         "app.Tm90aW9u.action.Z2V0X3BhZ2U.option.cGFnZV9pZA.desc": {
-          "source": "Select the Notion page you want to get information about. The list of choices has at most the first 1000 pages; for another one, type its ID",
-          "message": "Виберіть сторінку Notion, про яку потрібно отримати інформацію. Для вибору доступні щонайбільше перші 1000 сторінок; для іншої введіть її ID"
+          "source": "Select the Notion page you want to get information about. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID",
+          "message": "Виберіть сторінку Notion, про яку потрібно отримати інформацію. Для вибору доступні щонайбільше 1000 нещодавно змінених сторінок; для іншої введіть її ID"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.display_name": {
           "source": "List comments",
@@ -780,8 +780,8 @@
           "message": "Сторінка або блок, для яких потрібно отримати список коментарів"
         },
         "app.Tm90aW9u.action.bGlzdF9jb21tZW50cw.option.YmxvY2tfaWQ.desc": {
-          "source": "Select the Notion page or block you want to retrieve comments from. The list of choices has at most the first 1000 pages; for another one, type its ID",
-          "message": "Виберіть сторінку або блок Notion, з яких потрібно отримати коментарі. Для вибору доступні щонайбільше перші 1000 сторінок; для іншої введіть її ID"
+          "source": "Select the Notion page or block you want to retrieve comments from. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID",
+          "message": "Виберіть сторінку або блок Notion, з яких потрібно отримати коментарі. Для вибору доступні щонайбільше 1000 нещодавно змінених сторінок; для іншої введіть її ID"
         },
         "app.Tm90aW9u.action.bGlzdF9wYWdlcw.display_name": {
           "source": "List pages",
@@ -988,8 +988,8 @@
           "message": "Елемент бази даних для оновлення"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.aXRlbV9pZA.desc": {
-          "source": "Select the specific database item (page) you want to update. The list of choices has at most the first 500 items; for another one, type its ID. Check it: a wrong ID can hit another item",
-          "message": "Виберіть певний елемент бази даних (сторінку), який потрібно оновити. Для вибору доступні щонайбільше перші 500 елементів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого елемента"
+          "source": "Select the specific database item (page) you want to update. The list of choices has at most the 500 most recently changed items; for another one, type its ID. Check it: a wrong ID can hit another item",
+          "message": "Виберіть певний елемент бази даних (сторінку), який потрібно оновити. Для вибору доступні щонайбільше 500 нещодавно змінених елементів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого елемента"
         },
         "app.Tm90aW9u.action.dXBkYXRlX2RhdGFiYXNlX2l0ZW0.option.cHJvcGVydGllcw.display_name": {
           "source": "Properties",
@@ -1220,8 +1220,8 @@
           "message": "Сторінка Notion для відстеження оновлень"
         },
         "app.Tm90aW9u.action.dXBkYXRlZF9wYWdl.option.cGFnZQ.desc": {
-          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the first 1000 pages; for another one, type its ID.",
-          "message": "Виберіть конкретну сторінку Notion, яку потрібно відстежувати на наявність змін. Тригер спрацьовуватиме щоразу, коли ця сторінка редагується або оновлюється. Для вибору доступні щонайбільше перші 1000 сторінок; для іншої введіть її ID."
+          "source": "Select the specific Notion page you want to monitor for changes. The trigger will fire whenever this page is edited or updated. The list of choices has at most the 1000 most recently changed pages; for another one, type its ID.",
+          "message": "Виберіть конкретну сторінку Notion, яку потрібно відстежувати на наявність змін. Тригер спрацьовуватиме щоразу, коли ця сторінка редагується або оновлюється. Для вибору доступні щонайбільше 1000 нещодавно змінених сторінок; для іншої введіть її ID."
         }
       }
     }

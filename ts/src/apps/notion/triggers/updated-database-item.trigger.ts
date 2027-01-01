@@ -17,6 +17,7 @@ import {
   getNotionDataSourceResponseType,
 } from '../helpers/get-data-source-properties';
 import { getNotionDataSourceAllowedValues } from '../helpers/get-datasource-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'updated_database_item';
 
@@ -202,7 +203,7 @@ const UpdatedDatabaseItem = QoreAppCreator.createLocalizedTrigger({
     const client = createNotionClient(token);
 
     const { properties } = await client.dataSources.retrieve({
-      data_source_id,
+      data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
     });
 
     const filterArray = formatNotionFilterValues(properties, filter_properties);
@@ -238,7 +239,7 @@ const UpdatedDatabaseItem = QoreAppCreator.createLocalizedTrigger({
     const client = createNotionClient(token);
 
     const { properties } = await client.dataSources.retrieve({
-      data_source_id,
+      data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
     });
 
     const items = await fetchLatestDataSourceItems({
@@ -284,7 +285,7 @@ const fetchLatestDataSourceItems = async (options: {
           timestamp: 'last_edited_time',
         },
       ],
-      data_source_id,
+      data_source_id: encodePathId(data_source_id, 'data_source_id', NotionError),
       page_size: maxResults,
       ...(filterArray?.length && {
         filter: {

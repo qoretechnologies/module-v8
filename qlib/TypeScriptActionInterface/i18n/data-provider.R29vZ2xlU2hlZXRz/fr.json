@@ -480,8 +480,8 @@
           "message": "Sélectionnez la feuille de calcul Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "Le fichier Google Sheets auquel vous souhaitez ajouter des lignes. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
+          "source": "The Google Sheets spreadsheet where you want to add rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Le fichier Google Sheets auquel vous souhaitez ajouter des lignes. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
         },
         "app.R29vZ2xlU2hlZXRz.action.YWRkX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -528,8 +528,8 @@
           "message": "Sélectionnez la feuille de calcul Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "La feuille de calcul Google Sheets contenant les lignes à effacer. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
+          "source": "The Google Sheets spreadsheet containing the rows to be cleared. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "La feuille de calcul Google Sheets contenant les lignes à effacer. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y2xlYXJfc3ByZWFkc2hlZXRfcm93cw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -576,8 +576,8 @@
           "message": "Sélectionnez la feuille de calcul Google Sheets source"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "La feuille de calcul Google Sheets contenant la feuille de travail que vous souhaitez copier. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
+          "source": "The Google Sheets spreadsheet containing the worksheet you want to copy. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "La feuille de calcul Google Sheets contenant la feuille de travail que vous souhaitez copier. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.c291cmNlX3NoZWV0X2lk.display_name": {
           "source": "Source worksheet",
@@ -600,8 +600,8 @@
           "message": "Sélectionnez la feuille de calcul Google Sheets de destination"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.ZGVzdGluYXRpb25fc3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
-          "message": "Le classeur Google Sheets vers lequel la feuille de calcul sera copiée. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
+          "source": "The Google Sheets spreadsheet where the worksheet will be copied to. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet",
+          "message": "Le classeur Google Sheets vers lequel la feuille de calcul sera copiée. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y29weV93b3Jrc2hlZXQ.option.bmV3X3NoZWV0X25hbWU.display_name": {
           "source": "New worksheet name",
@@ -660,8 +660,8 @@
           "message": "ID d'une feuille de calcul existante à copier"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.c291cmNlX3NwcmVhZHNoZWV0X2lk.desc": {
-          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "Facultatif. Si elle est fournie, la nouvelle feuille de calcul sera créée comme une copie de cette feuille de calcul existante. L'option d'en-têtes sera ignorée si ceci est fourni. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
+          "source": "Optional. If provided, the new spreadsheet will be created as a copy of this existing spreadsheet. Headers option will be ignored if this is provided. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "Facultatif. Si elle est fournie, la nouvelle feuille de calcul sera créée comme une copie de cette feuille de calcul existante. L'option d'en-têtes sera ignorée si ceci est fourni. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0.option.aGVhZGVycw.display_name": {
           "source": "Headers",
@@ -696,8 +696,8 @@
           "message": "La feuille de calcul Google Sheets où la feuille de travail sera créée"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "L'ID de la feuille de calcul Google Sheets dans laquelle créer la nouvelle feuille de travail. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
+          "source": "The ID of the Google Sheets spreadsheet in which to create the new worksheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID de la feuille de calcul Google Sheets dans laquelle créer la nouvelle feuille de travail. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3dvcmtzaGVldA.option.dGl0bGU.display_name": {
           "source": "Worksheet title",
@@ -768,8 +768,8 @@
           "message": "Le fichier Google Sheets contenant la ligne à supprimer"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "L'ID du fichier Google Sheets qui contient la feuille de calcul avec la ligne à supprimer. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
+          "source": "The ID of the Google Sheets spreadsheet that contains the worksheet with the row to delete. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID du fichier Google Sheets qui contient la feuille de calcul avec la ligne à supprimer. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZGVsZXRlX3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -816,8 +816,8 @@
           "message": "ID de la feuille de calcul Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "L'identifiant unique de la feuille de calcul Google Sheets dans laquelle rechercher. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID."
+          "source": "The unique identifier of the Google Sheets spreadsheet to search in. This can be found in the URL of the spreadsheet. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "L'identifiant unique de la feuille de calcul Google Sheets dans laquelle rechercher. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.ZmluZF9zcHJlYWRzaGVldF9yb3dz.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1080,8 +1080,8 @@
           "message": "L'ID du fichier Google Sheets à mettre en forme"
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "L'ID du fichier Google Sheets contenant les lignes à mettre en forme. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
+          "source": "The ID of the Google Sheets spreadsheet containing the rows to format. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID du fichier Google Sheets contenant les lignes à mettre en forme. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
         },
         "app.R29vZ2xlU2hlZXRz.action.Zm9ybWF0X3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Worksheet",
@@ -1368,8 +1368,8 @@
           "message": "L'ID de la feuille de calcul Google Sheets dans laquelle rechercher"
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "L'identifiant unique de la feuille de calcul Google Sheets dans laquelle vous souhaitez rechercher des feuilles. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID."
+          "source": "The unique identifier of the Google Spreadsheet you want to search for worksheets in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "L'identifiant unique de la feuille de calcul Google Sheets dans laquelle vous souhaitez rechercher des feuilles. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.c2VhcmNoX3dvcmtzaGVldHM.option.dGl0bGU.display_name": {
           "source": "Sheet title",
@@ -1416,8 +1416,8 @@
           "message": "L'identifiant de la feuille de calcul Google Sheets."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "L'identifiant unique de la feuille de calcul Google Sheets dans laquelle vous souhaitez mettre à jour des lignes. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
+          "source": "The unique identifier of the Google Sheets spreadsheet you want to update rows in. This can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'identifiant unique de la feuille de calcul Google Sheets dans laquelle vous souhaitez mettre à jour des lignes. Il se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
         },
         "app.R29vZ2xlU2hlZXRz.action.dXBkYXRlX3NwcmVhZHNoZWV0X3Jvd3M.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1596,8 +1596,8 @@
           "message": "La feuille de calcul Google Sheets"
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
-          "message": "L'ID de la feuille de calcul Google Sheets où la colonne sera créée. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
+          "source": "The ID of the Google Sheets spreadsheet where the column will be created. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID. Check it: a wrong ID can hit another spreadsheet.",
+          "message": "L'ID de la feuille de calcul Google Sheets où la colonne sera créée. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre feuille de calcul."
         },
         "app.R29vZ2xlU2hlZXRz.action.Y3JlYXRlX3NwcmVhZHNoZWV0X2NvbHVtbg.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet",
@@ -1656,8 +1656,8 @@
           "message": "L'ID de la feuille de calcul Google Sheets à surveiller"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "L'identifiant unique de la feuille de calcul Google Sheets qui contient la feuille que vous souhaitez surveiller pour les nouvelles lignes. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID."
+          "source": "The unique identifier of the Google Spreadsheet that contains the sheet you want to monitor for new rows. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "L'identifiant unique de la feuille de calcul Google Sheets qui contient la feuille que vous souhaitez surveiller pour les nouvelles lignes. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID."
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3Jvdw.option.c2hlZXRfaWQ.display_name": {
           "source": "Sheet ID",
@@ -1704,8 +1704,8 @@
           "message": "L'ID de la feuille de calcul Google Sheets à surveiller"
         },
         "app.R29vZ2xlU2hlZXRz.action.bmV3X3NwcmVhZHNoZWV0X3NoZWV0.option.c3ByZWFkc2hlZXRfaWQ.desc": {
-          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the first 1000 spreadsheets; for another one, type its ID.",
-          "message": "L'identifiant unique de la feuille de calcul Google Sheets que vous souhaitez surveiller pour les nouvelles feuilles. L'ID de la feuille de calcul se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 premières feuilles de calcul ; pour une autre, saisissez son ID."
+          "source": "The unique identifier of the Google Spreadsheet that you want to monitor for new sheets. The spreadsheet ID can be found in the spreadsheet URL. The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID.",
+          "message": "L'identifiant unique de la feuille de calcul Google Sheets que vous souhaitez surveiller pour les nouvelles feuilles. L'ID de la feuille de calcul se trouve dans l'URL de la feuille de calcul. La liste propose au maximum les 1000 feuilles de calcul modifiées le plus récemment ; pour une autre, saisissez son ID."
         }
       }
     }

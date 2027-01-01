@@ -273,7 +273,7 @@
     "google-sheets": {
       "getGoogleDriveFileIdAllowedValues": {
         "limit": 1000,
-        "says": "The list of choices has at most the first 1000 spreadsheets; for another one, type its ID"
+        "says": "The list of choices has at most the 1000 most recently changed spreadsheets; for another one, type its ID"
       }
     },
     "google-tasks": {
@@ -336,15 +336,15 @@
     "notion": {
       "getNotionDataSourceItemAllowedValues": {
         "limit": 500,
-        "says": "The list of choices has at most the first 500 items; for another one, type its ID"
+        "says": "The list of choices has at most the 500 most recently changed items; for another one, type its ID"
       },
       "getNotionDiscussionsAllowedValues": {
         "limit": 5000,
-        "says": "The list of choices has at most the first 5000 discussions; for another one, type its ID"
+        "says": "The list of choices has at most 5000 discussions, from the 100 most recently changed pages; for another one, type its ID"
       },
       "getNotionPageAllowedValues": {
         "limit": 1000,
-        "says": "The list of choices has at most the first 1000 pages; for another one, type its ID"
+        "says": "The list of choices has at most the 1000 most recently changed pages; for another one, type its ID"
       }
     },
     "odoo": {

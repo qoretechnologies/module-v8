@@ -190,6 +190,8 @@ const SERVICES: Record<string, IService> = {
       ),
       meta: { total: `${TOTAL}` },
     }),
+    // the tags of a contact are read after all tags
+    answer: () => ({ id: '1', data: [], total: 0, tags: [] }),
     numbers: true,
   },
   attio: {
@@ -1149,10 +1151,10 @@ describe('A typed ID of another field', () => {
     'get_dynamic_response_type',
   ];
   /** The apps in which such a function sends a typed ID */
-  const WITH_LOOKUPS =
-    'attio facebook-pages firestore google-ads google-docs google-forms google-sheets google-tasks survey-monkey'.split(
-      ' '
-    );
+  const WITH_LOOKUPS = [
+    ...'active-campaign attio facebook-pages firestore google-ads google-docs'.split(' '),
+    ...'google-forms google-sheets google-tasks survey-monkey'.split(' '),
+  ];
   /** The functions of an action that ask the service for something while the user fills in the form */
   const lookupsOf = (item: any) => {
     const found = new Map<(context: any) => unknown, string>();
@@ -1170,6 +1172,14 @@ describe('A typed ID of another field', () => {
     };
     walk(item, []);
     return [...found];
+  };
+
+  /** The choices that depend on the ID, and the reason why they do not send it */
+  const LOOKUPS_NOT_SENDING = new Set<string>([]);
+  /** The choices of a field that depends on the ID are made with it */
+  const needs = (field: IField, path: string) => {
+    const [place, option] = path.split('.');
+    return place === 'options' && !!field.item.options[option]?.depends_on?.includes(field.path[0]);
   };
 
   it.each(done)(
@@ -1191,14 +1201,26 @@ describe('A typed ID of another field', () => {
             return { error, requests: [...reads, ...writes] };
           };
           const { requests } = await ask(typed.id);
-          if (!requests.some((request) => typed.sent.test(request))) {
+          const sends = requests.some((request) => typed.sent.test(request));
+          const isRaw = (text: string) => !!typed.raw && text.includes(typed.raw);
+          // first the form that it must not have: a lookup that sends only this one does send the ID
+          if (
+            requests.some((request) => isRaw(request.split(' ')[1]) || (!sends && isRaw(request)))
+          ) {
+            wrong.push(`${entryOf(field)}: ${path} sends it as it is`);
             continue;
           }
-          sending++;
-          const addresses = requests.map((request) => request.split(' ')[1]);
-          if (addresses.some((address) => typed.raw && address.includes(typed.raw))) {
-            wrong.push(`${entryOf(field)}: ${path} sends it as it is`);
+          const name = `${app}/${entryOf(field)}: ${path}`;
+          if (!sends) {
+            if (needs(field, path) && !LOOKUPS_NOT_SENDING.has(name)) {
+              wrong.push(`${entryOf(field)}: ${path} does not send it`);
+            }
+            continue;
           }
+          if (LOOKUPS_NOT_SENDING.has(name)) {
+            wrong.push(`${entryOf(field)}: ${path} sends it, but is listed as not sending it`);
+          }
+          sending++;
           for (const id of isNumber(field) ? NO_NUMBERS : NO_TEXTS) {
             const { error, requests: sent } = await ask(id);
             if (sent.length || !error) {
