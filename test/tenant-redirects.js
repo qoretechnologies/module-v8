@@ -30,9 +30,13 @@ const viaFollow = async (url, init) => {
     }
     throw new Error("the library got too many redirects");
 };
-// packages that shipped apps use
+// packages that shipped apps use; each call loads this file again, so the test gives its programs a copy that starts
+// with "const onlyLibrary = ..." and loads only the package that the request needs, or none
 const missing = {};
 const load = (name) => {
+    if (typeof onlyLibrary !== "undefined" && onlyLibrary !== name) {
+        return undefined;
+    }
     try {
         const lib = require(name);
         return lib.default || lib;
