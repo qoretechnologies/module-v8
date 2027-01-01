@@ -687,7 +687,8 @@ const run = (field: IField, text: string) =>
   runWith(field, hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text);
 /** The same with an empty value; a field for a number cannot have an empty text */
 const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
-const runWith = async (field: IField, id: unknown, empty = false) => {
+/** What the action, trigger or lookup of a field gets, with this value of the field */
+const contextOf = (field: IField, id: unknown, empty = false) => {
   const { app, item, path, several } = field;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = {
@@ -710,7 +711,13 @@ const runWith = async (field: IField, id: unknown, empty = false) => {
   const list = empty ? [] : [hasNumber(field) ? 1 : '1', id];
   // a list can have its choices for the whole value, too
   parent[last] = several || field.option.type?.type === 'list' ? list : id;
-  const context = { conn_opts: inventedConnection, opts };
+
+  return { conn_opts: inventedConnection, opts };
+};
+const runWith = async (field: IField, id: unknown, empty = false) => {
+  const { app, item } = field;
+  const context = contextOf(field, id, empty);
+  const { opts } = context;
   let answered = false;
   // a trigger that sends no request at all ends, too
   let asked = 0;
@@ -1130,4 +1137,79 @@ describe('An optional field with a list of choices that is not complete', () => 
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
   });
+});
+
+// A list of choices, the fields of a record and the type of an answer are read with the values of other fields
+describe('A typed ID of another field', () => {
+  const LOOKUPS = [
+    'get_allowed_values',
+    'get_element_allowed_values',
+    'get_dependent_options',
+    'get_dynamic_type',
+    'get_dynamic_response_type',
+  ];
+  /** The apps in which such a function sends a typed ID */
+  const WITH_LOOKUPS =
+    'attio facebook-pages firestore google-ads google-docs google-forms google-sheets google-tasks survey-monkey'.split(
+      ' '
+    );
+  /** The functions of an action that ask the service for something while the user fills in the form */
+  const lookupsOf = (item: any) => {
+    const found = new Map<(context: any) => unknown, string>();
+    const walk = (value: any, path: string[]) => {
+      if (!value || typeof value !== 'object') {
+        return;
+      }
+      for (const [name, part] of Object.entries<any>(value)) {
+        if (typeof part === 'function' && LOOKUPS.includes(name)) {
+          found.set(part, [...path, name].join('.'));
+        } else {
+          walk(part, [...path, name]);
+        }
+      }
+    };
+    walk(item, []);
+    return [...found];
+  };
+
+  it.each(done)(
+    'is refused by every lookup of %s that sends it, if it is no ID',
+    async (app) => {
+      const wrong: string[] = [];
+      let sending = 0;
+      for (const field of typedFields.filter((one) => one.app === app && one.path.length === 1)) {
+        const typed = typedOf(field);
+        for (const [lookup, path] of lookupsOf(field.item)) {
+          const ask = async (id: unknown) => {
+            const { conn_opts, opts } = contextOf(field, id);
+            const answer = (method: string, url: string) =>
+              SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [], total: 0 };
+            // what it makes of the answer is no matter here, only what it asks for
+            const { error, reads, writes } = await service.run({ answer }, () =>
+              lookup({ conn_opts, opts })
+            );
+            return { error, requests: [...reads, ...writes] };
+          };
+          const { requests } = await ask(typed.id);
+          if (!requests.some((request) => typed.sent.test(request))) {
+            continue;
+          }
+          sending++;
+          const addresses = requests.map((request) => request.split(' ')[1]);
+          if (addresses.some((address) => typed.raw && address.includes(typed.raw))) {
+            wrong.push(`${entryOf(field)}: ${path} sends it as it is`);
+          }
+          for (const id of isNumber(field) ? NO_NUMBERS : NO_TEXTS) {
+            const { error, requests: sent } = await ask(id);
+            if (sent.length || !error) {
+              wrong.push(`${entryOf(field)}: ${path} takes "${id}"`);
+            }
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect([app, sending > 0]).toEqual([app, WITH_LOOKUPS.includes(app)]);
+    },
+    60000
+  );
 });

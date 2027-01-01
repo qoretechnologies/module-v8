@@ -994,6 +994,7 @@ rest_modifiers: {
       (contacts and groups), Google Docs (documents), Google Forms (forms), Google Sheets (spreadsheets), Google Tasks
       (task lists), NocoDB (records), Notion (pages, discussions and database items), SendGrid (blocked and
       unsubscribed addresses, and contacts) and Shopify (line items of a fulfillment order)
+    - Google Chat: "get message" takes only the full name of a message, as "delete message" does
     - Firestore: "Query documents" returns the documents that it finds; with the path of a subcollection, the documents
       are listed, queried and polled there and no longer in the collection of the same name at the first level
 

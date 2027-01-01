@@ -160,7 +160,6 @@
     "google-ads/actions/remove-contacts-from-customer-list.action.ts": 1,
     "google-ads/client.ts": 4,
     "google-analytics/actions/get-metadata.action.ts": 1,
-    "google-chat/actions/get-message.action.ts": 1,
     "google-docs/helpers/export-document.helper.ts": 1,
     "helpscout/actions/get-conversation.action.ts": 1,
     "helpscout/actions/get-customer.action.ts": 1,
@@ -412,12 +411,6 @@
       "pathNames(jobResourceName)": {
         "uses": 2,
         "why": "the name of the job from the answer of the service, such as customers/1/offlineUserDataJobs/2; each part is encoded"
-      }
-    },
-    "google-chat/actions/delete-message.action.ts": {
-      "pathNames(name)": {
-        "uses": 1,
-        "why": "the full name of a message, spaces/A/messages/B, whose form is checked before; each part is encoded"
       }
     },
     "outlook/actions/manage-email.ts": {

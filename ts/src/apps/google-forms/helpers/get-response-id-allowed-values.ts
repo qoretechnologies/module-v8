@@ -5,6 +5,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { GoogleFormsError } from '../constants';
 import { createGoogleFormsClient } from './constants';
+import { checkPathId } from '../../../global/helpers/path-id';
 
 export const getGoogleFormResponseIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -20,6 +21,7 @@ export const getGoogleFormResponseIdAllowedValues: TQoreGetAllowedValuesFunction
   if (!form_id) {
     throw new GoogleFormsError('Form ID is required to get response IDs');
   }
+  checkPathId(form_id, 'form_id', GoogleFormsError);
 
   try {
     const formsClient = createGoogleFormsClient(token);

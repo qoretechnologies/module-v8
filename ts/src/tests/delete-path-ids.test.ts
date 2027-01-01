@@ -1153,9 +1153,11 @@ describe('Google Chat: the name of a message', () => {
     'spaces/A/messages/B/x',
     'spaces/A/messages/../B',
   ])('refuses %j before any request', async (messageId) => {
-    await expect(run('google-chat', 'delete_message', { messageId })).rejects.toThrow(
-      /messageId|full name/
-    );
+    for (const action of ['get_message', 'delete_message']) {
+      await expect(run('google-chat', action, { messageId })).rejects.toThrow(
+        /messageId|full name/
+      );
+    }
     expect(requests).toEqual([]);
   });
 });
