@@ -676,6 +676,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiWithSchemaDataProvider::path_vars": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::query_set": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::request_key": ROwnMember,
+            # a tenant's call does not use it: it has the limit of the call or that of the host (getRequestTime())
+            "TypeScriptActionApiWithSchemaDataProvider::request_timeout": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::request_type_done": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::res_only_body": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::response_type_done": ROwnMember,
