@@ -3693,11 +3693,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (exists (*hash<auto> h = remove app0.google_app)) {
             if (has_schema) {
                 throw "APP-ERROR", sprintf("App %y cannot define both the \"google_app\" (%y) and \"openapi\" "
-                    "attributes", app.name, google_app);
+                    "attributes", app.name, h);
             }
             if (has_schema_map) {
                 throw "APP-ERROR", sprintf("App %y cannot define both the \"google_app\" (%y) and "
-                    "\"openapi_schema_map\" attributes", app.name, google_app);
+                    "\"openapi_schema_map\" attributes", app.name, h);
             }
             if (h.api.typeCode() != NT_STRING) {
                 throw "APP-ERROR", sprintf("App %y google_app.api must be a string; got type %y instead",

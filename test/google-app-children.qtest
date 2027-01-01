@@ -9,6 +9,7 @@
 %requires HttpServer
 %requires Logger
 %requires json
+%requires FsUtil
 %requires GoogleDataProvider
 %requires v8
 %requires TypeScriptActionInterface
@@ -85,6 +86,7 @@ class GoogleAppChildrenTest inherits QUnit::Test {
     constructor() : QUnit::Test("GoogleAppChildren", "1.0", \ARGV) {
         addTestCase("the providers of the Google app", \appTest());
         addTestCase("the provider without a connection", \noConnectionTest());
+        addTestCase("an app with a schema as well is refused with its google_app attribute", \schemaConflictTest());
         set_return_value(main());
     }
 
@@ -130,6 +132,32 @@ class GoogleAppChildrenTest inherits QUnit::Test {
         # the calls of the connections before did not change the client of the app's own provider
         assertEq("https://www.googleapis.com", cast<GoogleDataProviderBase>(p).getRestClient().getSafeUrl());
         assertEq((), handler.taken());
+    }
+
+    #! an app that has a schema as well as the "google_app" attribute is refused, and the error shows the value of
+    #! its "google_app" attribute, for "openapi" and for "openapi_schema_map"
+    schemaConflictTest() {
+        TmpFile file("google-schema", ".json");
+        file.file.write(make_json({"openapi": "3.0.3", "info": {"title": "google-schema", "version": "1"},
+            "servers": ({"url": "https://127.0.0.1:1"},), "paths": {}}));
+        file.file.close();
+        JavaScriptProgramPool none("", "google-schema.js", sub (JavaScriptProgram pgm) {});
+        hash<auto> schemas = {
+            "openapi": {"openapi": file.path},
+            "openapi_schema_map": {"openapi_schema_map": {"main": {"openapi": file.path}}},
+        };
+        foreach hash<auto> i in (schemas.pairIterator()) {
+            string app = "google-schema-" + get_random_string(8).lwr();
+            TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app,
+                "desc": app, "groups": ("Other",), "logo": make_base64_string(<00>), "logo_file_name": "test.svg",
+                "logo_mime_type": "image/svg+xml", "dynamic": True,
+                "rest": {"url": "https://127.0.0.1:1", "data": "json"},
+                "google_app": {"api": Api, "resource": "items"}} + i.value, none);
+            on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
+            assertThrows("APP-ERROR", sprintf("cannot define both the \"google_app\" \\(\\{api: \"%s\", "
+                "resource: \"items\"\\}\\) and \"%s\" attributes", Api, i.key), \TypeScriptActionInterface::initApp(),
+                (app, True), i.key);
+        }
     }
 
     #! Returns a Program of the host's or of a tenant with the code of the calls
