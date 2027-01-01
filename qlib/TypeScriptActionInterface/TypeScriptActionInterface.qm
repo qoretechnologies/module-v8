@@ -1201,6 +1201,8 @@ rest_modifiers: {
     - a command reads its reply only from the child process that got it
     - a child process that has to end is ended also if looking after older ones raises an error
     - Azure DevOps: the connection of a redirect's answer is closed without reading its body
+    - Typeform: the tag of a new webhook starts with \c qore-webhook-; the webhooks that exist keep theirs and are
+      removed as before
     - @b Behaviour @b change: a host that sets a hook for tenants (the connection update handler, the egress meter or
       policy, the limits of tenants or the sandbox of the tenant calls of trusted code) has tenants: until it has set a
       tenant context resolver, every connection is refused when trusted code uses it (\c TS-TENANT-HOOK-MISSING).  Set

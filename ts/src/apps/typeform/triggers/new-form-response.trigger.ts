@@ -27,7 +27,7 @@ const newFormResponse = QoreAppCreator.createLocalizedTrigger({
     const client = createTypeformClient({ token });
 
     const data = await client.webhooks.create({
-      tag: `qorus-webhook-${new Date().getTime()}`,
+      tag: `qore-webhook-${new Date().getTime()}`,
       url,
       enabled: true,
       uid: form_id,
