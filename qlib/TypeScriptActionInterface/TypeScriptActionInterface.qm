@@ -1098,6 +1098,19 @@ rest_modifiers: {
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
 
     @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
+    - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its
+      program of the in-process pool is not used again, so that its code does not go on during a later call; what the
+      apps kept in memory there is lost.  The same applies when another thread has the program until the end of the
+      call's time limit (\c JAVASCRIPT-CALL-BUSY).  A program of the in-process pool is not used again after a
+      cancellation either.  A direct call keeps the program of its catalogue; see
+      @ref typescriptactioninterface_time_limits
+    - @b Behaviour @b change: in a direct call, code that an app calls cannot wait for another call in the program of
+      the same catalogue: \c JAVASCRIPT-PROGRAM-ERROR is raised before an action, or another function that can change
+      something, starts; a function that only reads or converts data is started, and the error is raised if it gives
+      no result at once.  The observer of an event can make such calls, as an event function has a program of its own.
+      In the in-process pool, each such call gets a program of its own, also beyond the maximum size of the pool
+      (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - a call whose thread is cancelled also cancels the thread that runs the app's code
     - @b Behaviour @b change: a request that an app's code makes while its program is built ends after
       \c TsTenantLimits::max_timeout, 30 minutes by default
     - @b Behaviour @b change: an update of the connection of an event data provider by sandboxed code with limits is
