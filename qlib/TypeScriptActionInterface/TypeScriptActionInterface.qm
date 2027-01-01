@@ -1154,6 +1154,17 @@ rest_modifiers: {
       \c QORE_TYPESCRIPT_CALL_TIMEOUT_SECS or \c io_timeout_secs of the action, which now applies to all functions of
       the action.  For tenants, it is the rest of the call's time or \c TsTenantLimits::max_timeout
       (\c TS-TENANT-TIMEOUT)
+    - @b Behaviour @b change: an action that can change something and that a \c ts-proxy child process has got fails
+      with \c CHILD-PROCESS-ENDED if the process ends before its complete answer has arrived, and with
+      \c TS-ACTION-TIMEOUT if the answer does not arrive in time; before, it failed with an error of the connection to
+      the process, such as \c SOCKET-CLOSED.  The action may have been carried out
+    - the argument of these errors and of \c RESPONSE-CONVERSION-ERROR has the key \c may_have_completed with
+      @ref True; that of the error of the start of a child process has it with @ref False for an action that no process
+      has run.  Code that compares the whole argument sees a new key
+    - a child process can start while another one is slow to connect; its first message has the startup timeout to
+      arrive, and not one second
+    - a command reads its reply only from the child process that got it
+    - a child process that has to end is ended also if looking after older ones raises an error
     - Azure DevOps: the connection of a redirect's answer is closed without reading its body
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
