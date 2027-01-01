@@ -113,6 +113,7 @@ public class JavaScriptInProcessPool {
         static bool internal_set = TsaiProcessState::setInternal({
             "retirePoolProgram": \JavaScriptInProcessPool::retireProgram(),
             "poolRunsInThread": \JavaScriptInProcessPool::runsInThread(),
+            "poolWake": \JavaScriptInProcessPool::wake(),
         });
     }
 
@@ -237,7 +238,8 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         if (!shutdown_flag && (*string pkey = tmap{gettid()})) {
             return amap{pkey};
         }
-        return acquireIntern(False);
+        # not nothing: only a stopped event function gets no program
+        return cast<hash<InProcessProgramInfo>>(acquireIntern(False));
     }
 
     #! Acquires a program for one call
@@ -246,12 +248,16 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         call.  After the function's first wait, that code runs in another thread than the one that made the call.  As
         the first program is not released before the nested call has ended, such a call never waits for a program: it
         gets a new one if none is idle, also beyond the maximum size; releaseIntern() does not keep it then
+
+        @param stopped for an event function: see acquireIntern()
+
+        @return the program, or nothing if the event function was stopped while the thread waited for a program
     */
-    private:internal hash<InProcessProgramInfo> acquireForCall() {
+    private:internal *hash<InProcessProgramInfo> acquireForCall(*code stopped) {
         m.lock();
         on_exit m.unlock();
 
-        return acquireIntern(hasProgram());
+        return acquireIntern(hasProgram(), stopped);
     }
 
     #! Returns True if the thread has a program or runs code of one (must be called with mutex locked)
@@ -275,8 +281,13 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
 
     #! Takes a program for the calling thread (must be called with mutex locked)
     /** @param nested True if the thread has a program already, which stays the one that get() returns
+        @param stopped called with this pool before each wait, and after it; if it returns True, the thread takes no
+        program.  The stop wakes the waiting threads with wake(), which needs the lock that is held here from this
+        check to the wait: it cannot come in between
+
+        @return the program, or nothing if \a stopped has returned True
     */
-    private:internal hash<InProcessProgramInfo> acquireIntern(bool nested) {
+    private:internal *hash<InProcessProgramInfo> acquireIntern(bool nested, *code stopped) {
         if (shutdown_flag) {
             throw "POOL-SHUTDOWN", "In-process pool is shutting down";
         }
@@ -295,11 +306,17 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
             if (wait_observer) {
                 wait_observer(waiting);
             }
-            while (!imap && !hasRoom() && !shutdown_flag) {
+            bool ended = False;
+            while (!shutdown_flag && !(ended = stopped && stopped(self)) && !imap && !hasRoom()) {
                 cond.wait(m);
             }
             if (shutdown_flag) {
                 throw "POOL-SHUTDOWN", "In-process pool shut down while waiting for program";
+            }
+            if (ended) {
+                # a place that has become free, and for which this thread may have been woken, is for another one
+                cond.signal();
+                return;
             }
         }
 
@@ -346,6 +363,18 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
         amap{pkey} = info;
         JavaScriptInProcessPool::setInUse(info, True);
         return info;
+    }
+
+    #! Wakes all threads that wait for a program of the pool; for the module's own code
+    /** Each looks again if it can go on: only the thread of an event function that was stopped ends its wait, and the
+        others wait on.  The caller must not hold the lock of a provider: a waiting thread acquires it with the lock of
+        the pool held
+    */
+    private:internal static wake(JavaScriptInProcessPool pool) {
+        AutoLock al(pool.m);
+        if (pool.waiting) {
+            pool.cond.broadcast();
+        }
     }
 
     #! Releases a program back to the idle pool
@@ -403,7 +432,12 @@ pool.setWaitObserver(sub (int count) { waiting.dec(); });
     */
     auto execCall(hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action in-process pool");
-        hash<InProcessProgramInfo> info = acquireForCall();
+        *hash<InProcessProgramInfo> acquired = acquireForCall(api.unlimited ? _ts_event_stopped : NOTHING);
+        if (!acquired) {
+            # an event function that was stopped before it was called
+            return;
+        }
+        hash<InProcessProgramInfo> info = acquired;
         # also in a thread that was cancelled: the program would stay in use
         on_exit defer_thread_cancel(\release(), info);
 

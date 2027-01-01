@@ -2870,6 +2870,10 @@ thread_local *hash<string, code> _ts_tenant_calls;
 */
 thread_local *code _ts_event_called;
 
+#! In the thread of an event function until it has ended: called with the in-process pool in which the thread waits for
+#! a program, with the lock of the pool held; returns True if the event function has been stopped
+thread_local *code _ts_event_stopped;
+
 class NoIoHelper {
     private {
         *bool old_no_io;

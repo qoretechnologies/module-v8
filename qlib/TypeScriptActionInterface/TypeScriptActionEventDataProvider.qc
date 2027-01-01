@@ -160,6 +160,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         int last_end = 0;
         #! True when the provider is being deleted: nothing is started any more; protected by \c m
         bool closing = False;
+        #! The in-process pool in which the thread of the run waits for a program, or has waited; protected by \c m
+        *JavaScriptInProcessPool wait_pool;
+
         #! True if the thread that started the last run was stopped before the event function was called
         /** That run is told to stop; the stop flag is not for the next run.  Protected by \c m
         */
@@ -275,6 +278,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         last_end = 0;
         closing = False;
         start_ended = False;
+        remove wait_pool;
         delivering = {};
         delivery_lock = new Mutex();
         remove current_commit;
@@ -762,6 +766,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             # the run's commit object is no longer valid
             invalidateCommit(commit);
             running = False;
+            remove wait_pool;
             if (waiting) {
                 cond.broadcast();
             }
@@ -774,6 +779,14 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         # "tell" as well: they can wait for other code, which can wait for the end of the start
         _ts_event_called = sub () { tell(); };
         on_exit remove _ts_event_called;
+        # a stop ends the wait for a program of the in-process pool; called with the lock of the pool held
+        _ts_event_stopped = bool sub (JavaScriptInProcessPool pool) {
+            AutoLock al(m);
+            # either this thread sees the stop here, or the stop finds the pool and wakes this thread
+            wait_pool = pool;
+            return stop_flag;
+        };
+        on_exit remove _ts_event_stopped;
         try {
             *hash<DataContextInfo> ctx = getCallContextInfo(event_options);
             info("Running event function for @%s/%s: %s", event.app, event.action, event.key);
@@ -826,6 +839,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 if (running && run_id == id) {
                     stop_flag = True;
                     start_ended = True;
+                    endProgramWait();
                 }
             }
             while (started.empty()) {
@@ -843,6 +857,21 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             error("EVENT-THREAD-ERROR", "Exception in event thread: %s", TSAI::getExceptionText(ex));
         }
         return tid;
+    }
+
+    #! Ends the wait of a stopped run for a program of the in-process pool; called with \c m held and the stop flag set
+    /** The thread of the run can wait for a program that the caller of the stop has.  The lock is given up meanwhile,
+        as the waiting thread acquires it with the lock of the pool held; the run can have ended when this returns
+    */
+    private:internal endProgramWait() {
+        if (*JavaScriptInProcessPool pool = wait_pool) {
+            # also when the thread is cancelled: the caller needs the lock afterwards
+            defer_thread_cancel(sub () {
+                m.unlock();
+                on_exit m.lock();
+                TsaiProcessState::Internal.poolWake(pool);
+            });
+        }
     }
 
     #! Sets the code that a stop calls in debug mode when it waits for a release of the event source by another
@@ -1049,6 +1078,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             }
             # the run that this call stops; a restart in another thread can start a new run meanwhile
             int id = run_id;
+            endProgramWait();
             while (running && run_id == id) {
                 ++waiting;
                 cond.wait(m);

@@ -1175,7 +1175,8 @@ rest_modifiers: {
       \c EVENT-ERROR.  If the in-process pool has no free program, or the event function runs in the program of its
       catalogue, the start returns without waiting for the program, and the error is reported late, by the thread of the
       event function; see
-      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::observersReady() "observersReady()"
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::observersReady() "observersReady()".  The stop
+      of an event provider also ends its wait for a program of the in-process pool
     - code that no sandbox governs starts, updates and stops event providers and webhook triggers with any parse options
     - @b Behaviour @b change: the request of an action with a REST schema has the time limit of the caller's other
       calls: 30 minutes by default for the main system, which a long upload or download can reach

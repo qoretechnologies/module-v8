@@ -145,6 +145,9 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         addTestCase("the in-process pool: code that an event function calls starts a provider while the pool is full",
             \nestedStartTest(), True);
         addTestCase("the in-process pool: a start while the pool is full", \fullPoolStartTest());
+        addTestCase("the in-process pool: a stop ends the wait of an event function for a program", \stopWaitTest());
+        addTestCase("the in-process pool: a stop while a program becomes free", \stopFreePlaceTest());
+        addTestCase("the in-process pool: a stop ends only the wait of its own event function", \stopOtherTest());
         addTestCase("direct mode: the event function runs in a program of its own", \directEventTest());
         addTestCase("direct mode: a call and a second event function while one runs, stopped in its order",
             \directEventsTest(), True);
@@ -333,6 +336,130 @@ class OnDemandAppProgramsTest inherits QUnit::Test {
         # with a free program, the start raises the error
         assertRegex("^EVENT-THREAD-ERROR: .*the events failed at once",
             startInThread(provider(First, "failing-at-once")));
+    }
+
+    #! Returns a provider of events with its observer
+    private static hash<auto> events(*EventObserver observer) {
+        hash<auto> rv = {"prov": provider(First, "events"), "observer": observer ?? new EventObserver()};
+        rv.prov.registerObserver(rv.observer);
+        return rv;
+    }
+
+    #! Stops a provider in a thread of its own; returns "stopped", or the error
+    private static string stopInThread(AbstractDataProvider events) {
+        Queue q();
+        background sub () {
+            try {
+                events.stopEvents();
+                q.push("stopped");
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(sprintf("%s: %s", ex.err, ex.desc));
+            }
+        }();
+        return q.get(1m);
+    }
+
+    #! Sets a pool with one program; the queue gets an entry when a thread waits for a program
+    private Queue startWatchedPool() {
+        JavaScriptInProcessPool pool(TypeScriptActionInterface::getAppPool(First), 1);
+        Queue waits();
+        # when the next thread has the lock of the pool, this one waits
+        pool.setWaitObserver(sub (int count) { waits.push(count); });
+        TypeScriptActionInterface::setInProcessServer(pool);
+        return waits;
+    }
+
+    #! The code that stops the waiting event function has the program that it waits for
+    stopWaitTest() {
+        Queue waits = startWatchedPool();
+        hash<auto> second = OnDemandAppProgramsTest::events();
+        Queue stops();
+        hash<auto> first = OnDemandAppProgramsTest::events(new StartingObserver(second.prov, sub () {
+            waits.get(1m);
+            stops.push(OnDemandAppProgramsTest::stopInThread(second.prov));
+        }));
+        on_exit first.prov.stopEvents();
+        assertEq("started", startInThread(first.prov));
+        assertEq("started", first.observer.starts.get(1m));
+        # the event function that has the program still runs
+        assertEq("stopped", stops.get(1m));
+        assertTrue(first.prov.isActive());
+        assertFalse(second.prov.isActive());
+        string program = first.observer.next().program;
+        first.prov.stopEvents();
+        # the stopped one was never called, and the program is free
+        assertEq(program, locate(First).program);
+        assertTrue(second.observer.q.empty());
+        # it can be started again
+        assertEq("started", startInThread(second.prov));
+        assertEq(program, second.observer.next().program);
+        second.prov.stopEvents();
+    }
+
+    #! A stop and the release of the only program at the same time: the program is not lost, whoever comes first
+    stopFreePlaceTest() {
+        Queue waits = startWatchedPool();
+        foreach int i in (xrange(20)) {
+            hash<auto> first = OnDemandAppProgramsTest::events();
+            hash<auto> second = OnDemandAppProgramsTest::events();
+            # also if an assertion fails: an event function would keep the only program
+            on_exit {
+                second.prov.stopEvents();
+                first.prov.stopEvents();
+            }
+            assertEq("started", startInThread(first.prov));
+            string program = first.observer.next().program;
+            assertEq("started", startInThread(second.prov));
+            waits.get(1m);
+            # a third thread waits for the program as well: it gets it in each case
+            Queue third();
+            background sub () {
+                try {
+                    third.push(OnDemandAppProgramsTest::locate(First).program);
+                } catch (hash<ExceptionInfo> ex) {
+                    third.push(ex.err);
+                }
+            }();
+            waits.get(1m);
+            Counter go(1);
+            Queue stops();
+            foreach AbstractDataProvider prov in ((first.prov, second.prov)) {
+                AbstractDataProvider stopped = prov;
+                background sub () {
+                    go.waitForZero();
+                    stops.push(OnDemandAppProgramsTest::stopInThread(stopped));
+                }();
+            }
+            go.dec();
+            assertEq(("stopped", "stopped"), (stops.get(1m), stops.get(1m)), sprintf("round %d", i));
+            assertEq(program, third.get(1m), sprintf("round %d", i));
+            assertFalse(first.prov.isActive() || second.prov.isActive(), sprintf("round %d", i));
+        }
+    }
+
+    #! Another event function that waits for the same program goes on waiting, and gets it
+    stopOtherTest() {
+        Queue waits = startWatchedPool();
+        hash<auto> first = OnDemandAppProgramsTest::events();
+        hash<auto> second = OnDemandAppProgramsTest::events();
+        hash<auto> third = OnDemandAppProgramsTest::events();
+        on_exit {
+            first.prov.stopEvents();
+            third.prov.stopEvents();
+        }
+        assertEq("started", startInThread(first.prov));
+        string program = first.observer.next().program;
+        foreach hash<auto> h in ((second, third)) {
+            assertEq("started", startInThread(h.prov));
+            waits.get(1m);
+        }
+        assertEq("stopped", stopInThread(second.prov));
+        assertFalse(second.prov.isActive());
+        assertTrue(third.prov.isActive());
+        assertTrue(third.observer.q.empty());
+        first.prov.stopEvents();
+        assertEq(program, third.observer.next().program);
+        assertTrue(second.observer.q.empty());
     }
 
     #! The start of an event function in the catalogue's program does not wait for it: an error is late
