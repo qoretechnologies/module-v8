@@ -6,6 +6,10 @@
 
     The \c v8 module allows for the execution and management of JavaScript code in %Qore.
 
+    The module embeds Node.js 22.20 or a newer 22.x, or Node.js 24.3 or newer; configuration stops with an error
+    for other versions.  From these versions on, V8 tells a \c DOMException, such as the reason of an abort, as a
+    native error (see @ref V8::JavaScriptObject::isNativeError() "JavaScriptObject::isNativeError()").
+
     To use the module in a %Qore script, use the \c %%requires directive as follows:
     @code{.py} %requires v8 @endcode
 

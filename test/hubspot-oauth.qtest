@@ -204,9 +204,16 @@ class HubspotOAuthHandler inherits AbstractHttpRequestHandler {
     }
 }
 
-#! An argument of an exception without the status of a response
-hashdecl HubspotOtherErrorInfo {
+#! A typed argument of an exception without the key status_code
+hashdecl HubspotFixtureArg {
     string detail = "no HTTP status";
+}
+
+#! An object as the argument of an exception
+class HubspotFixtureArgObject {
+    public {
+        string detail = "no HTTP status";
+    }
 }
 
 #! Injects a non-HTTP failure through the real request path to verify exception preservation
@@ -576,17 +583,19 @@ class HubspotOAuthTest inherits QUnit::Test {
 
     testRequestErrors() {
         TypeScriptAppRestConnection conn = connection("cms-token");
-        # in a hash and not in a list, where a hash with a declared type next to another one loses its type
+        # in a hash and not in a list, where a hash with a declared type next to another one loses its type; also
+        # a typed hash and an object, which raise an exception for a member that they do not have
         hash<string, auto> args = {
             "a number": 111,
             "a text": "connection failed",
             "none": NOTHING,
             "a list": (1, 2),
             "a hash": {"detail": "no HTTP status"},
-            "a hash with a declared type": <HubspotOtherErrorInfo>{},
+            "a hash with a declared type": <HubspotFixtureArg>{},
+            "an object": new HubspotFixtureArgObject(),
             "another status": {"status_code": 500},
         };
-        assertEq("hash<HubspotOtherErrorInfo>", args."a hash with a declared type".fullType());
+        assertEq("hash<HubspotFixtureArg>", args."a hash with a declared type".fullType());
         foreach auto error_arg in (args.iterator()) {
             HubspotRequestErrorClient client(conn, error_arg);
             *hash<ExceptionInfo> caught;

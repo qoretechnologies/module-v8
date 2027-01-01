@@ -72,6 +72,8 @@ public:
 
     DLLLOCAL bool isConstructor(QoreV8ProgramHelper& v8h) const;
 
+    DLLLOCAL bool isNativeError(QoreV8ProgramHelper& v8h) const;
+
     DLLLOCAL QoreValue callAsFunction(QoreV8ProgramHelper& v8h, const QoreValue js_this, size_t offset = 0,
             const QoreListNode* args = nullptr);
 

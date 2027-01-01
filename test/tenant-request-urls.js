@@ -178,6 +178,13 @@
                 "stream": () => viaFetch(o + "/x", {"method": "POST",
                     "body": (async function* () { for (;;) { yield ""; } })()}),
             },
+            // the first one arrives
+            "headers": {
+                "a value": () => viaHttp({"hostname": "127.0.0.1", "port": port, "path": "/x",
+                    "headers": {"X-Injected": "1"}}),
+                "a line end in a value": () => viaHttp({"hostname": "127.0.0.1", "port": port, "path": "/x",
+                    "headers": {"X-A": "1\r\nX-Injected: 1"}}),
+            },
             // no request is made, except the first one of a redirect
             "refused": {
                 "no scheme": () => viaFetch(otherHost + "/x"),

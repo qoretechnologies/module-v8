@@ -157,7 +157,7 @@ async function runWithTimeout(promise, delay) {
             addTestCase(mode + ": start", \startModeTest(), mode);
             addTestCase(mode + ": a tenant's connection is created", \createTenantTest());
             addTestCase(mode + ": the type of the tenant's identification", \groupTypeTest());
-            addTestCase(mode + ": the host's connection is created", \createHostTest(), mode);
+            addTestCase(mode + ": the host's connection is created", \createHostTest());
             addTestCase(mode + ": an unknown owner is refused", \unknownOwnerTest());
             addTestCase(mode + ": the resolver throws", \resolverThrowsTest());
             addTestCase(mode + ": the host's calls for a connection without an owner", \missingOwnerTest(), mode);
@@ -465,7 +465,7 @@ async function runWithTimeout(promise, delay) {
         }
     }
 
-    createHostTest(string mode) {
+    createHostTest() {
         sandbox_calls = 0;
         resolver_calls = 0;
         TypeScriptAppRestConnection c = host();
@@ -473,9 +473,8 @@ async function runWithTimeout(promise, delay) {
         assertEq((1, 0), (resolver_calls, sandbox_calls));
         assertEq(False, resolver_info.sandboxed);
         assertEq("full", conn("host", {"sandboxed": False, "group_namespace": NOTHING}).getRealOptions().marker);
-        # the app's own error for a required option; the process server gives the function's error without its code
-        assertThrows(mode == "server" ? "TYPESCRIPT-POST-AUTH-ERROR" : "CONNECTION-OPTION-ERROR", "Tenant Required: ",
-                sub () {
+        # the app's own error for a required option, the same with and without the process server
+        assertThrows("CONNECTION-OPTION-ERROR", "Tenant Required: enter your site", sub () {
             new TypeScriptAppRestConnection({"name": "host", "url": "tsrest-tenant-direct-required://x.example.com",
                 "opts": {"token": "x"}, "sandboxed": False});
         });

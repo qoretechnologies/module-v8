@@ -180,9 +180,9 @@ public class TsCreateResultTest inherits QUnit::Test {
         hash<ExceptionInfo> ex = getError(table, recs);
         assertRegex("some records were refused", ex.desc);
         assertFalse(sprintf("%y", ex.arg - "ex").find("made-up-secret") >= 0, table);
-        # another caller than the main system gets these two only
+        # a workspace gets these two only
         list<string> allowed = ("created", "not_created");
-        if (caller == "host") {
+        if (caller != "workspace") {
             allowed += ("name", "message");
         }
         foreach auto arg in (ex.arg, ex.arg.ex.arg) {

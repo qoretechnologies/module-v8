@@ -12,7 +12,9 @@ TypeScript execution uses Node's built-in compiler where available, or the
 
 ## Local builds and tests
 
-Use matching Node headers and libnode. For a separate Node 24 installation,
+Node 22.20 or a newer 22.x, or Node 24.3 or newer, is required; CMake stops
+with an error for other versions. Use matching Node headers and libnode. For a
+separate Node 24 installation,
 set `NODE_INCLUDE_DIR` to its `include/node` directory and `NODE_LIB_DIR`
 to its `lib` directory before configuring. CMake looks for the library with
 the headers' `NODE_MODULE_VERSION` first. With `NODE_LIB_DIR` set it searches

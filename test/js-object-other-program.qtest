@@ -187,6 +187,7 @@ function Box(v) { this.v = v; }
         delete owner;
         assertThrows(Error, sub () { other.getGlobal().id(obj); });
         assertThrows(Error, sub () { obj.toData(); });
+        assertThrows(Error, sub () { obj.isNativeError(); });
         assertEq("number", other.getGlobal().kind(1));
     }
 }

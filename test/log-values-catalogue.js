@@ -23,6 +23,8 @@ exports.actionsCatalogue = {
             "ok": async (obj, opts, ctx) => ({"obj": obj, "opts": ctx.conn_opts}),
             "rejects": async (obj, opts, ctx) => { await later(); throw failure(obj, ctx); },
             "throws": (obj, opts, ctx) => { throw failure(obj, ctx); },
+            // a value that the promise is fulfilled with, whose conversion raises the error of a client
+            "converts": async (obj, opts, ctx) => ({get answer() { throw failure(obj, ctx); }}),
         };
         for (const [name, code] of Object.entries(functions)) {
             api.registerAction({

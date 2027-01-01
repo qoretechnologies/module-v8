@@ -189,6 +189,8 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             case \"update-timeout\":
             case \"update-late\":
             case \"update-cancel\":
+            case \"update-returned\":
+            case \"update-fulfilled\":
             case \"update-cancel-ok\":
             case \"update-cancel-store\":
             case \"update-left-ok\":
@@ -1300,7 +1302,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         on_exit DataProvider::setGlobalLogger(prev);
 
         foreach string kind in ("update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
-            "update-late") {
+            "update-late", "update-returned", "update-fulfilled") {
             hash<auto> rv = connTenant(kind).callFunction("kind", conn(kind), kind);
             assertFalse(sprintf("%y", rv).contains("invented-"), kind);
             assertFalse(sprintf("%y", rv).contains("connection_update"), kind);

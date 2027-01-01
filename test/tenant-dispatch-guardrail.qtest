@@ -37,6 +37,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                     "the load of the master catalogue",
                 "JavaScriptObject global = pgm.getGlobal();": "the registration of a catalogue's apps",
                 "auto v = pgm.getGlobal().exports.qtester.run(": "the catalogue tests",
+                # the load of an app into a program of the master catalogue's in-process pool or of an event function
+                # (loadAppIntoPoolProgram()), in pool clone mode; its callers are reached only by the host
+                # (JavaScriptInProcessPool::execCall(), execEventFunctionDirect())
+                "pgm.getGlobal().exports.actionsCatalogue.loadAppFromPath(TsaiProcessState::CloneApi, path);":
+                    "the load of an app into a pool program",
                 "v.then(sub (auto val) {": "the catalogue tests",
                 # the guard of the functions of the calls (qoretechnologies/qore#6749): it refuses sandboxed code first;
                 # the same line is the call of the interface of tenants' programs, which refuses calls outside clone
