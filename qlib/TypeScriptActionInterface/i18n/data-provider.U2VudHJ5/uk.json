@@ -384,8 +384,8 @@
           "message": "Проєкт для отримання"
         },
         "app.U2VudHJ5.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdElk.desc": {
-          "source": "Select or enter the slug identifier of the project you want to retrieve details for.",
-          "message": "Виберіть або введіть слаг-ідентифікатор проєкту, відомості про який потрібно отримати."
+          "source": "Select or enter the slug identifier of the project you want to retrieve details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Виберіть або введіть слаг-ідентифікатор проєкту, відомості про який потрібно отримати. Для вибору доступні щонайбільше перші 500 проєктів; для іншого введіть його ID."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.display_name": {
           "source": "List project events",
@@ -408,8 +408,8 @@
           "message": "Проєкт, з якого потрібно отримати події"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose events you want to list.",
-          "message": "Виберіть проєкт, події якого потрібно отримати."
+          "source": "Select the project whose events you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, події якого потрібно отримати. Для вибору доступні щонайбільше перші 500 проєктів; для іншого введіть його ID."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.ZnVsbA.display_name": {
           "source": "Full details",
@@ -456,8 +456,8 @@
           "message": "Проєкт, що містить подію"
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.cHJvamVjdElk.desc": {
-          "source": "Select the project that the event belongs to.",
-          "message": "Виберіть проєкт, якому належить подія."
+          "source": "Select the project that the event belongs to. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, якому належить подія. Для вибору доступні щонайбільше перші 500 проєктів; для іншого введіть його ID."
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.ZXZlbnRJZA.display_name": {
           "source": "Event ID",
@@ -492,8 +492,8 @@
           "message": "Проєкт, з якого потрібно отримати проблеми"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose issues you want to list.",
-          "message": "Виберіть проєкт, проблеми якого потрібно відобразити."
+          "source": "Select the project whose issues you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт, проблеми якого потрібно відобразити. Для вибору доступні щонайбільше перші 500 проєктів; для іншого введіть його ID."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cXVlcnk.display_name": {
           "source": "Query filter",
@@ -604,8 +604,8 @@
           "message": "Проєкт, що містить проблему (необов'язково)"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.cHJvamVjdElk.desc": {
-          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization.",
-          "message": "Необов'язково вкажіть проєкт для контексту. Хоча проблеми можна оновлювати лише за ID, надання проєкту може бути корисним для організації."
+          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Необов'язково вкажіть проєкт для контексту. Хоча проблеми можна оновлювати лише за ID, надання проєкту може бути корисним для організації. Для вибору доступні щонайбільше перші 500 проєктів; для іншого введіть його ID."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aXNzdWVJZA.display_name": {
           "source": "Issue ID",
@@ -656,8 +656,8 @@
           "message": "Користувач або команда, яким призначається проблема"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID.",
-          "message": "Призначте проблему конкретному користувачеві або команді для відповідальності. Введіть ідентифікатор (slug) команди (наприклад, \"team:backend\") або ідентифікатор користувача."
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "Призначте проблему конкретному користувачеві або команді для відповідальності. Введіть ідентифікатор (slug) команди (наприклад, \"team:backend\") або ідентифікатор користувача. Залиште порожнім, щоб скасувати призначення проблеми. Для вибору доступні щонайбільше перші 500 команд; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої команди."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",
@@ -752,8 +752,8 @@
           "message": "Слаг команди для отримання"
         },
         "app.U2VudHJ5.action.Z2V0X3RlYW0.option.dGVhbUlk.desc": {
-          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for.",
-          "message": "Введіть слаг команди (URL-сумісний ідентифікатор) команди, відомості про яку потрібно отримати."
+          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for. The list of choices has at most the first 500 teams; for another one, type its ID.",
+          "message": "Введіть слаг команди (URL-сумісний ідентифікатор) команди, відомості про яку потрібно отримати. Для вибору доступні щонайбільше перші 500 команд; для іншої введіть її ID."
         },
         "app.U2VudHJ5.action.bGlzdF9vcmdhbml6YXRpb25faXNzdWVz.display_name": {
           "source": "List organization issues",
@@ -852,8 +852,8 @@
           "message": "Проєкт для відстеження нових проблем"
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cHJvamVjdElk.desc": {
-          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization.",
-          "message": "Виберіть проєкт Sentry, який ви хочете відстежувати. Проєкти представляють окремі програми або сервіси у вашій організації."
+          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Виберіть проєкт Sentry, який ви хочете відстежувати. Проєкти представляють окремі програми або сервіси у вашій організації. Для вибору доступні щонайбільше перші 500 проєктів; для іншого введіть його ID."
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cXVlcnk.display_name": {
           "source": "Query filter",

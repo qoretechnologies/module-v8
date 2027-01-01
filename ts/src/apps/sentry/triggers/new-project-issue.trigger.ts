@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { SENTRY_MAX_PAGE_SIZE, sentryApiClient } from '../helpers/constants';
 import { getSentryProjectAllowedValues } from '../helpers/get-project-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { SentryIssueEventType } from './constants';
 
 const action = 'new_project_issue';
@@ -12,6 +14,7 @@ const options = {
   projectId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSentryProjectAllowedValues,
   },
   query: {
@@ -43,13 +46,14 @@ const NewProjectIssue = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: SentryError,
     });
 
+    const checkedProjectId = typedId(projectId, 'projectId');
     const { query, statsPeriod } = context.opts || {};
 
     const getItems = () => {
       return fetchLatestIssues({
         token,
         organization,
-        projectId,
+        projectId: checkedProjectId,
         query,
         statsPeriod,
       });
@@ -75,12 +79,13 @@ const NewProjectIssue = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: SentryError,
     });
 
+    const checkedProjectId = typedId(projectId, 'projectId');
     const { query, statsPeriod } = context.opts || {};
 
     const issues = await fetchLatestIssues({
       token,
       organization,
-      projectId,
+      projectId: checkedProjectId,
       query,
       statsPeriod,
     });
@@ -110,7 +115,7 @@ const fetchLatestIssues = async (options: {
         previous?: { url: string; cursor: string; results: string };
       };
     }>({
-      path: `/api/0/projects/${organization}/${projectId}/issues/`,
+      path: apiPath`/api/0/projects/${organization}/${typedId(projectId, 'projectId')}/issues/`,
       method: 'GET',
       params: {
         ...(query && { query }),

@@ -4,6 +4,8 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 import { FrontAccountResponseType } from '../response-types/account';
 
 const action = 'get_account';
@@ -13,6 +15,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontAccountAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -33,7 +36,10 @@ const getFrontAccount = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const account = await frontClient.get<Record<string, any>>(`accounts/${accountId}`, { token });
+      const account = await frontClient.get<Record<string, any>>(
+        apiPath`accounts/${typedId(accountId, 'accountId')}`,
+        { token }
+      );
 
       return formatFrontResponse(account);
     } catch (error) {

@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
 import { todoistApiClient } from '../helpers/constants';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_comment_to_project';
 
@@ -14,6 +15,7 @@ const options = {
   project_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -31,6 +33,8 @@ const addCommentToProject = QoreAppCreator.createLocalizedAction<typeof options>
       ErrorClass: TodoistError,
     });
 
+    const checkedProjectId = typedId(project_id, 'project_id');
+
     try {
       const response = await todoistApiClient<{
         results: Record<string, any>[];
@@ -40,7 +44,7 @@ const addCommentToProject = QoreAppCreator.createLocalizedAction<typeof options>
         method: 'POST',
         token,
         body: {
-          project_id,
+          project_id: checkedProjectId,
           content,
         },
       });

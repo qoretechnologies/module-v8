@@ -9,7 +9,8 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontAccountAllowedValues } from '../helpers/get-account-allowed-values';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'remove_contact_from_account';
 
@@ -18,11 +19,13 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontAccountAllowedValues,
+    allowed_values_creatable: true,
   },
   contactIds: {
     type: { type: 'list', element_type: 'string' },
     required: true,
-    get_allowed_values: getFrontContactAllowedValues,
+    get_element_allowed_values: getFrontContactAllowedValues,
+    element_allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,13 +53,10 @@ const removeFrontContactFromAccount = QoreAppCreator.createLocalizedAction<typeo
     });
 
     try {
-      await frontClient.delete(
-        `accounts/${encodePathId(accountId, 'accountId', FrontError)}/contacts`,
-        {
-          token,
-          body: { contact_ids: contactIds },
-        }
-      );
+      await frontClient.delete(apiPath`accounts/${typedId(accountId, 'accountId')}/contacts`, {
+        token,
+        body: { contact_ids: contactIds.map((id: string) => typedId(id, 'contactIds')) },
+      });
 
       return {
         success: true,

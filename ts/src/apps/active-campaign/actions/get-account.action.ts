@@ -4,6 +4,8 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignAccountAllowedValues } from '../helpers/get-account-id-allowed-values';
 import { AccountResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'get_account';
 
@@ -11,6 +13,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignAccountAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -29,7 +32,8 @@ const getAccount = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await activeCampaignClient.get<{ account: Record<string, any> }>(`accounts/${id}`, {
+      const path = apiPath`accounts/${typedId(id, 'id')}`;
+      const response = await activeCampaignClient.get<{ account: Record<string, any> }>(path, {
         token,
         baseUrl: instance_url,
       });

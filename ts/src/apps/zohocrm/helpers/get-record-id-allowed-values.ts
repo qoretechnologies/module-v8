@@ -54,7 +54,7 @@ const mapItemToAllowedValue =
     const displayField = DISPLAY_FIELD_MAP[module];
     const displayName = (displayField && item[displayField]) || item.id;
 
-    const descFields = MODULE_FIELD_KEYS[module].filter((f) => f !== displayField);
+    const descFields = (MODULE_FIELD_KEYS[module] || []).filter((f) => f !== displayField);
 
     const desc =
       descFields.length > 0
@@ -103,6 +103,8 @@ export const getZohoCrmRecordIdAllowedValues: TQoreGetAllowedValuesFunction<
       throw error;
     }
 
-    throw new ZohoCrmError(`Failed to fetch ZohoCRM record IDs: ${extractZohoCrmErrorMessage(error)}`);
+    throw new ZohoCrmError(
+      `Failed to fetch ZohoCRM record IDs: ${extractZohoCrmErrorMessage(error)}`
+    );
   }
 };

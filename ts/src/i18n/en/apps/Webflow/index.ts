@@ -50,7 +50,8 @@ const WebflowAppEn = {
         item: {
           displayName: 'Item',
           shortDesc: 'The item to delete',
-          longDesc: 'Select the specific item you want to delete from the collection',
+          longDesc:
+            'Select the specific item you want to delete from the collection. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item',
         },
         site: {
           displayName: 'Site',
@@ -93,7 +94,8 @@ const WebflowAppEn = {
         item: {
           displayName: 'Item',
           shortDesc: 'The item to retrieve',
-          longDesc: 'Select the specific item you want to retrieve from the collection',
+          longDesc:
+            'Select the specific item you want to retrieve from the collection. The list of choices has at most the 500 items published last; for another one, type its ID',
         },
         site: {
           displayName: 'Site',
@@ -127,7 +129,8 @@ const WebflowAppEn = {
         order: {
           displayName: 'Order',
           shortDesc: 'The order to retrieve',
-          longDesc: 'Select the specific order you want to retrieve information about',
+          longDesc:
+            'Select the specific order you want to retrieve information about. The list of choices has at most the first 500 orders; for another one, type its ID',
         },
       },
     },
@@ -296,7 +299,8 @@ const WebflowAppEn = {
         order: {
           displayName: 'Order',
           shortDesc: 'The order to update',
-          longDesc: 'Select the specific order you want to update the status for',
+          longDesc:
+            'Select the specific order you want to update the status for. The list of choices has at most the first 500 orders; for another one, type its ID. Check it: a wrong ID can hit another order',
         },
         status: {
           displayName: 'Status',
@@ -325,7 +329,8 @@ const WebflowAppEn = {
         items: {
           displayName: 'Items',
           shortDesc: 'The items to publish',
-          longDesc: 'Select one or more items from the collection to publish',
+          longDesc:
+            'Select one or more items from the collection to publish. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item',
         },
         site: {
           displayName: 'Site',
@@ -377,7 +382,8 @@ const WebflowAppEn = {
         item: {
           displayName: 'Item',
           shortDesc: 'The item to update',
-          longDesc: 'Select the specific item you want to update',
+          longDesc:
+            'Select the specific item you want to update. The list of choices has at most the 500 items published last; for another one, type its ID. Check it: a wrong ID can hit another item',
         },
         collection: {
           displayName: 'Collection',

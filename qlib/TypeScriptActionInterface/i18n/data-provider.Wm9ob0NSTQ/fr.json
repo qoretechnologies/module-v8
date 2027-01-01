@@ -588,8 +588,8 @@
           "message": "Filtrer par ID d'enregistrement spécifiques"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.aWRz.desc": {
-          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.",
-          "message": "Liste facultative d'ID d'enregistrement spécifiques à récupérer. Lorsqu'elle est fournie, seuls les enregistrements avec ces ID seront renvoyés. Cela est utile pour récupérer un ensemble spécifique d'enregistrements plutôt que de parcourir tous les enregistrements par pagination."
+          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Liste facultative d'ID d'enregistrement spécifiques à récupérer. Lorsqu'elle est fournie, seuls les enregistrements avec ces ID seront renvoyés. Cela est utile pour récupérer un ensemble spécifique d'enregistrements plutôt que de parcourir tous les enregistrements par pagination. La liste propose au maximum les 600 enregistrements les plus récents ; pour un autre, saisissez son ID."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.c29ydA.display_name": {
           "source": "Sort configuration",
@@ -744,8 +744,8 @@
           "message": "L'identifiant unique de l'enregistrement à mettre à jour"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.",
-          "message": "Saisissez ou sélectionnez l'ID d'enregistrement unique de l'enregistrement à mettre à jour. Les ID d'enregistrement peuvent être récupérés à l'aide de l'API Get Records ou à partir de notifications de webhook. L'enregistrement doit exister dans le module spécifié."
+          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Saisissez ou sélectionnez l'ID d'enregistrement unique de l'enregistrement à mettre à jour. Les ID d'enregistrement peuvent être récupérés à l'aide de l'API Get Records ou à partir de notifications de webhook. L'enregistrement doit exister dans le module spécifié. La liste propose au maximum les 600 enregistrements les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cHJvcGVydGllcw.display_name": {
           "source": "Updated properties",
@@ -792,8 +792,8 @@
           "message": "L'identifiant unique de l'enregistrement à supprimer"
         },
         "app.Wm9ob0NSTQ.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.",
-          "message": "Saisissez ou sélectionnez l'ID d'enregistrement unique de l'enregistrement que vous souhaitez supprimer. Les ID d'enregistrement peuvent être récupérés à l'aide de l'API Get Records. La suppression d'un enregistrement qui a déjà été supprimé entraînera une erreur."
+          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Saisissez ou sélectionnez l'ID d'enregistrement unique de l'enregistrement que vous souhaitez supprimer. Les ID d'enregistrement peuvent être récupérés à l'aide de l'API Get Records. La suppression d'un enregistrement qui a déjà été supprimé entraînera une erreur. La liste propose au maximum les 600 enregistrements les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.display_name": {
           "source": "Get record",
@@ -828,8 +828,8 @@
           "message": "L'identifiant unique de l'enregistrement à récupérer"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.",
-          "message": "Saisissez ou sélectionnez l'identifiant unique de l'enregistrement que vous souhaitez récupérer. Les identifiants d'enregistrements peuvent être obtenus à partir de l'API Get Records, des résultats de recherche ou des notifications de webhook. L'enregistrement doit exister dans le module spécifié."
+          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Saisissez ou sélectionnez l'identifiant unique de l'enregistrement que vous souhaitez récupérer. Les identifiants d'enregistrements peuvent être obtenus à partir de l'API Get Records, des résultats de recherche ou des notifications de webhook. L'enregistrement doit exister dans le module spécifié. La liste propose au maximum les 600 enregistrements les plus récents ; pour un autre, saisissez son ID."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -1076,8 +1076,8 @@
           "message": "ID des enregistrements à marquer"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.cmVjb3Jkcw.desc": {
-          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.",
-          "message": "Liste d'identifiants uniques d'enregistrements auxquels vous souhaitez ajouter des tags. Vous pouvez spécifier un maximum de 500 identifiants d'enregistrements par appel API. Utilisez l'API Get Records ou l'API de recherche pour récupérer des identifiants d'enregistrement valides."
+          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Liste d'identifiants uniques d'enregistrements auxquels vous souhaitez ajouter des tags. Vous pouvez spécifier un maximum de 500 identifiants d'enregistrements par appel API. Utilisez l'API Get Records ou l'API de recherche pour récupérer des identifiants d'enregistrement valides. La liste propose au maximum les 600 enregistrements les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre enregistrement."
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.b3Zlcl93cml0ZQ.display_name": {
           "source": "Overwrite existing tags",

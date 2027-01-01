@@ -540,8 +540,8 @@
           "message": "要刪除的列"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "根據 ID 選擇要從資料表中刪除的特定列。此列將被永久移除。"
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "根據 ID 選擇要從資料表中刪除的特定列。此列將被永久移除。選項最多包含前 500 個列；如需其他列，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他列。"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "要擷取的列"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "透過 ID 選擇要從資料表中擷取的特定列。將傳回此列的所有資料。"
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "透過 ID 選擇要從資料表中擷取的特定列。將傳回此列的所有資料。選項最多包含前 500 個列；如需其他列，請輸入其 ID。"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "要更新的列"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "根據 ID 選擇要更新的特定列。此列的目前值將被修改。"
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "根據 ID 選擇要更新的特定列。此列的目前值將被修改。選項最多包含前 500 個列；如需其他列，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他列。"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

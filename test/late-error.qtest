@@ -9,6 +9,7 @@
 
 %requires v8
 %requires QUnit
+%requires FsUtil
 %requires Logger
 %requires DataProvider
 %requires TypeScriptActionInterface
@@ -78,6 +79,15 @@ class LateErrorTest inherits QUnit::Test {
                 addTestCase(sprintf("%s: %s, then %s", mode, l[0], l[1]), \laterTest(), (mode, l[0], l[1]));
             }
             addTestCase(mode + ": a call gets its result when work of its own fails", \ownTest(), mode);
+            if (mode == "server") {
+                foreach string action in (("throw-timer", "throw-event")) {
+                    addTestCase(sprintf("%s: %s ends the call that waits", mode, action), \waitingTest(), action);
+                }
+                # these start another process, and a later call can run in either one
+                foreach string action in (("throw-timer", "throw-event")) {
+                    addTestCase(sprintf("%s: %s beside another call", mode, action), \besideTest(), action);
+                }
+            }
             if (mode != "server") {
                 addTestCase(mode + ": a logger that refuses the message", \loggerTest());
             }
@@ -203,6 +213,57 @@ async function runWithTimeout(promise, delay) {
             checkLog();
         }
         assertEq(count + 1, thrown());
+    }
+
+    #! An error that nothing catches ends the server's call that waits, at once and not at its time limit
+    waitingTest(string action) {
+        hash<auto> before = call("thrown", "count");
+        checkWaiting(action);
+        # the same process makes the next calls
+        assertEq("next", call("later", "next").label);
+        assertEq(before + {"thrown": before.thrown + 1}, call("thrown", "count"));
+    }
+
+    private checkWaiting(string action) {
+        date start = now_us();
+        try {
+            LateErrorTest::call(action, First);
+            fail("no error");
+        } catch (hash<ExceptionInfo> ex) {
+            assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err);
+            # not the error of a call that reached its limit
+            assertNRegex("timed out", ex.desc);
+            assertRegex("Error in async request \\(promise wait\\)", ex.desc);
+        }
+        # the limit of the call is 10 minutes
+        assertLt(5m, now_us() - start);
+    }
+
+    #! A call that runs at the same time gets its own result
+    besideTest(string action) {
+        TmpDir dir();
+        assertEq((0, 0), (map mkfifo(dir.path + "/" + $1), ("began", "go")));
+        # for writing as well, so that opening them does not wait (on Linux and macOS)
+        File began();
+        began.open2(dir.path + "/began", O_RDWR);
+        File go();
+        go.open2(dir.path + "/go", O_RDWR);
+        Queue q();
+        background sub () {
+            try {
+                q.push(LateErrorTest::call("held", dir.path).label);
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex.err + ": " + ex.desc);
+                began.write("e");
+            }
+        }();
+        {
+            on_exit go.write("x");
+            assertEq("x", began.read(1, 1m), "the other call runs");
+            checkWaiting(action);
+            assertTrue(q.empty(), "the other call still runs");
+        }
+        assertEq(dir.path, q.get(1m));
     }
 
     loggerTest() {

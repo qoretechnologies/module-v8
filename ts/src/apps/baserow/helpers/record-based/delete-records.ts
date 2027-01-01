@@ -1,8 +1,10 @@
 import { TQoreDeleteRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
 import { buildBaserowFilter } from './apply-where-condition';
+import { getBaserowRowIds, inBaserowBatches } from './batches';
 import { getBaserowTableIdByName } from './constants';
 
 export const deleteBaserowRecords: TQoreDeleteRecordsFunction = async (context, where, opts) => {
@@ -30,33 +32,17 @@ export const deleteBaserowRecords: TQoreDeleteRecordsFunction = async (context, 
       filterParams.filters = JSON.stringify(filterGroup);
     }
 
-    const recordsToDelete = await baserowClient.fetchPaginated<{ id: number; [key: string]: any }>({
-      path: `database/rows/table/${tableId}`,
-      token,
-      connectionOptions: { url },
-      params: filterParams,
-      itemsPath: 'results',
-    });
+    const ids = await getBaserowRowIds({ token, url, tableId, params: filterParams });
 
-    if (!recordsToDelete || recordsToDelete.length === 0) {
-      return 0;
-    }
-
-    const items = recordsToDelete.map((record) => record.id);
-
-    await baserowClient.post(
-      `database/rows/table/${tableId}/batch-delete`,
-      { items },
-      {
-        token,
-        connectionOptions: { url },
-        params: {
-          user_field_names: 'true',
-        },
-      }
+    await inBaserowBatches(ids, 'deleted', (batch) =>
+      baserowClient.post(
+        apiPath`database/rows/table/${tableId}/batch-delete`,
+        { items: batch },
+        { token, connectionOptions: { url }, params: { user_field_names: 'true' } }
+      )
     );
 
-    return recordsToDelete.length;
+    return ids.length;
   } catch (error) {
     if (error instanceof BaserowError) {
       throw error;

@@ -4,6 +4,8 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignFormAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { FormResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'get_form';
 
@@ -11,6 +13,7 @@ const options = {
   id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignFormAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -31,7 +34,7 @@ const getForm = QoreAppCreator.createLocalizedAction<typeof options>({
     try {
       const response = await activeCampaignClient.get<{
         form: Record<string, any>;
-      }>(`forms/${id}`, {
+      }>(apiPath`forms/${typedId(id, 'id')}`, {
         token,
         baseUrl: instance_url,
       });

@@ -1,8 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { sentryApiClient } from '../helpers/constants';
 import { getSentryProjectAllowedValues } from '../helpers/get-project-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_project_events';
 
@@ -10,6 +12,7 @@ const options = {
   projectId: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getSentryProjectAllowedValues,
   },
   full: {
@@ -36,6 +39,7 @@ const listProjectEvents = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SentryError,
     });
 
+    const checkedProjectId = typedId(projectId, 'projectId');
     const { full, cursor } = obj || {};
 
     try {
@@ -46,7 +50,7 @@ const listProjectEvents = QoreAppCreator.createLocalizedAction<typeof options>({
           previous?: { url: string; cursor: string; results: string };
         };
       }>({
-        path: `/api/0/projects/${organization}/${projectId}/events/`,
+        path: apiPath`/api/0/projects/${organization}/${checkedProjectId}/events/`,
         method: 'GET',
         params: {
           ...(full && { full: 'true' }),

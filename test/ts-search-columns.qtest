@@ -92,11 +92,16 @@ public class TsSearchColumnsTest inherits QUnit::Test {
             records);
         # a missing column and a column without a value are read alike
         assertEq((NOTHING, "x", NOTHING, NOTHING, 7, "x"), (map $1.note, records));
-        # the module gives an app without conditions no search with a condition: nothing can be left out
-        foreach auto cond in (({"name": "x"}, <DataProviderExpression>{"exp": "==",
-            "args": (<DataProviderFieldReference>{"field": "name"}, "x")})) {
-            assertThrows("DATA-PROVIDER-EXPRESSION-ERROR", sub () { prov.searchRecordsBulk(2, cond); });
+        # the app has no expressions of its own: the module applies a condition to its pages itself, with the generic
+        # expressions of DataProvider, and leaves out only what the condition does not take
+        foreach auto cond in (({"name": "b"}, <DataProviderExpression>{"exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "name"}, "b")})) {
+            assertEq(({"id": 2, "name": "b", "note": "x"},),
+                (map $1, prov.searchRecordsBulk(2, cond).getRecordIterator()), sprintf("%y", cond));
         }
+        # a missing column and a column without a value are alike for a condition too
+        assertEq((1, 3, 4), (map $1.id, prov.searchRecordsBulk(2, <DataProviderExpression>{"exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "note"}, NOTHING)}).getRecordIterator()));
     }
 
     private static AbstractDataProvider getProvider(string connection) {

@@ -5,7 +5,8 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
@@ -19,6 +20,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   status: {
     type: 'string',
@@ -33,6 +35,7 @@ const options = {
   inboxId: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getFrontInboxAllowedValues,
   },
   customFields: {
@@ -70,7 +73,7 @@ const updateFrontConversation = QoreAppCreator.createLocalizedAction<typeof opti
       const body: Record<string, any> = {};
 
       if (status !== undefined) body.status = status;
-      if (inboxId !== undefined) body.inbox_id = inboxId;
+      if (inboxId !== undefined) body.inbox_id = inboxId ? typedId(inboxId, 'inboxId') : inboxId;
       if (customFields !== undefined) body.custom_fields = customFields;
 
       if (Object.keys(body).length === 0) {
@@ -78,7 +81,7 @@ const updateFrontConversation = QoreAppCreator.createLocalizedAction<typeof opti
       }
 
       await frontClient.patch(
-        `conversations/${encodePathId(conversationId, 'conversationId', FrontError)}`,
+        apiPath`conversations/${typedId(conversationId, 'conversationId')}`,
         body,
         { token }
       );

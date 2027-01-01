@@ -468,8 +468,8 @@
           "message": "컬렉터를 생성할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that you want to create a collector for",
-          "message": "컬렉터를 생성할 설문조사 선택"
+          "source": "Select the survey that you want to create a collector for. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "컬렉터를 생성할 설문조사 선택. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 설문조사에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.dHlwZQ.display_name": {
           "source": "Collector type",
@@ -532,8 +532,8 @@
           "message": "수집기 목록을 가져올 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve collectors from",
-          "message": "수집기를 조회할 설문조사를 선택하세요"
+          "source": "Select the survey to retrieve collectors from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "수집기를 조회할 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -568,8 +568,8 @@
           "message": "응답 목록을 가져올 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve responses from",
-          "message": "응답을 조회할 설문조사를 선택하세요"
+          "source": "Select the survey to retrieve responses from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "응답을 조회할 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -604,8 +604,8 @@
           "message": "응답을 포함하는 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the response",
-          "message": "응답이 포함된 설문조사 선택"
+          "source": "Select the survey that contains the response. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "응답이 포함된 설문조사 선택. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.cmVzcG9uc2VfaWQ.display_name": {
           "source": "Response ID",
@@ -652,8 +652,8 @@
           "message": "컬렉터를 포함하는 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "컬렉터가 포함된 설문조사 선택"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "컬렉터가 포함된 설문조사 선택. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -664,8 +664,8 @@
           "message": "조회할 컬렉터"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to get detailed information for",
-          "message": "세부 정보를 조회할 컬렉터 선택"
+          "source": "Select the collector you want to get detailed information for. The list of choices has at most the first 500 collectors; for another one, type its ID",
+          "message": "세부 정보를 조회할 컬렉터 선택. 선택 항목에는 처음 500개까지의 컬렉터만 표시됩니다. 다른 컬렉터는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.display_name": {
           "source": "Get survey",
@@ -688,8 +688,8 @@
           "message": "조회할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get detailed information for",
-          "message": "세부 정보를 가져올 설문조사를 선택하세요"
+          "source": "Select the survey you want to get detailed information for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "세부 정보를 가져올 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9zdXJ2ZXlz.display_name": {
           "source": "List surveys",
@@ -736,8 +736,8 @@
           "message": "보낼 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to send",
-          "message": "보낼 설문조사를 선택하세요"
+          "source": "Select the survey you want to send. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "보낼 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 설문조사에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -748,8 +748,8 @@
           "message": "사용할 이메일 수집기"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the email collector to send the survey through",
-          "message": "설문조사를 발송할 이메일 수집기를 선택하세요"
+          "source": "Select the email collector to send the survey through. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "설문조사를 발송할 이메일 수집기를 선택하세요. 선택 항목에는 처음 500개까지의 컬렉터만 표시됩니다. 다른 컬렉터는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 컬렉터에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3ViamVjdA.display_name": {
           "source": "Email subject",
@@ -880,8 +880,8 @@
           "message": "복사할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to create a copy of",
-          "message": "복사본을 생성할 설문조사를 선택합니다"
+          "source": "Select the survey you want to create a copy of. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "복사본을 생성할 설문조사를 선택합니다. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 설문조사에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -916,8 +916,8 @@
           "message": "컬렉터를 포함하는 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "컬렉터가 포함된 설문조사 선택"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "컬렉터가 포함된 설문조사 선택. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -928,8 +928,8 @@
           "message": "업데이트할 수집기"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to modify",
-          "message": "수정할 수집기를 선택하세요"
+          "source": "Select the collector you want to modify. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "수정할 수집기를 선택하세요. 선택 항목에는 처음 500개까지의 컬렉터만 표시됩니다. 다른 컬렉터는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 컬렉터에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1020,8 +1020,8 @@
           "message": "컬렉터를 포함하는 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "컬렉터가 포함된 설문조사 선택"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "컬렉터가 포함된 설문조사 선택. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -1032,8 +1032,8 @@
           "message": "삭제할 수집기"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to permanently delete",
-          "message": "영구적으로 삭제할 수집기를 선택하세요"
+          "source": "Select the collector you want to permanently delete. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "영구적으로 삭제할 수집기를 선택하세요. 선택 항목에는 처음 500개까지의 컬렉터만 표시됩니다. 다른 컬렉터는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 컬렉터에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.display_name": {
           "source": "Get response counts",
@@ -1056,8 +1056,8 @@
           "message": "응답 수를 조회할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get response counts for",
-          "message": "응답 수를 조회할 설문조사 선택"
+          "source": "Select the survey you want to get response counts for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "응답 수를 조회할 설문조사 선택. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.display_name": {
           "source": "Update contact",
@@ -1080,8 +1080,8 @@
           "message": "업데이트할 연락처의 ID"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to update",
-          "message": "업데이트할 연락처의 고유 식별자"
+          "source": "The unique identifier of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "업데이트할 연락처의 고유 식별자. 선택 항목에는 처음 500개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Zmlyc3RfbmFtZQ.display_name": {
           "source": "First name",
@@ -1152,8 +1152,8 @@
           "message": "삭제할 연락처의 ID"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to delete",
-          "message": "삭제할 연락처의 고유 식별자"
+          "source": "The unique identifier of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "삭제할 연락처의 고유 식별자. 선택 항목에는 처음 500개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1224,8 +1224,8 @@
           "message": "연락처를 추가할 연락처 목록"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9saXN0X2lk.desc": {
-          "source": "The ID of the contact list where contacts will be added",
-          "message": "연락처를 추가할 연락처 목록의 ID"
+          "source": "The ID of the contact list where contacts will be added. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "연락처를 추가할 연락처 목록의 ID. 선택 항목에는 처음 500개까지의 연락처 목록만 표시됩니다. 다른 연락처 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처 목록에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.display_name": {
           "source": "Contact IDs",
@@ -1236,8 +1236,8 @@
           "message": "추가할 연락처"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.desc": {
-          "source": "A list of contact IDs to add to the contact list",
-          "message": "연락처 목록에 추가할 연락처 ID 목록"
+          "source": "A list of contact IDs to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "연락처 목록에 추가할 연락처 ID 목록. 선택 항목에는 처음 500개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.display_name": {
           "source": "Get survey rollup",
@@ -1260,8 +1260,8 @@
           "message": "통계를 가져올 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get aggregated statistics for",
-          "message": "집계된 통계를 가져올 설문조사를 선택하세요"
+          "source": "Select the survey you want to get aggregated statistics for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "집계된 통계를 가져올 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3VzZXJfZGV0YWlscw.display_name": {
           "source": "Get user details",
@@ -1344,8 +1344,8 @@
           "message": "새 응답을 모니터링할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.bmV3X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for completed responses",
-          "message": "완료된 응답을 모니터링할 특정 설문조사를 선택하세요"
+          "source": "Select the specific survey that you want to monitor for completed responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "완료된 응답을 모니터링할 특정 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.display_name": {
           "source": "Response disqualified",
@@ -1368,8 +1368,8 @@
           "message": "탈락된 응답을 모니터링할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for disqualified responses",
-          "message": "탈락된 응답을 모니터링할 특정 설문조사를 선택하세요"
+          "source": "Select the specific survey that you want to monitor for disqualified responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "탈락된 응답을 모니터링할 특정 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.display_name": {
           "source": "Response updated",
@@ -1392,8 +1392,8 @@
           "message": "업데이트된 응답을 모니터링할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for updated responses",
-          "message": "업데이트된 응답을 모니터링할 특정 설문조사를 선택하세요"
+          "source": "Select the specific survey that you want to monitor for updated responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "업데이트된 응답을 모니터링할 특정 설문조사를 선택하세요. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.display_name": {
           "source": "Collector updated",
@@ -1416,8 +1416,8 @@
           "message": "수집기 업데이트를 모니터링할 설문조사"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for collector changes",
-          "message": "수집기 변경 사항을 모니터링할 특정 설문조사를 선택합니다"
+          "source": "Select the specific survey that you want to monitor for collector changes. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "수집기 변경 사항을 모니터링할 특정 설문조사를 선택합니다. 선택 항목에는 처음 500개까지의 설문조사만 표시됩니다. 다른 설문조사는 ID를 입력하세요"
         }
       }
     }

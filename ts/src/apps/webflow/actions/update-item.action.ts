@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { checkPathId, idText } from '../../../global/helpers/path-id';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
 import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowItemUpdateOptions } from '../helpers/get-item-dependent-options';
@@ -26,6 +26,7 @@ const options = {
     required: true,
     depends_on: ['collection'],
     get_allowed_values: getWebflowItemAllowedValues,
+    allowed_values_creatable: true,
   },
   collection: {
     type: 'string',
@@ -84,7 +85,7 @@ const updateItem = QoreAppCreator.createLocalizedAction<typeof options>({
       };
 
       const collectionId = checkPathId(collection, 'collection', WebflowError);
-      const itemId = checkPathId(item, 'item', WebflowError);
+      const itemId = idText(item, 'item', WebflowError);
 
       const response = await webflowWrite((once) =>
         client.collections.items.updateItem(

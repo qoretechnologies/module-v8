@@ -7,6 +7,7 @@ import {
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import {
   getCopperCrmCustomFieldDynamicResponseTypeFunction,
@@ -20,7 +21,7 @@ import { getCopperCrmLeadAllowedValues } from '../helpers/get-lead-allowed-value
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmLeadResponseType } from '../response-types/lead';
-import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_lead';
 
@@ -29,6 +30,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmLeadAllowedValues,
+    allowed_values_creatable: true,
   },
   first_name: {
     type: 'string',
@@ -186,7 +188,7 @@ const UpdateLead = QoreAppCreator.createLocalizedAction<typeof options>({
       ? mapCopperCrmCustomFieldsObjectToArray(obj.custom_fields)
       : [];
 
-    const baseFields = omit(obj, ['custom_fields']);
+    const baseFields = omit(obj, ['custom_fields', 'lead_id']);
 
     const body = {
       ...baseFields,
@@ -195,7 +197,7 @@ const UpdateLead = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TUpdateLeadResponse>({
-        path: apiPath`leads/${lead_id}`,
+        path: apiPath`leads/${typedId(lead_id, 'lead_id')}`,
         method: 'PUT',
         token,
         body,

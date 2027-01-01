@@ -528,8 +528,8 @@
           "message": "Cílový úkol"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "The ClickUp task to add the comment to",
-          "message": "Úkol v ClickUp, ke kterému chcete přidat komentář"
+          "source": "The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Úkol v ClickUp, ke kterému chcete přidat komentář. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.Y29tbWVudF90ZXh0.display_name": {
           "source": "Comment text",
@@ -1164,8 +1164,8 @@
           "message": "Nadřazený úkol"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Parent task to create this as a subtask",
-          "message": "Nadřazený úkol pro vytvoření tohoto úkolu jako podúkolu"
+          "source": "Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Nadřazený úkol pro vytvoření tohoto úkolu jako podúkolu. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -1188,8 +1188,8 @@
           "message": "Propojený úkol"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create a link relationship with",
-          "message": "Úkol, ke kterému se má vytvořit propojení"
+          "source": "Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Úkol, ke kterému se má vytvořit propojení. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -1320,8 +1320,8 @@
           "message": "Úkol k odstranění"
         },
         "app.Q2xpY2tVcA.action.ZGVsZXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to be deleted",
-          "message": "Úkol ClickUp určený ke smazání"
+          "source": "The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Úkol ClickUp určený ke smazání. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.display_name": {
           "source": "Get document",
@@ -1536,8 +1536,8 @@
           "message": "Cílový úkol"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to retrieve",
-          "message": "Úkol ClickUp, který má být získán"
+          "source": "The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Úkol ClickUp, který má být získán. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.aW5jbHVkZV9tYXJrZG93bl9kZXNjcmlwdGlvbg.display_name": {
           "source": "Include markdown description",
@@ -2376,8 +2376,8 @@
           "message": "Cílový úkol"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to update",
-          "message": "Úkol v ClickUp, který má být aktualizován"
+          "source": "The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Úkol v ClickUp, který má být aktualizován. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",
@@ -2520,8 +2520,8 @@
           "message": "Nadřazený úkol"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Updated parent task to make this a subtask",
-          "message": "Aktualizovaný nadřazený úkol pro převedení tohoto úkolu na podúkol"
+          "source": "Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Aktualizovaný nadřazený úkol pro převedení tohoto úkolu na podúkol. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -2544,8 +2544,8 @@
           "message": "Propojený úkol"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create or update a link relationship with",
-          "message": "Úkol, se kterým má být vytvořen nebo aktualizován vztah propojení"
+          "source": "Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Úkol, se kterým má být vytvořen nebo aktualizován vztah propojení. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný úkol"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -2724,8 +2724,8 @@
           "message": "Filtrovat podle konkrétního úkolu"
         },
         "app.Q2xpY2tVcA.action.bmV3X3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "Optional: Only trigger for comments on this specific task",
-          "message": "Volitelné: Spustit pouze pro komentáře k tomuto konkrétnímu úkolu"
+          "source": "Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Volitelné: Spustit pouze pro komentáře k tomuto konkrétnímu úkolu. Nabídka obsahuje nejvýše prvních 500 úkolů; pro jiný zadejte jeho ID"
         },
         "app.Q2xpY2tVcA.action.dGFza191cGRhdGVk.display_name": {
           "source": "Task updated",

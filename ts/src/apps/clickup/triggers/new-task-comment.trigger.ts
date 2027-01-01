@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { Debugger } from '../../../utils/Debugger';
 import { clickUpClient } from '../client';
 import { CLICKUP_APP_NAME, ClickUpError } from '../constants';
@@ -8,6 +9,7 @@ import { getClickUpListIdAllowedValues } from '../helpers/get-list-id-allowed-va
 import { getClickUpSpaceIdAllowedValues } from '../helpers/get-space-id-allowed-values';
 import { getClickUpTaskIdAllowedValues } from '../helpers/get-task-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { clickUpCommentEventInfoType } from '../response-types';
 
 const options = {
@@ -44,6 +46,7 @@ const options = {
     type: 'string',
     required: false,
     preselected: true,
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpTaskIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -65,13 +68,13 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
     const { space, folder, list, task } = context.opts || {};
 
     const webhook = await clickUpClient.post<{ id: string }>(
-      `team/${workspace}/webhook`,
+      apiPath`team/${typedId(workspace, 'workspace')}/webhook`,
       {
         endpoint: url,
         ...(space && { space_id: space }),
         ...(folder && { folder_id: folder }),
         ...(list && { list_id: list }),
-        ...(task && { task_id: task }),
+        ...(task && { task_id: typedId(task, 'task') }),
         events: ['taskCommentPosted'],
       },
       { token }
@@ -92,7 +95,7 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
       throw new ClickUpError('Webhook ID is required for deregistration.');
     }
 
-    await clickUpClient.delete(`webhook/${webhookId}`, { token });
+    await clickUpClient.delete(apiPath`webhook/${webhookId}`, { token });
   },
   format_event_data: async (context, eventData) => {
     const token = context.conn_opts?.token;
@@ -105,16 +108,14 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
 
     try {
       const commentsResponse = await clickUpClient.get<{ comments: any[] }>(
-        `task/${taskId}/comment`,
+        apiPath`task/${taskId}/comment`,
         { token }
       );
 
       const comments = commentsResponse.comments || [];
 
       // Return the specific comment or the first one
-      const comment = commentId
-        ? comments.find((c: any) => c.id === commentId)
-        : comments[0];
+      const comment = commentId ? comments.find((c: any) => c.id === commentId) : comments[0];
 
       return comment || eventData;
     } catch (error) {
@@ -151,7 +152,7 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
 
     try {
       const spacesResponse = await clickUpClient.get<{ spaces: { id: string }[] }>(
-        `team/${workspace}/space`,
+        apiPath`team/${typedId(workspace, 'workspace')}/space`,
         { token }
       );
       const spaces = spacesResponse.spaces || [];
@@ -163,7 +164,7 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
       const space = spaces[0].id;
 
       const listsResponse = await clickUpClient.get<{ lists: { id: string }[] }>(
-        `space/${space}/list`,
+        apiPath`space/${space}/list`,
         { token }
       );
       const lists = listsResponse.lists || [];
@@ -175,7 +176,7 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
       const list = lists[0].id;
 
       const tasksResponse = await clickUpClient.get<{ tasks: { id: string }[] }>(
-        `list/${list}/task`,
+        apiPath`list/${list}/task`,
         { token }
       );
       const tasks = tasksResponse.tasks || [];
@@ -187,7 +188,7 @@ const ClickUpNewTaskComment = QoreAppCreator.createLocalizedTrigger<typeof optio
       const task = tasks[0].id;
 
       const commentsResponse = await clickUpClient.get<{ comments: any[] }>(
-        `task/${task}/comment`,
+        apiPath`task/${task}/comment`,
         { token }
       );
 

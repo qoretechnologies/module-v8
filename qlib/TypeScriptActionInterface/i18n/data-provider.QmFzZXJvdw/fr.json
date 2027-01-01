@@ -540,8 +540,8 @@
           "message": "La ligne à supprimer"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "Sélectionnez la ligne spécifique à supprimer du tableau par son ID. Cette ligne sera supprimée définitivement."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Sélectionnez la ligne spécifique à supprimer du tableau par son ID. Cette ligne sera supprimée définitivement. La liste propose au maximum les 500 premières lignes ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre ligne."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "La ligne à récupérer"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "Sélectionnez la ligne spécifique à récupérer dans la table par son ID. Toutes les données de cette ligne seront renvoyées."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "Sélectionnez la ligne spécifique à récupérer dans la table par son ID. Toutes les données de cette ligne seront renvoyées. La liste propose au maximum les 500 premières lignes ; pour une autre, saisissez son ID."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "La ligne à mettre à jour"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "Sélectionnez la ligne spécifique à mettre à jour par son ID. Les valeurs actuelles de cette ligne seront modifiées."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Sélectionnez la ligne spécifique à mettre à jour par son ID. Les valeurs actuelles de cette ligne seront modifiées. La liste propose au maximum les 500 premières lignes ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre ligne."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

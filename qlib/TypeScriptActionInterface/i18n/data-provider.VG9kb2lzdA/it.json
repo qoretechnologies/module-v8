@@ -372,8 +372,8 @@
           "message": "Il progetto su cui commentare"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fcHJvamVjdA.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project where you want to add the comment.",
-          "message": "Seleziona il progetto Todoist in cui desideri aggiungere il commento."
+          "source": "Select the Todoist project where you want to add the comment. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Seleziona il progetto Todoist in cui desideri aggiungere il commento. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro progetto."
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.display_name": {
           "source": "Add comment to task",
@@ -408,8 +408,8 @@
           "message": "L'attività su cui commentare"
         },
         "app.VG9kb2lzdA.action.YWRkX2NvbW1lbnRfdG9fdGFzaw.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task where you want to add the comment.",
-          "message": "Seleziona l'attività Todoist in cui desideri aggiungere il commento."
+          "source": "Select the Todoist task where you want to add the comment. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "Seleziona l'attività Todoist in cui desideri aggiungere il commento. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra attività."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Byb2plY3Q.display_name": {
           "source": "Create project",
@@ -540,8 +540,8 @@
           "message": "Il progetto per questa attività"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox.",
-          "message": "Seleziona a quale progetto Todoist appartiene questa attività. Se non specificato, l'attività verrà aggiunta alla cartella In arrivo."
+          "source": "Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Seleziona a quale progetto Todoist appartiene questa attività. Se non specificato, l'attività verrà aggiunta alla cartella In arrivo. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro progetto."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee ID",
@@ -680,8 +680,8 @@
           "message": "L'attività da eliminare"
         },
         "app.VG9kb2lzdA.action.ZGVsZXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to permanently delete.",
-          "message": "Seleziona l'attività Todoist che desideri eliminare definitivamente."
+          "source": "Select the Todoist task you want to permanently delete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "Seleziona l'attività Todoist che desideri eliminare definitivamente. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra attività."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.display_name": {
           "source": "Get project collaborators",
@@ -704,8 +704,8 @@
           "message": "Il progetto di cui ottenere i collaboratori"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project to retrieve the list of collaborators.",
-          "message": "Seleziona il progetto Todoist per recuperare l'elenco dei collaboratori."
+          "source": "Select the Todoist project to retrieve the list of collaborators. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona il progetto Todoist per recuperare l'elenco dei collaboratori. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3RfY29sbGFib3JhdG9ycw.option.Y3Vyc29y.display_name": {
           "source": "Cursor",
@@ -752,8 +752,8 @@
           "message": "Il progetto da recuperare"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdF9pZA.desc": {
-          "source": "Select the Todoist project you want to get details for.",
-          "message": "Seleziona il progetto Todoist di cui desideri ottenere i dettagli."
+          "source": "Select the Todoist project you want to get details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Seleziona il progetto Todoist di cui desideri ottenere i dettagli. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.display_name": {
           "source": "Get task",
@@ -776,8 +776,8 @@
           "message": "L'attività da recuperare"
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to get details for.",
-          "message": "Seleziona l'attività Todoist di cui desideri ottenere i dettagli."
+          "source": "Select the Todoist task you want to get details for. The list of choices has at most the first 500 tasks; for another one, type its ID.",
+          "message": "Seleziona l'attività Todoist di cui desideri ottenere i dettagli. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.bGlzdF9sYWJlbHM.display_name": {
           "source": "List labels",
@@ -872,8 +872,8 @@
           "message": "Filtra per progetto"
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Optionally filter sections to only those within a specific project.",
-          "message": "Filtra facoltativamente le sezioni solo a quelle all'interno di un progetto specifico."
+          "source": "Optionally filter sections to only those within a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Filtra facoltativamente le sezioni solo a quelle all'interno di un progetto specifico. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.bGlzdF9zZWN0aW9ucw.option.Y3Vyc29y.display_name": {
           "source": "Cursor",
@@ -944,8 +944,8 @@
           "message": "Filtra per ID attività specifici"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.aWRz.desc": {
-          "source": "Optionally specify a list of task IDs to retrieve only those specific tasks.",
-          "message": "Specifica facoltativamente un elenco di ID attività per recuperare solo quelle attività specifiche."
+          "source": "Optionally specify a list of task IDs to retrieve only those specific tasks. The list of choices has at most the first 500 tasks; for another one, type its ID.",
+          "message": "Specifica facoltativamente un elenco di ID attività per recuperare solo quelle attività specifiche. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -956,8 +956,8 @@
           "message": "Filtra per progetto"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.cHJvamVjdF9pZA.desc": {
-          "source": "Retrieve only tasks from a specific project.",
-          "message": "Recupera solo le attività da un progetto specifico."
+          "source": "Retrieve only tasks from a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Recupera solo le attività da un progetto specifico. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1004,8 +1004,8 @@
           "message": "L'attività da aggiornare"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to modify.",
-          "message": "Seleziona l'attività di Todoist che desideri modificare."
+          "source": "Select the Todoist task you want to modify. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "Seleziona l'attività di Todoist che desideri modificare. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra attività."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.Y29udGVudA.display_name": {
           "source": "Task content",
@@ -1040,8 +1040,8 @@
           "message": "Sposta in un altro progetto"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.cHJvamVjdF9pZA.desc": {
-          "source": "Move the task to a different Todoist project.",
-          "message": "Sposta l'attività in un progetto Todoist diverso."
+          "source": "Move the task to a different Todoist project. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Sposta l'attività in un progetto Todoist diverso. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro progetto."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1168,8 +1168,8 @@
           "message": "L'attività da completare"
         },
         "app.VG9kb2lzdA.action.Y29tcGxldGVfdGFzaw.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to mark as complete.",
-          "message": "Seleziona l'attività di Todoist che desideri contrassegnare come completata."
+          "source": "Select the Todoist task you want to mark as complete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "Seleziona l'attività di Todoist che desideri contrassegnare come completata. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra attività."
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.display_name": {
           "source": "Move task to section",
@@ -1192,8 +1192,8 @@
           "message": "L'attività da spostare"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.dGFza19pZA.desc": {
-          "source": "Select the Todoist task you want to move.",
-          "message": "Seleziona l'attività di Todoist che desideri spostare."
+          "source": "Select the Todoist task you want to move. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.",
+          "message": "Seleziona l'attività di Todoist che desideri spostare. Le opzioni comprendono al massimo le prime 500 attività; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra attività."
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",
@@ -1216,8 +1216,8 @@
           "message": "Progetto di destinazione"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.desc": {
-          "source": "The project where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "Il progetto in cui desideri spostare l'attività. È necessario specificare section_id o project_id."
+          "source": "The project where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.",
+          "message": "Il progetto in cui desideri spostare l'attività. È necessario specificare section_id o project_id. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro progetto."
         },
         "app.VG9kb2lzdA.action.Z2V0X3Rhc2tzX2J5X2ZpbHRlcg.display_name": {
           "source": "Get tasks by filter",
@@ -1312,8 +1312,8 @@
           "message": "Filtra per progetto specifico"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cHJvamVjdF9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event.",
-          "message": "Facoltativamente, monitora solo le attività completate da uno specifico progetto Todoist. Se non specificato, tutte le attività completate in tutti i progetti attiveranno l'evento."
+          "source": "Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "Facoltativamente, monitora solo le attività completate da uno specifico progetto Todoist. Se non specificato, tutte le attività completate in tutti i progetti attiveranno l'evento. Le opzioni comprendono al massimo i primi 500 progetti; per un altro, digita il suo ID."
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.display_name": {
           "source": "Section ID",

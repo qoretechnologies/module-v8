@@ -4,8 +4,10 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { baserowClient } from '../../client';
 import { BaserowError } from '../../constants';
+import { inBaserowBatches } from './batches';
 import { getBaserowTableIdByName } from './constants';
 
 export const createBaserowRecords: TQoreCreateRecordsFunction = async (
@@ -29,19 +31,15 @@ export const createBaserowRecords: TQoreCreateRecordsFunction = async (
     const tableId = await getBaserowTableIdByName({ token, url, tableName: table });
     const items = mapColumnFormatToObject(records);
 
-    const createdRecords = await baserowClient.post<{ items: Record<string, any>[] }>(
-      `database/rows/table/${tableId}/batch`,
-      { items },
-      {
-        token,
-        connectionOptions: { url },
-        params: {
-          user_field_names: 'true',
-        },
-      }
+    const created = await inBaserowBatches(items, 'created', (batch) =>
+      baserowClient.post<{ items: Record<string, any>[] }>(
+        apiPath`database/rows/table/${tableId}/batch`,
+        { items: batch },
+        { token, connectionOptions: { url }, params: { user_field_names: 'true' } }
+      )
     );
 
-    return mapObjectToColumnFormat(createdRecords.items);
+    return mapObjectToColumnFormat(created.flatMap((answer) => answer.items));
   } catch (error) {
     if (error instanceof BaserowError) {
       throw error;

@@ -309,19 +309,19 @@ const ZohoCRMAppEn = {
           type: {
             element_type: {
               fields: {
-              field: {
-                displayName: 'Field name',
-                shortDesc: 'The API name of the field to filter on',
-                longDesc:
-                  'Select or enter the field API name from the module. Available field names can be retrieved using the Fields Metadata API. The field must be searchable to be used in filtering.',
+                field: {
+                  displayName: 'Field name',
+                  shortDesc: 'The API name of the field to filter on',
+                  longDesc:
+                    'Select or enter the field API name from the module. Available field names can be retrieved using the Fields Metadata API. The field must be searchable to be used in filtering.',
+                },
+                value: {
+                  displayName: 'Field value',
+                  shortDesc: 'The value that the field must equal',
+                  longDesc:
+                    'Enter the exact value that the field must equal for the record to match. The comparison uses the "equals" operator, so the field value must match this value exactly.',
+                },
               },
-              value: {
-                displayName: 'Field value',
-                shortDesc: 'The value that the field must equal',
-                longDesc:
-                  'Enter the exact value that the field must equal for the record to match. The comparison uses the "equals" operator, so the field value must match this value exactly.',
-              },
-            },
             },
           },
         },
@@ -365,7 +365,7 @@ const ZohoCRMAppEn = {
           displayName: 'Record ID',
           shortDesc: 'The unique identifier of the record to update',
           longDesc:
-            'Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.',
+            'Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         properties: {
           displayName: 'Updated properties',
@@ -391,7 +391,7 @@ const ZohoCRMAppEn = {
           displayName: 'Record ID',
           shortDesc: 'The unique identifier of the record to delete',
           longDesc:
-            'Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.',
+            'Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
       },
     },
@@ -411,7 +411,7 @@ const ZohoCRMAppEn = {
           displayName: 'Record ID',
           shortDesc: 'The unique identifier of the record to retrieve',
           longDesc:
-            'Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.',
+            'Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.',
         },
       },
     },
@@ -449,7 +449,7 @@ const ZohoCRMAppEn = {
           displayName: 'Record IDs',
           shortDesc: 'Filter by specific record IDs',
           longDesc:
-            'Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.',
+            'Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.',
         },
         sort: {
           displayName: 'Sort configuration',
@@ -595,7 +595,7 @@ const ZohoCRMAppEn = {
           displayName: 'Record IDs',
           shortDesc: 'IDs of the records to tag',
           longDesc:
-            'List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.',
+            'List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         over_write: {
           displayName: 'Overwrite existing tags',

@@ -468,8 +468,8 @@
           "message": "Ankieta, dla której ma zostać utworzony moduł zbierający"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that you want to create a collector for",
-          "message": "Wybierz ankietę, dla której chcesz utworzyć moduł zbierający"
+          "source": "Select the survey that you want to create a collector for. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Wybierz ankietę, dla której chcesz utworzyć moduł zbierający. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej ankiety"
         },
         "app.U3VydmV5TW9ua2V5.action.Y3JlYXRlX2NvbGxlY3Rvcg.option.dHlwZQ.display_name": {
           "source": "Collector type",
@@ -532,8 +532,8 @@
           "message": "Ankieta, dla której mają zostać wyświetlone moduły zbierające"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve collectors from",
-          "message": "Wybierz ankietę, z której mają zostać pobrane moduły zbierające"
+          "source": "Select the survey to retrieve collectors from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę, z której mają zostać pobrane moduły zbierające. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb2xsZWN0b3Jz.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -568,8 +568,8 @@
           "message": "Ankieta, dla której mają zostać wyświetlone odpowiedzi"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey to retrieve responses from",
-          "message": "Wybierz ankietę, z której mają zostać pobrane odpowiedzi"
+          "source": "Select the survey to retrieve responses from. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę, z której mają zostać pobrane odpowiedzi. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9yZXNwb25zZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -604,8 +604,8 @@
           "message": "Ankieta zawierająca odpowiedź"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the response",
-          "message": "Wybierz ankietę zawierającą odpowiedź"
+          "source": "Select the survey that contains the response. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę zawierającą odpowiedź. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNl.option.cmVzcG9uc2VfaWQ.display_name": {
           "source": "Response ID",
@@ -652,8 +652,8 @@
           "message": "Ankieta zawierająca moduł zbierający"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Wybierz ankietę zawierającą moduł zbierający"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę zawierającą moduł zbierający. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -664,8 +664,8 @@
           "message": "Moduł zbierający do pobrania"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to get detailed information for",
-          "message": "Wybierz moduł zbierający, dla którego chcesz pobrać szczegółowe informacje"
+          "source": "Select the collector you want to get detailed information for. The list of choices has at most the first 500 collectors; for another one, type its ID",
+          "message": "Wybierz moduł zbierający, dla którego chcesz pobrać szczegółowe informacje. Do wyboru jest najwyżej pierwszych 500 modułów zbierających; aby użyć innego, wpisz jego ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.display_name": {
           "source": "Get survey",
@@ -688,8 +688,8 @@
           "message": "Ankieta do pobrania"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get detailed information for",
-          "message": "Wybierz ankietę, dla której chcesz pobrać szczegółowe informacje"
+          "source": "Select the survey you want to get detailed information for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę, dla której chcesz pobrać szczegółowe informacje. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9zdXJ2ZXlz.display_name": {
           "source": "List surveys",
@@ -736,8 +736,8 @@
           "message": "Ankieta do wysłania"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to send",
-          "message": "Wybierz ankietę, którą chcesz wysłać"
+          "source": "Select the survey you want to send. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Wybierz ankietę, którą chcesz wysłać. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej ankiety"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -748,8 +748,8 @@
           "message": "Kolektor e-mail do użycia"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the email collector to send the survey through",
-          "message": "Wybierz e-mailowy moduł zbierający, za pośrednictwem którego chcesz wysłać ankietę"
+          "source": "Select the email collector to send the survey through. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Wybierz e-mailowy moduł zbierający, za pośrednictwem którego chcesz wysłać ankietę. Do wyboru jest najwyżej pierwszych 500 modułów zbierających; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego modułu zbierającego"
         },
         "app.U3VydmV5TW9ua2V5.action.c2VuZF9zdXJ2ZXk.option.c3ViamVjdA.display_name": {
           "source": "Email subject",
@@ -880,8 +880,8 @@
           "message": "Ankieta do skopiowania"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to create a copy of",
-          "message": "Wybierz ankietę, którą chcesz skopiować"
+          "source": "Select the survey you want to create a copy of. The list of choices has at most the first 500 surveys; for another one, type its ID. Check it: a wrong ID can hit another survey",
+          "message": "Wybierz ankietę, którą chcesz skopiować. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej ankiety"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29weV9zdXJ2ZXk.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -916,8 +916,8 @@
           "message": "Ankieta zawierająca moduł zbierający"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Wybierz ankietę zawierającą moduł zbierający"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę zawierającą moduł zbierający. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -928,8 +928,8 @@
           "message": "Kolektor do zaktualizowania"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to modify",
-          "message": "Wybierz kolektor, który chcesz zmodyfikować"
+          "source": "Select the collector you want to modify. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Wybierz kolektor, który chcesz zmodyfikować. Do wyboru jest najwyżej pierwszych 500 modułów zbierających; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego modułu zbierającego"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbGxlY3Rvcg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1020,8 +1020,8 @@
           "message": "Ankieta zawierająca moduł zbierający"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey that contains the collector",
-          "message": "Wybierz ankietę zawierającą moduł zbierający"
+          "source": "Select the survey that contains the collector. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę zawierającą moduł zbierający. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.display_name": {
           "source": "Collector",
@@ -1032,8 +1032,8 @@
           "message": "Moduł zbierający do usunięcia"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbGxlY3Rvcg.option.Y29sbGVjdG9yX2lk.desc": {
-          "source": "Select the collector you want to permanently delete",
-          "message": "Wybierz moduł zbierający, który chcesz trwale usunąć"
+          "source": "Select the collector you want to permanently delete. The list of choices has at most the first 500 collectors; for another one, type its ID. Check it: a wrong ID can hit another collector",
+          "message": "Wybierz moduł zbierający, który chcesz trwale usunąć. Do wyboru jest najwyżej pierwszych 500 modułów zbierających; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego modułu zbierającego"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.display_name": {
           "source": "Get response counts",
@@ -1056,8 +1056,8 @@
           "message": "Ankieta, dla której ma zostać pobrana liczba odpowiedzi"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3Jlc3BvbnNlX2NvdW50cw.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get response counts for",
-          "message": "Wybierz ankietę, dla której chcesz pobrać liczbę odpowiedzi"
+          "source": "Select the survey you want to get response counts for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę, dla której chcesz pobrać liczbę odpowiedzi. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.display_name": {
           "source": "Update contact",
@@ -1080,8 +1080,8 @@
           "message": "Identyfikator kontaktu do zaktualizowania"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to update",
-          "message": "Unikalny identyfikator kontaktu, który chcesz zaktualizować"
+          "source": "The unique identifier of the contact you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Unikalny identyfikator kontaktu, który chcesz zaktualizować. Do wyboru jest najwyżej pierwszych 500 kontaktów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego kontaktu"
         },
         "app.U3VydmV5TW9ua2V5.action.dXBkYXRlX2NvbnRhY3Q.option.Zmlyc3RfbmFtZQ.display_name": {
           "source": "First name",
@@ -1152,8 +1152,8 @@
           "message": "Identyfikator kontaktu do usunięcia"
         },
         "app.U3VydmV5TW9ua2V5.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdF9pZA.desc": {
-          "source": "The unique identifier of the contact you want to delete",
-          "message": "Unikalny identyfikator kontaktu, który chcesz usunąć"
+          "source": "The unique identifier of the contact you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Unikalny identyfikator kontaktu, który chcesz usunąć. Do wyboru jest najwyżej pierwszych 500 kontaktów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego kontaktu"
         },
         "app.U3VydmV5TW9ua2V5.action.bGlzdF9jb250YWN0X2xpc3Rz.display_name": {
           "source": "List contact lists",
@@ -1224,8 +1224,8 @@
           "message": "Lista kontaktów, do której mają zostać dodane kontakty"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9saXN0X2lk.desc": {
-          "source": "The ID of the contact list where contacts will be added",
-          "message": "Identyfikator listy kontaktów, do której zostaną dodane kontakty"
+          "source": "The ID of the contact list where contacts will be added. The list of choices has at most the first 500 contact lists; for another one, type its ID. Check it: a wrong ID can hit another contact list",
+          "message": "Identyfikator listy kontaktów, do której zostaną dodane kontakty. Do wyboru jest najwyżej pierwszych 500 list kontaktów; aby użyć innej, wpisz jej ID. Sprawdź go: błędny ID może dotyczyć innej listy kontaktów"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.display_name": {
           "source": "Contact IDs",
@@ -1236,8 +1236,8 @@
           "message": "Kontakty do dodania"
         },
         "app.U3VydmV5TW9ua2V5.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.Y29udGFjdF9pZHM.desc": {
-          "source": "A list of contact IDs to add to the contact list",
-          "message": "Lista identyfikatorów kontaktów do dodania do listy kontaktów"
+          "source": "A list of contact IDs to add to the contact list. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Lista identyfikatorów kontaktów do dodania do listy kontaktów. Do wyboru jest najwyżej pierwszych 500 kontaktów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego kontaktu"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.display_name": {
           "source": "Get survey rollup",
@@ -1260,8 +1260,8 @@
           "message": "Ankieta, dla której mają zostać pobrane statystyki"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3N1cnZleV9yb2xsdXA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the survey you want to get aggregated statistics for",
-          "message": "Wybierz ankietę, dla której chcesz pobrać zagregowane statystyki"
+          "source": "Select the survey you want to get aggregated statistics for. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz ankietę, dla której chcesz pobrać zagregowane statystyki. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Z2V0X3VzZXJfZGV0YWlscw.display_name": {
           "source": "Get user details",
@@ -1344,8 +1344,8 @@
           "message": "Ankieta do monitorowania pod kątem nowych odpowiedzi"
         },
         "app.U3VydmV5TW9ua2V5.action.bmV3X3Jlc3BvbnNl.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for completed responses",
-          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem wypełnionych odpowiedzi"
+          "source": "Select the specific survey that you want to monitor for completed responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem wypełnionych odpowiedzi. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.display_name": {
           "source": "Response disqualified",
@@ -1368,8 +1368,8 @@
           "message": "Ankieta do monitorowania zdyskwalifikowanych odpowiedzi"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfZGlzcXVhbGlmaWVk.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for disqualified responses",
-          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem zdyskwalifikowanych odpowiedzi"
+          "source": "Select the specific survey that you want to monitor for disqualified responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem zdyskwalifikowanych odpowiedzi. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.display_name": {
           "source": "Response updated",
@@ -1392,8 +1392,8 @@
           "message": "Ankieta do monitorowania zaktualizowanych odpowiedzi"
         },
         "app.U3VydmV5TW9ua2V5.action.cmVzcG9uc2VfdXBkYXRlZA.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for updated responses",
-          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem zaktualizowanych odpowiedzi"
+          "source": "Select the specific survey that you want to monitor for updated responses. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem zaktualizowanych odpowiedzi. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.display_name": {
           "source": "Collector updated",
@@ -1416,8 +1416,8 @@
           "message": "Ankieta do monitorowania aktualizacji modułów zbierających"
         },
         "app.U3VydmV5TW9ua2V5.action.Y29sbGVjdG9yX3VwZGF0ZWQ.option.c3VydmV5X2lk.desc": {
-          "source": "Select the specific survey that you want to monitor for collector changes",
-          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem zmian modułów zbierających"
+          "source": "Select the specific survey that you want to monitor for collector changes. The list of choices has at most the first 500 surveys; for another one, type its ID",
+          "message": "Wybierz konkretną ankietę, którą chcesz monitorować pod kątem zmian modułów zbierających. Do wyboru jest najwyżej pierwszych 500 ankiet; aby użyć innej, wpisz jej ID"
         }
       }
     }

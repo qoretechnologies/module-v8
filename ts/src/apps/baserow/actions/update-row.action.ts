@@ -5,6 +5,7 @@ import { baserowClient } from '../client';
 import { BASEROW_APP_NAME, BaserowError } from '../constants';
 import { getBaserowTableAllowedValues } from '../helpers/get-table-allowed-values';
 import { getBaserowTableRowsAllowedValues } from '../helpers/get-table-row-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import {
   getBaserowTableColumnOptions,
   getBaserowTableColumnsResponseType,
@@ -23,6 +24,7 @@ const options = {
   row: {
     type: 'number',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBaserowTableRowsAllowedValues,
     depends_on: ['table'],
   },
@@ -48,13 +50,11 @@ const updateRow = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await baserowClient.patch<{ id: string }>(apiPath`database/rows/table/${table}/${row}`, data, {
-        token,
-        connectionOptions: { url },
-        params: {
-          user_field_names: 'true',
-        },
-      });
+      const response = await baserowClient.patch<{ id: string }>(
+        apiPath`database/rows/table/${table}/${typedId(row, 'row')}`,
+        data,
+        { token, connectionOptions: { url }, params: { user_field_names: 'true' } }
+      );
 
       return response;
     } catch (error) {

@@ -5,6 +5,7 @@ import { mauticClient } from '../client';
 import { getMauticContactsAllowedValues } from '../helpers';
 import { MauticContactResponseType, TMauticContact } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_contact';
 
@@ -13,6 +14,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticContactsAllowedValues,
+    allowed_values_creatable: true,
   },
   email: {
     type: 'string',
@@ -118,7 +120,7 @@ const updateContact = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await mauticClient.patch<{ contact: TMauticContact }>(
-        apiPath`contacts/${contact}/edit`,
+        apiPath`contacts/${typedId(contact, 'contact')}/edit`,
         {
           ...(email && { email }),
           ...(firstname && { firstname }),

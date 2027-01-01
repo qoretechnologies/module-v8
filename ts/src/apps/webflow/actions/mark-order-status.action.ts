@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { OrdersRefundRequestReason } from 'webflow-api/api';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { checkPathId, idText } from '../../../global/helpers/path-id';
 import { WEBFLOW_APP_NAME, WebflowError } from '../constants';
 import { createWebflowClient, webflowWrite } from '../helpers/constants';
 import { getWebflowOrderIdAllowedValues } from '../helpers/get-order-id-allowed-values';
@@ -41,6 +42,7 @@ const options = {
     required: true,
     depends_on: ['site'],
     get_allowed_values: getWebflowOrderIdAllowedValues,
+    allowed_values_creatable: true,
   },
   status: {
     type: 'string',
@@ -85,13 +87,16 @@ const markOrderStatus = QoreAppCreator.createLocalizedAction<
     try {
       const client = createWebflowClient(token);
 
+      const siteId = checkPathId(site, 'site', WebflowError);
+      const orderId = idText(order, 'order', WebflowError);
+
       let response;
 
       if (status === 'fulfilled') {
         response = await webflowWrite((once) =>
           client.orders.updateFulfill(
-            site,
-            order,
+            siteId,
+            orderId,
             {
               sendOrderFulfilledEmail,
             },
@@ -99,12 +104,14 @@ const markOrderStatus = QoreAppCreator.createLocalizedAction<
           )
         );
       } else if (status === 'unfulfilled') {
-        response = await webflowWrite((once) => client.orders.updateUnfulfill(site, order, once));
+        response = await webflowWrite((once) =>
+          client.orders.updateUnfulfill(siteId, orderId, once)
+        );
       } else if (status === 'refunded') {
         response = await webflowWrite((once) =>
           client.orders.refund(
-            site,
-            order,
+            siteId,
+            orderId,
             {
               ...(reason && { reason }),
             },

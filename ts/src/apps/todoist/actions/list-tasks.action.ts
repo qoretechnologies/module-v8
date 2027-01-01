@@ -6,6 +6,7 @@ import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-v
 import { getTodoistSectionAllowedValues } from '../helpers/get-section-allowed-values';
 import { getTodoistLabelAllowedValues } from '../helpers/get-label-allowed-values';
 import { getTodoistTaskAllowedValues } from '../helpers/get-task-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_tasks';
 
@@ -30,6 +31,7 @@ const options = {
   project_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
   },
   section_id: {
@@ -56,7 +58,9 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: TodoistError,
     });
 
-    const { cursor, limit = 50, section_id, project_id, label } = obj || {};
+    const { cursor, limit = 50, ids, section_id, project_id, label } = obj || {};
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
+    const checkedIds = ids?.length ? ids.map((id) => typedId(id, 'ids')).join(',') : undefined;
 
     try {
       const response = await todoistApiClient<{
@@ -67,10 +71,11 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
         method: 'GET',
         params: {
           limit,
+          ...(checkedIds && { ids: checkedIds }),
           ...(label && { label }),
           ...(cursor && { cursor }),
           ...(section_id && { section_id }),
-          ...(project_id && { project_id }),
+          ...(checkedProjectId && { project_id: checkedProjectId }),
         },
         token,
       });

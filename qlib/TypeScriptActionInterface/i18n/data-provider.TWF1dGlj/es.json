@@ -564,8 +564,8 @@
           "message": "El contacto para recuperar"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to get details for",
-          "message": "Seleccione el contacto del que desea obtener detalles"
+          "source": "Select the contact that you want to get details for. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Seleccione el contacto del que desea obtener detalles. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29udGFjdHM.display_name": {
           "source": "Get many contacts",
@@ -692,8 +692,8 @@
           "message": "El contacto a actualizar"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to update",
-          "message": "Seleccione el contacto que desea actualizar"
+          "source": "Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea actualizar. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "Email address",
@@ -908,8 +908,8 @@
           "message": "El contacto que se eliminará"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to delete",
-          "message": "Seleccione el contacto que desea eliminar"
+          "source": "Select the contact that you want to delete. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea eliminar. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.display_name": {
           "source": "Edit contact points",
@@ -932,8 +932,8 @@
           "message": "El contacto al que se modificarán los puntos"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose points you want to modify",
-          "message": "Seleccione el contacto cuyos puntos desea modificar"
+          "source": "Select the contact whose points you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto cuyos puntos desea modificar. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.ZWRpdF9jb250YWN0X3BvaW50cw.option.b3BlcmF0aW9u.display_name": {
           "source": "Operation",
@@ -988,8 +988,8 @@
           "message": "El contacto cuyo estado de DNC se modificará"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact whose DNC status you want to modify",
-          "message": "Seleccione el contacto cuyo estado de DNC desea modificar"
+          "source": "Select the contact whose DNC status you want to modify. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto cuyo estado de DNC desea modificar. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.ZWRpdF9kb19ub3RfY29udGFjdA.option.Y2hhbm5lbA.display_name": {
           "source": "Channel",
@@ -1088,8 +1088,8 @@
           "message": "La plantilla de correo electrónico a enviar"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.ZW1haWw.desc": {
-          "source": "Select the Mautic email template that you want to send",
-          "message": "Seleccione la plantilla de correo electrónico de Mautic que desea enviar"
+          "source": "Select the Mautic email template that you want to send. The list of choices has at most the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "Seleccione la plantilla de correo electrónico de Mautic que desea enviar. Las opciones incluyen como máximo los primeros 500 correos electrónicos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro correo electrónico"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1100,8 +1100,8 @@
           "message": "El contacto al que enviar el correo electrónico"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19jb250YWN0.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to send the email to",
-          "message": "Seleccione el contacto al que desea enviar el correo electrónico"
+          "source": "Select the contact that you want to send the email to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto al que desea enviar el correo electrónico. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.Y3JlYXRlX2NvbXBhbnk.display_name": {
           "source": "Create company",
@@ -1292,8 +1292,8 @@
           "message": "La empresa que se recuperará"
         },
         "app.TWF1dGlj.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to get details for",
-          "message": "Seleccione la empresa de la que desea obtener detalles"
+          "source": "Select the company that you want to get details for. The list of choices has at most the first 500 companies; for another one, type its ID",
+          "message": "Seleccione la empresa de la que desea obtener detalles. Las opciones incluyen como máximo las primeras 500 empresas; para otra, escriba su ID"
         },
         "app.TWF1dGlj.action.Z2V0X21hbnlfY29tcGFuaWVz.display_name": {
           "source": "Get many companies",
@@ -1408,8 +1408,8 @@
           "message": "La empresa a actualizar"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to update",
-          "message": "Seleccione la empresa que desea actualizar"
+          "source": "Select the company that you want to update. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Seleccione la empresa que desea actualizar. Las opciones incluyen como máximo las primeras 500 empresas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra empresa"
         },
         "app.TWF1dGlj.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueW5hbWU.display_name": {
           "source": "Company name",
@@ -1588,8 +1588,8 @@
           "message": "La empresa que se eliminará"
         },
         "app.TWF1dGlj.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to delete",
-          "message": "Seleccione la empresa que desea eliminar"
+          "source": "Select the company that you want to delete. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Seleccione la empresa que desea eliminar. Las opciones incluyen como máximo las primeras 500 empresas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra empresa"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.display_name": {
           "source": "Add contact to company",
@@ -1612,8 +1612,8 @@
           "message": "La empresa a la que se añadirá el contacto"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to associate the contact with",
-          "message": "Seleccione la empresa con la que desea asociar el contacto"
+          "source": "Select the company that you want to associate the contact with. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Seleccione la empresa con la que desea asociar el contacto. Las opciones incluyen como máximo las primeras 500 empresas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra empresa"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1624,8 +1624,8 @@
           "message": "El contacto que se añadirá a la empresa"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY29tcGFueQ.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to associate with the company",
-          "message": "Seleccione el contacto que desea asociar con la empresa"
+          "source": "Select the contact that you want to associate with the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea asociar con la empresa. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.display_name": {
           "source": "Remove contact from company",
@@ -1648,8 +1648,8 @@
           "message": "La empresa de la que eliminar el contacto"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29tcGFueQ.desc": {
-          "source": "Select the company that you want to remove the contact from",
-          "message": "Seleccione la empresa de la que desea eliminar el contacto"
+          "source": "Select the company that you want to remove the contact from. The list of choices has at most the first 500 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Seleccione la empresa de la que desea eliminar el contacto. Las opciones incluyen como máximo las primeras 500 empresas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra empresa"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1660,8 +1660,8 @@
           "message": "El contacto a eliminar de la empresa"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jb21wYW55.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the company",
-          "message": "Seleccione el contacto que desea eliminar de la empresa"
+          "source": "Select the contact that you want to remove from the company. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea eliminar de la empresa. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.display_name": {
           "source": "Add contact to campaign",
@@ -1684,8 +1684,8 @@
           "message": "La campaña a la que se añadirá el contacto"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to add the contact to",
-          "message": "Seleccione la campaña a la que desea añadir el contacto"
+          "source": "Select the campaign that you want to add the contact to. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "Seleccione la campaña a la que desea añadir el contacto. Las opciones incluyen como máximo las primeras 500 campañas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra campaña"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1696,8 +1696,8 @@
           "message": "El contacto que se añadirá a la campaña"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fY2FtcGFpZ24.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the campaign",
-          "message": "Seleccione el contacto que desea añadir a la campaña"
+          "source": "Select the contact that you want to add to the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea añadir a la campaña. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.display_name": {
           "source": "Remove contact from campaign",
@@ -1720,8 +1720,8 @@
           "message": "La campaña de la que eliminar el contacto"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y2FtcGFpZ24.desc": {
-          "source": "Select the campaign that you want to remove the contact from",
-          "message": "Seleccione la campaña de la que desea eliminar el contacto"
+          "source": "Select the campaign that you want to remove the contact from. The list of choices has at most the first 500 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign",
+          "message": "Seleccione la campaña de la que desea eliminar el contacto. Las opciones incluyen como máximo las primeras 500 campañas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra campaña"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1732,8 +1732,8 @@
           "message": "El contacto a eliminar de la campaña"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9jYW1wYWlnbg.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the campaign",
-          "message": "Seleccione el contacto que desea eliminar de la campaña"
+          "source": "Select the contact that you want to remove from the campaign. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea eliminar de la campaña. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.display_name": {
           "source": "Add contact to segment",
@@ -1756,8 +1756,8 @@
           "message": "El segmento al que se añadirá el contacto"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to add the contact to",
-          "message": "Seleccione el segmento al que desea añadir el contacto"
+          "source": "Select the segment that you want to add the contact to. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "Seleccione el segmento al que desea añadir el contacto. Las opciones incluyen como máximo los primeros 500 segmentos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro segmento"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1768,8 +1768,8 @@
           "message": "El contacto que se añadirá al segmento"
         },
         "app.TWF1dGlj.action.YWRkX2NvbnRhY3RfdG9fc2VnbWVudA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add to the segment",
-          "message": "Seleccione el contacto que desea añadir al segmento"
+          "source": "Select the contact that you want to add to the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea añadir al segmento. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.display_name": {
           "source": "Remove contact from segment",
@@ -1792,8 +1792,8 @@
           "message": "El segmento del que eliminar el contacto"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.c2VnbWVudA.desc": {
-          "source": "Select the segment that you want to remove the contact from",
-          "message": "Seleccione el segmento del que desea eliminar el contacto"
+          "source": "Select the segment that you want to remove the contact from. The list of choices has at most the first 500 segments; for another one, type its ID. Check it: a wrong ID can hit another segment",
+          "message": "Seleccione el segmento del que desea eliminar el contacto. Las opciones incluyen como máximo los primeros 500 segmentos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro segmento"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -1804,8 +1804,8 @@
           "message": "El contacto a eliminar del segmento"
         },
         "app.TWF1dGlj.action.cmVtb3ZlX2NvbnRhY3RfZnJvbV9zZWdtZW50.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove from the segment",
-          "message": "Seleccione el contacto que desea eliminar del segmento"
+          "source": "Select the contact that you want to remove from the segment. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Seleccione el contacto que desea eliminar del segmento. Las opciones incluyen como máximo los primeros 500 contactos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro contacto"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.display_name": {
           "source": "Send email to segment",
@@ -1828,8 +1828,8 @@
           "message": "El correo electrónico de segmento a enviar"
         },
         "app.TWF1dGlj.action.c2VuZF9lbWFpbF90b19zZWdtZW50.option.ZW1haWw.desc": {
-          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment.",
-          "message": "Seleccione el correo electrónico de segmento que desea enviar. Debe ser un correo electrónico de tipo \"list\" asociado con un segmento."
+          "source": "Select the segment email that you want to send. This must be a \"list\" type email associated with a segment. The list of choices has at most the segment emails among the first 500 emails; for another one, type its ID. Check it: a wrong ID can hit another email",
+          "message": "Seleccione el correo electrónico de segmento que desea enviar. Debe ser un correo electrónico de tipo \"list\" asociado con un segmento. Las opciones incluyen como máximo los correos electrónicos de segmento que hay entre los primeros 500 correos electrónicos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro correo electrónico"
         }
       }
     }

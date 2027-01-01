@@ -5,7 +5,9 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
+import { typedId } from '../helpers/typed-id';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
@@ -18,6 +20,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   limit: {
     type: 'integer',
@@ -49,7 +52,7 @@ const listFrontConversationComments = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       const comments = await frontClient.fetchPaginated<Record<string, any>>({
-        path: `conversations/${conversationId}/comments`,
+        path: apiPath`conversations/${typedId(conversationId, 'conversationId')}/comments`,
         token,
         maxResults: limit || 50,
       });

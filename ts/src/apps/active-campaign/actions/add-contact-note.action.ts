@@ -4,6 +4,7 @@ import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignContactAllowedValues } from '../helpers/get-contact-id-allowed-values';
 import { ContactNoteResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contact_note';
 
@@ -15,6 +16,7 @@ const options = {
   contact: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignContactAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -37,7 +39,7 @@ const addContactNote = QoreAppCreator.createLocalizedAction<typeof options>({
         note: {
           reltype: 'Subscriber',
           note,
-          relid: contact,
+          relid: typedId(contact, 'contact'),
         },
       }, {
         token,

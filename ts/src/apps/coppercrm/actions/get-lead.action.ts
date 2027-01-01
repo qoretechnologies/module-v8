@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import {
   getCopperCrmCustomFieldDynamicResponseTypeFunction,
@@ -14,6 +15,7 @@ import {
 } from '../helpers/get-custom-fields';
 import { getCopperCrmLeadAllowedValues } from '../helpers/get-lead-allowed-values';
 import { CopperCrmLeadResponseType } from '../response-types/lead';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_lead';
 
@@ -22,6 +24,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmLeadAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -48,7 +51,7 @@ const GetLead = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TGetLeadResponse>({
-        path: `leads/${lead_id}`,
+        path: apiPath`leads/${typedId(lead_id, 'lead_id')}`,
         method: 'GET',
         token,
       });

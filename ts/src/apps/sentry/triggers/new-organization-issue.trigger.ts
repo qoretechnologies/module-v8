@@ -1,6 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { SENTRY_MAX_PAGE_SIZE, sentryApiClient } from '../helpers/constants';
 import { SentryIssueEventType } from './constants';
@@ -99,7 +100,7 @@ const fetchLatestIssues = async (options: {
         previous?: { url: string; cursor: string; results: string };
       };
     }>({
-      path: `/api/0/organizations/${organization}/issues/`,
+      path: apiPath`/api/0/organizations/${organization}/issues/`,
       method: 'GET',
       params: {
         ...(query && { query }),

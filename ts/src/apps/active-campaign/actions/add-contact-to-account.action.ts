@@ -5,6 +5,7 @@ import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignContactAllowedValues } from '../helpers/get-contact-id-allowed-values';
 import { getActiveCampaignAccountAllowedValues } from '../helpers/get-account-id-allowed-values';
 import { AccountContactResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contact_to_account';
 
@@ -12,11 +13,13 @@ const options = {
   account: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignAccountAllowedValues,
   },
   contact: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignContactAllowedValues,
   },
   jobTitle: {
@@ -44,8 +47,8 @@ const addContactToAccount = QoreAppCreator.createLocalizedAction<typeof options>
     try {
       const response = await activeCampaignClient.post<{ accountContact: Record<string, any> }>(`accountContacts`, {
         accountContact: {
-          account,
-          contact,
+          account: typedId(account, 'account'),
+          contact: typedId(contact, 'contact'),
           ...(jobTitle && { jobTitle }),
         },
       }, {

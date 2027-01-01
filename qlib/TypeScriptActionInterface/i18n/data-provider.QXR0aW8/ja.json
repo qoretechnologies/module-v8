@@ -504,8 +504,8 @@
           "message": "オブジェクトタイプを選択"
         },
         "app.QXR0aW8.action.Y3JlYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace.",
-          "message": "新しいレコードを作成するオブジェクトタイプを選択します。これは Attio ワークスペース内のカスタムオブジェクトまたは標準オブジェクトです。"
+          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "新しいレコードを作成するオブジェクトタイプを選択します。これは Attio ワークスペース内のカスタムオブジェクトまたは標準オブジェクトです。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のオブジェクトに影響することがあります。"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.display_name": {
           "source": "Find object records",
@@ -528,8 +528,8 @@
           "message": "検索対象のAttioオブジェクト"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to search in.",
-          "message": "検索対象のAttioオブジェクトタイプのAPIスラグ。"
+          "source": "The API slug of the Attio object type to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "検索対象のAttioオブジェクトタイプのAPIスラグ。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -644,8 +644,8 @@
           "message": "更新する Attio オブジェクト"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type containing the record to update.",
-          "message": "更新するレコードが含まれる Attio オブジェクトタイプの API スラグ。"
+          "source": "The API slug of the Attio object type containing the record to update. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "更新するレコードが含まれる Attio オブジェクトタイプの API スラグ。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のオブジェクトに影響することがあります。"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -656,8 +656,8 @@
           "message": "更新するレコードの ID"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "The unique identifier of the record to update.",
-          "message": "更新するレコードの一意の識別子。"
+          "source": "The unique identifier of the record to update. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "更新するレコードの一意の識別子。選択肢に表示されるのは最初の 500 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.display_name": {
           "source": "Create list entry",
@@ -680,8 +680,8 @@
           "message": "エントリーを作成する Attio リスト"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list where the new entry will be created.",
-          "message": "新しいエントリーが作成される Attio リストの API スラッグ。"
+          "source": "The API slug of the Attio list where the new entry will be created. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "新しいエントリーが作成される Attio リストの API スラッグ。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -692,8 +692,8 @@
           "message": "親レコードの ID"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this list entry will be linked.",
-          "message": "このリストエントリーがリンクされる親レコードの一意の識別子。"
+          "source": "The unique identifier of the parent record to which this list entry will be linked. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "このリストエントリーがリンクされる親レコードの一意の識別子。選択肢に表示されるのは最初の 500 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります。"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.display_name": {
           "source": "Find list entries",
@@ -716,8 +716,8 @@
           "message": "検索対象のAttioリスト"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to search entries in.",
-          "message": "エントリーを検索するAttioリストのAPIスラグ。"
+          "source": "The API slug of the Attio list to search entries in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "エントリーを検索するAttioリストのAPIスラグ。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -832,8 +832,8 @@
           "message": "エントリが含まれる Attio リスト"
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list containing the entry to update.",
-          "message": "更新するエントリが含まれる Attio リストの API スラグ。"
+          "source": "The API slug of the Attio list containing the entry to update. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "更新するエントリが含まれる Attio リストの API スラグ。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -868,8 +868,8 @@
           "message": "エントリーを取得する Attio リスト"
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in.",
-          "message": "取得したいエントリーが含まれている Attio リストを選択します。検索対象のリストを特定するために必要です。"
+          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "取得したいエントリーが含まれている Attio リストを選択します。検索対象のリストを特定するために必要です。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -904,8 +904,8 @@
           "message": "レコードを取得する Attio オブジェクト"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in.",
-          "message": "取得したいレコードが含まれている Attio オブジェクトを選択します。検索対象のオブジェクトを特定するために必要です。"
+          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "取得したいレコードが含まれている Attio オブジェクトを選択します。検索対象のオブジェクトを特定するために必要です。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -916,8 +916,8 @@
           "message": "取得する特定のレコードの ID"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection.",
-          "message": "取得したいレコードの一意の識別子を指定します。この ID は選択したオブジェクトに固有であり、オブジェクトの選択に基づいて利用可能なレコードがロードされます。"
+          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "取得したいレコードの一意の識別子を指定します。この ID は選択したオブジェクトに固有であり、オブジェクトの選択に基づいて利用可能なレコードがロードされます。選択肢に表示されるのは最初の 500 件までのレコードです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.display_name": {
           "source": "List tasks",
@@ -964,8 +964,8 @@
           "message": "リンクされたオブジェクトタイプでタスクをフィルター処理"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX29iamVjdA.desc": {
-          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record.",
-          "message": "Attio 内の特定のオブジェクトタイプにリンクされているタスクのみを含むようにフィルター処理します。選択すると、特定のレコードを指定してさらに絞り込むことができます。"
+          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Attio 内の特定のオブジェクトタイプにリンクされているタスクのみを含むようにフィルター処理します。選択すると、特定のレコードを指定してさらに絞り込むことができます。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.display_name": {
           "source": "Linked record ID",
@@ -976,8 +976,8 @@
           "message": "特定のリンクされたレコードでタスクをフィルタリング"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.desc": {
-          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object.",
-          "message": "選択したリンク先オブジェクト内の特定のレコードにリンクされているタスクのみを含むようにフィルター処理します。このオプションは、リンク先オブジェクトを選択した後にのみ利用可能になります。"
+          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "選択したリンク先オブジェクト内の特定のレコードにリンクされているタスクのみを含むようにフィルター処理します。このオプションは、リンク先オブジェクトを選択した後にのみ利用可能になります。選択肢に表示されるのは最初の 500 件までのレコードです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.aXNfY29tcGxldGVk.display_name": {
           "source": "Completed",
@@ -1092,8 +1092,8 @@
           "message": "親オブジェクトタイプ"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object.",
-          "message": "このノートがリンクされている親オブジェクトのタイプ。ノートを親オブジェクトでフィルター処理するために必要です。"
+          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "このノートがリンクされている親オブジェクトのタイプ。ノートを親オブジェクトでフィルター処理するために必要です。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1104,8 +1104,8 @@
           "message": "親レコードの ID"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record.",
-          "message": "このノートがリンクされている親レコードの一意の識別子。ノートを親レコードでフィルター処理するために必要です。"
+          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "このノートがリンクされている親レコードの一意の識別子。ノートを親レコードでフィルター処理するために必要です。選択肢に表示されるのは最初の 500 件までのレコードです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX3Rhc2s.display_name": {
           "source": "Create task",
@@ -1188,8 +1188,8 @@
           "message": "ノートを添付するレコードを含むオブジェクト"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with.",
-          "message": "このノートを添付するレコードを含むAttioオブジェクトを選択します。これにより、ノートが関連付けられるオブジェクトタイプが定義されます。"
+          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "このノートを添付するレコードを含むAttioオブジェクトを選択します。これにより、ノートが関連付けられるオブジェクトタイプが定義されます。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のオブジェクトに影響することがあります。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1200,8 +1200,8 @@
           "message": "ノートを添付する特定のレコード"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected.",
-          "message": "このノートを添付する親オブジェクト内の特定レコードを選択します。利用可能なオプションは、選択した親オブジェクトに基づきます。"
+          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "このノートを添付する親オブジェクト内の特定レコードを選択します。利用可能なオプションは、選択した親オブジェクトに基づきます。選択肢に表示されるのは最初の 500 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1268,8 +1268,8 @@
           "message": "新しいエントリーを監視するAttioリスト"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9jcmVhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for new entries.",
-          "message": "新しいエントリーを監視するAttioリストのAPIスラグ。"
+          "source": "The API slug of the Attio list to monitor for new entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "新しいエントリーを監視するAttioリストのAPIスラグ。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.display_name": {
           "source": "List entry deleted",
@@ -1292,8 +1292,8 @@
           "message": "削除されたエントリーを監視するAttioリスト"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for deleted entries.",
-          "message": "削除されたエントリーを監視するAttioリストのAPIスラグ。"
+          "source": "The API slug of the Attio list to monitor for deleted entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "削除されたエントリーを監視するAttioリストのAPIスラグ。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.display_name": {
           "source": "List entry updated",
@@ -1316,8 +1316,8 @@
           "message": "更新されたエントリーを監視するAttioリスト"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for updated entries.",
-          "message": "更新されたエントリーを監視するAttioリストのAPIスラグ。"
+          "source": "The API slug of the Attio list to monitor for updated entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "更新されたエントリーを監視するAttioリストのAPIスラグ。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.display_name": {
           "source": "New object record created",
@@ -1340,8 +1340,8 @@
           "message": "新しいレコードを監視するAttioオブジェクト"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for new records.",
-          "message": "新しいレコードを監視するAttioオブジェクトタイプのAPIスラグ。"
+          "source": "The API slug of the Attio object type to monitor for new records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "新しいレコードを監視するAttioオブジェクトタイプのAPIスラグ。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.display_name": {
           "source": "Object record deleted",
@@ -1364,8 +1364,8 @@
           "message": "削除されたレコードを監視するAttioオブジェクト"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for deleted records.",
-          "message": "削除されたレコードを監視するAttioオブジェクトタイプのAPIスラグ。"
+          "source": "The API slug of the Attio object type to monitor for deleted records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "削除されたレコードを監視するAttioオブジェクトタイプのAPIスラグ。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.display_name": {
           "source": "Object record updated",
@@ -1388,8 +1388,8 @@
           "message": "更新されたレコードを監視するAttioオブジェクト"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for updated records.",
-          "message": "更新されたレコードを監視するAttioオブジェクトタイプのAPIスラグ。"
+          "source": "The API slug of the Attio object type to monitor for updated records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "更新されたレコードを監視するAttioオブジェクトタイプのAPIスラグ。選択肢に表示されるのは最初の 500 件までのオブジェクトです。それ以外は ID を入力してください。"
         },
         "app.QXR0aW8.action.dGFza19jcmVhdGVk.display_name": {
           "source": "New task created",

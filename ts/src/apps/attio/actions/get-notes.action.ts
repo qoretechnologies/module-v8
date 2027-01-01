@@ -9,6 +9,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ATTIO_APP_NAME, AttioEndpointData, AttioError } from '../constants';
 import { getAttioObjectApiSlugAllowedValues } from '../helpers/get-object-allowed-values';
 import { getAttioObjectRecordIdAllowedValues } from '../helpers/get-object-record-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   limit: {
@@ -24,12 +25,14 @@ const options = {
   parent_object: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     on_change: ['refetch'],
     get_allowed_values: getAttioObjectApiSlugAllowedValues,
   },
   parent_record_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getAttioObjectRecordIdAllowedValues,
     depends_on: ['parent_object'],
   },
@@ -51,8 +54,12 @@ const getAttioNotes = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const limit = obj?.limit;
     const offset = obj?.offset;
-    const parent_object = obj?.parent_object;
-    const parent_record_id = obj?.parent_record_id;
+    const parent_object = obj?.parent_object
+      ? typedId(obj.parent_object, 'parent_object')
+      : undefined;
+    const parent_record_id = obj?.parent_record_id
+      ? typedId(obj.parent_record_id, 'parent_record_id')
+      : undefined;
 
     try {
       const response = await QorusRequest.get<{ data: { data: any } }>(

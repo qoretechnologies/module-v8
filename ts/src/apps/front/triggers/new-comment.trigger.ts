@@ -1,7 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
+import { typedId } from '../helpers/typed-id';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
@@ -14,6 +16,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -33,8 +36,10 @@ const NewComment = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: FrontError,
     });
 
+    const id = typedId(conversationId, 'conversationId');
+
     const getItems = () => {
-      return fetchLatestRecords({ token, conversationId });
+      return fetchLatestRecords({ token, conversationId: id });
     };
 
     await pollCreatedItemsForTrigger({
@@ -54,7 +59,10 @@ const NewComment = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: FrontError,
     });
 
-    const records = await fetchLatestRecords({ token, conversationId });
+    const records = await fetchLatestRecords({
+      token,
+      conversationId: typedId(conversationId, 'conversationId'),
+    });
 
     return records?.length > 0 ? records[0] : null;
   },
@@ -77,7 +85,7 @@ const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<Record<st
 
   try {
     const comments = await frontClient.fetchPaginated<Record<string, any>>({
-      path: `conversations/${conversationId}/comments`,
+      path: apiPath`conversations/${typedId(conversationId, 'conversationId')}/comments`,
       token,
       maxResults: limit,
     });

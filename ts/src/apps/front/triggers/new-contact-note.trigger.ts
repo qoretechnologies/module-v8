@@ -2,7 +2,9 @@ import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnolog
 import { DEFAULT_TRIGGER_LIST_LIMIT } from '../../../global/constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { frontClient } from '../client';
+import { typedId } from '../helpers/typed-id';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
@@ -15,6 +17,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -31,8 +34,10 @@ const NewContactNote = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: FrontError,
     });
 
+    const id = typedId(contactId, 'contactId');
+
     const getItems = () => {
-      return fetchLatestRecords({ token, contactId });
+      return fetchLatestRecords({ token, contactId: id });
     };
 
     await pollCreatedItemsForTrigger({
@@ -56,7 +61,10 @@ const NewContactNote = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: FrontError,
     });
 
-    const records = await fetchLatestRecords({ token, contactId });
+    const records = await fetchLatestRecords({
+      token,
+      contactId: typedId(contactId, 'contactId'),
+    });
 
     return records?.length > 0 ? records[0] : null;
   },
@@ -78,7 +86,7 @@ const fetchLatestRecords = async (options: TFetchRowsOptions): Promise<Record<st
 
   try {
     const notes = await frontClient.fetchPaginated<Record<string, any>>({
-      path: `contacts/${contactId}/notes`,
+      path: apiPath`contacts/${typedId(contactId, 'contactId')}/notes`,
       token,
       maxResults: DEFAULT_TRIGGER_LIST_LIMIT,
     });

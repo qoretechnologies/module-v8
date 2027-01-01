@@ -50,10 +50,15 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         self.prov = prov;
         # generate unique request ID
         id = UUID::get();
-        hash<auto> rv = TsaiProcessState::server.searchRecords(prov.app, id, conn_name, conn_opts, block_size,
+        # pass getBlockSize() so max_records clamping (max_records + 1) limits page collection in the child process
+        hash<auto> rv = TsaiProcessState::server.searchRecords(prov.app, id, conn_name, conn_opts, getBlockSize(),
             where_cond, search_options, options, call_limit);
         first_block = rv.rv;
         proxy = rv.proxy;
+        # the child doesn't write the warning: the provider's logger is here
+        if (rv.repeated) {
+            TSAI::warnRepeatedPage(prov, rv.repeated);
+        }
         have_first_block = True;
         # a search ends with an empty block; it can have no proxy although it has more records, as the proxies are
         # deleted with the process server, which can be stopped at any time
@@ -106,8 +111,13 @@ public class TypeScriptBulkRecordProxyInterface inherits AbstractDataProviderBul
         # the search counts as failed until the block is there; see TypeScriptBulkRecordInterface::getValueImpl()
         failure = TSAI::SearchEndedError;
         try {
-            rv = proxy.getRecords(id);
+            *int repeated;
+            rv = proxy.getRecords(id, \repeated);
             remove failure;
+            # the child doesn't write the warning: the provider's logger is here
+            if (repeated) {
+                TSAI::warnRepeatedPage(prov, repeated);
+            }
         } catch (hash<ExceptionInfo> ex) {
             defer_thread_cancel(sub () {
                 failure = TSAI::getSearchFailure(ex);

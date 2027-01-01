@@ -1318,7 +1318,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     *hash<auto> searchRecords(string app, string id, string conn_name, hash<auto> conn_opts, int block_size,
             *hash<DataProviderExpression> where_cond, hash<auto> search_options, *hash<DataContextInfo> options,
-            *date call_limit) [dom=PROCESS_CONTROL] {
+            *date call_limit, *reference<*int> repeated) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         ASSERT(!event && !search_id);
         search_id = id;
@@ -1326,10 +1326,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         on_error remove search_id;
         info("Setting up search for PID %d @%s: %y", proc.id(), app, id);
         date limit = getSearchLimit();
+        *hash<auto> reply;
         *hash<auto> rv = sendCommandArgs(limit, PC_SEARCH_RECORDS, (app, conn_name, conn_opts, block_size,
             where_cond ? Serializable::serialize(where_cond) : NOTHING, search_options),
             # the child calls the app's search function and reads the first block: each has the limit
-            limit + limit + DefaultRequestTimeout);
+            limit + limit + DefaultRequestTimeout, NOTHING, NOTHING, NOTHING, NOTHING, NOTHING, NOTHING, \reply);
+        # the number of records of a short page given again that ended the search (qoretechnologies/qore#10000)
+        repeated = reply.repeated;
         if (!rv.firstValue().lsize()) {
             remove search_id;
             info("Search @%s: %y complete -> %y", app, id, TypeScriptProxy::valueNames(rv));
@@ -1366,7 +1369,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     /** @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
-    *hash<auto> getRecords(string id) [dom=PROCESS_CONTROL] {
+    *hash<auto> getRecords(string id, *reference<*int> repeated) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
         if (search_id != id) {
             throwInterrupted(id);
@@ -1374,7 +1377,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         auto rv;
         try {
             date limit = getSearchLimit();
-            rv = sendCommandArgs(limit, PC_GET_RECORDS, NOTHING, limit + DefaultRequestTimeout);
+            *hash<auto> reply;
+            rv = sendCommandArgs(limit, PC_GET_RECORDS, NOTHING, limit + DefaultRequestTimeout, NOTHING, NOTHING,
+                NOTHING, NOTHING, NOTHING, NOTHING, \reply);
+            # the number of records of a short page given again that ended the search (qoretechnologies/qore#10000)
+            repeated = reply.repeated;
         } catch (hash<ExceptionInfo> ex) {
             # the search has ended with its child, and the new child, which got the command, does not have it
             if (ex.err == "NO-ACTIVE-SEARCH") {
@@ -3270,6 +3277,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param out_proc assigned the child process that gets the command
         @param out_reply_started assigned True if the command failed after its reply had started to arrive
         @param once if True, the command is not sent again when the child may have run it (see RepeatableCalls)
+        @param out_reply assigned the whole reply of the child, whose \c rv is returned
 
         @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
         and before it answered; the command may have been carried out
@@ -3279,7 +3287,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
-            *bool deadline, *reference<*Process> out_proc, *reference<bool> out_reply_started, *bool once) {
+            *bool deadline, *reference<*Process> out_proc, *reference<bool> out_reply_started, *bool once,
+            *reference<*hash<auto>> out_reply) {
         @debug {
             *string response_timeout_ms = getenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
             if (response_timeout_ms && response_timeout_ms.val()) {
@@ -3421,6 +3430,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             throw "CMD-ERROR", sprintf("Unknown response %y to command %y; valid responses: %y; the child process "
                 "has been terminated", h.cmd, cmd, keys ValidResponses);
         }
+        out_reply = h;
         return h.rv;
     }
 

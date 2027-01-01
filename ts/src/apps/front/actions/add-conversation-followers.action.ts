@@ -9,6 +9,7 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getFrontTeammateAllowedValues } from '../helpers/get-teammate-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_conversation_followers';
 
@@ -17,11 +18,13 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   teammateIds: {
     type: { type: 'list', element_type: 'string' },
     required: true,
-    get_allowed_values: getFrontTeammateAllowedValues,
+    get_element_allowed_values: getFrontTeammateAllowedValues,
+    element_allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,9 +53,9 @@ const addFrontConversationFollowers = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       const changed = await frontClient.addToConversation(
-        conversationId,
+        typedId(conversationId, 'conversationId'),
         'followers',
-        { teammate_ids: teammateIds },
+        { teammate_ids: teammateIds.map((id: string) => typedId(id, 'teammateIds')) },
         { token }
       );
 

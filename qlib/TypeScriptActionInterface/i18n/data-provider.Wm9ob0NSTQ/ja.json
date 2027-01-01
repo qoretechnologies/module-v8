@@ -588,8 +588,8 @@
           "message": "特定のレコードIDでフィルタリング"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.aWRz.desc": {
-          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.",
-          "message": "取得する特定のレコードIDのオプションリスト。指定した場合、これらのIDを持つレコードのみが返されます。これは、すべてのレコードをページ分割するのではなく、特定のレコードセットを取得する場合に役立ちます。"
+          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "取得する特定のレコードIDのオプションリスト。指定した場合、これらのIDを持つレコードのみが返されます。これは、すべてのレコードをページ分割するのではなく、特定のレコードセットを取得する場合に役立ちます。選択肢に表示されるのは最新の 600 件までのレコードです。それ以外は ID を入力してください。"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.c29ydA.display_name": {
           "source": "Sort configuration",
@@ -744,8 +744,8 @@
           "message": "更新するレコードの一意の識別子"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.",
-          "message": "更新するレコードの一意のレコードIDを入力または選択します。レコードIDはGet Records APIを使用するか、Webhook通知から取得できます。レコードは指定されたモジュールに存在している必要があります。"
+          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "更新するレコードの一意のレコードIDを入力または選択します。レコードIDはGet Records APIを使用するか、Webhook通知から取得できます。レコードは指定されたモジュールに存在している必要があります。選択肢に表示されるのは最新の 600 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります。"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cHJvcGVydGllcw.display_name": {
           "source": "Updated properties",
@@ -792,8 +792,8 @@
           "message": "削除するレコードの一意の識別子"
         },
         "app.Wm9ob0NSTQ.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.",
-          "message": "削除するレコードの一意のレコードIDを入力または選択します。レコードIDはGet Records APIを使用して取得できます。すでに削除されているレコードを削除しようとするとエラーが発生します。"
+          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "削除するレコードの一意のレコードIDを入力または選択します。レコードIDはGet Records APIを使用して取得できます。すでに削除されているレコードを削除しようとするとエラーが発生します。選択肢に表示されるのは最新の 600 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります。"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.display_name": {
           "source": "Get record",
@@ -828,8 +828,8 @@
           "message": "取得するレコードの一意の識別子"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.",
-          "message": "取得するレコードの一意のレコードIDを入力または選択します。レコードIDはGet Records API、検索結果、またはWebhook通知から取得できます。レコードは指定されたモジュールに存在する必要があります。"
+          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "取得するレコードの一意のレコードIDを入力または選択します。レコードIDはGet Records API、検索結果、またはWebhook通知から取得できます。レコードは指定されたモジュールに存在する必要があります。選択肢に表示されるのは最新の 600 件までのレコードです。それ以外は ID を入力してください。"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -1076,8 +1076,8 @@
           "message": "タグ付けするレコードのID"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.cmVjb3Jkcw.desc": {
-          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.",
-          "message": "タグを追加する一意のレコードIDのリスト。1回のAPI呼び出しにつき最大500個のレコードIDを指定できます。有効なレコードIDを取得するには、Get Records APIまたは検索APIを使用してください。"
+          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "タグを追加する一意のレコードIDのリスト。1回のAPI呼び出しにつき最大500個のレコードIDを指定できます。有効なレコードIDを取得するには、Get Records APIまたは検索APIを使用してください。選択肢に表示されるのは最新の 600 件までのレコードです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のレコードに影響することがあります。"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.b3Zlcl93cml0ZQ.display_name": {
           "source": "Overwrite existing tags",

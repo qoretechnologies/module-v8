@@ -351,8 +351,10 @@ hash<auto> sub call(code c) {
     orderTest() {
         withAllPlaces("order", sub () {
             foreach string entry in (Entries) {
-                # a value that is refused if it is copied
-                hash<auto> rv = call(entry, sub () {});
+                # a value that is refused if it is copied; a call would wait for a place otherwise
+                hash<auto> rv = TenantActionRunner::callWithoutWaiting(hash<auto> sub () {
+                    return call(entry, sub () {});
+                });
                 assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%s: %y", entry, rv));
                 assertEq("concurrency", rv.arg.limit, entry);
             }
@@ -408,7 +410,9 @@ hash<auto> sub call(code c) {
     hostTest() {
         withAllPlaces("host", sub () {
             # the host's call for the tenant's connection counts as the tenant's
-            assertEq("concurrency", call("host", 1).arg.limit);
+            assertEq("concurrency", TenantActionRunner::callWithoutWaiting(hash<auto> sub () {
+                return call("host", 1);
+            }).arg.limit);
             # its call for its own connection does not
             for (int i = 0; i <= Places; ++i) {
                 assertEq({"req": {"data": 1}}, request("host", 1));

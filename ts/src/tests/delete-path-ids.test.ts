@@ -4,7 +4,7 @@
 import http, { Server } from 'node:http';
 import https from 'node:https';
 import { AddressInfo } from 'node:net';
-import { checkPathId, encodePathId } from '../global/helpers/path-id';
+import { checkPathId, encodePathId, idNumber } from '../global/helpers/path-id';
 
 // The address of every request that deletes, removes, archives, cancels, disables or unpublishes by an ID, and of
 // changes through a client library that does not encode an ID, as a server on the loopback interface gets it: an ID is
@@ -219,6 +219,11 @@ const LITERAL_IDS: [string, string][] = [
   ['a?', 'a%3F'],
   ['a#', 'a%23'],
 ];
+const NUMBER_IDS: [any, string][] = [
+  [5, '5'],
+  ['12', '12'],
+  [' 7 ', '7'],
+];
 const REFUSED = [
   '',
   '   ',
@@ -240,6 +245,7 @@ const REFUSED = [
   '..%20',
   '..%09',
 ];
+const REFUSED_NUMBERS = [...REFUSED, 0, -1, 1.5, '0', '-1', '1.5', '1e3', '0x1', 'a', '1/2'];
 
 type TRow = [
   app: string,
@@ -320,12 +326,6 @@ const ROWS: TRow[] = [
   row(
     'baserow',
     'delete_row',
-    (id) => ({ table: 1, row: id }),
-    (id) => `DELETE /api/database/rows/table/1/${id}/`
-  ),
-  row(
-    'baserow',
-    'delete_row',
     (id) => ({ table: id, row: 1 }),
     (id) => `DELETE /api/database/rows/table/${id}/1/`
   ),
@@ -370,36 +370,6 @@ const ROWS: TRow[] = [
     'archive_entry',
     (id) => ({ entry_id: id, archive: true }),
     (id) => `PUT /spaces/sp/environments/master/entries/${id}/archived`
-  ),
-  row(
-    'coppercrm',
-    'delete_company',
-    (id) => ({ company_id: id }),
-    (id) => `DELETE /developer_api/v1/companies/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_lead',
-    (id) => ({ lead_id: id }),
-    (id) => `DELETE /developer_api/v1/leads/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_opportunity',
-    (id) => ({ opportunity_id: id }),
-    (id) => `DELETE /developer_api/v1/opportunities/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_person',
-    (id) => ({ person_id: id }),
-    (id) => `DELETE /developer_api/v1/people/${id}`
-  ),
-  row(
-    'coppercrm',
-    'delete_task',
-    (id) => ({ task_id: id }),
-    (id) => `DELETE /developer_api/v1/tasks/${id}`
   ),
   row(
     'craft',
@@ -460,54 +430,6 @@ const ROWS: TRow[] = [
     'delete_customer',
     (id) => ({ customerId: id }),
     (id) => `DELETE /v2/customers/${id}`
-  ),
-  row(
-    'mautic',
-    'delete_company',
-    (id) => ({ company: id }),
-    (id) => `DELETE /api/companies/${id}/delete`
-  ),
-  row(
-    'mautic',
-    'delete_contact',
-    (id) => ({ contact: id }),
-    (id) => `DELETE /api/contacts/${id}/delete`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_company',
-    (id) => ({ company: 1, contact: id }),
-    (id) => `POST /api/companies/1/contact/${id}/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_company',
-    (id) => ({ company: id, contact: 1 }),
-    (id) => `POST /api/companies/${id}/contact/1/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_campaign',
-    (id) => ({ campaign: 1, contact: id }),
-    (id) => `POST /api/campaigns/1/contact/${id}/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_segment',
-    (id) => ({ segment: 1, contact: id }),
-    (id) => `POST /api/segments/1/contact/${id}/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_campaign',
-    (id) => ({ campaign: id, contact: 1 }),
-    (id) => `POST /api/campaigns/${id}/contact/1/remove`
-  ),
-  row(
-    'mautic',
-    'remove_contact_from_segment',
-    (id) => ({ segment: id, contact: 1 }),
-    (id) => `POST /api/segments/${id}/contact/1/remove`
   ),
   row(
     'outlook',
@@ -734,6 +656,94 @@ const ROWS: TRow[] = [
 ];
 
 // a slash separates the names in the name of a message
+// the IDs of these apps are whole numbers
+const NUMBER_ROWS: TRow[] = [
+  row(
+    'baserow',
+    'delete_row',
+    (id) => ({ table: 1, row: id }),
+    (id) => `DELETE /api/database/rows/table/1/${id}/`
+  ),
+  row(
+    'coppercrm',
+    'delete_company',
+    (id) => ({ company_id: id }),
+    (id) => `DELETE /developer_api/v1/companies/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_lead',
+    (id) => ({ lead_id: id }),
+    (id) => `DELETE /developer_api/v1/leads/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_opportunity',
+    (id) => ({ opportunity_id: id }),
+    (id) => `DELETE /developer_api/v1/opportunities/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_person',
+    (id) => ({ person_id: id }),
+    (id) => `DELETE /developer_api/v1/people/${id}`
+  ),
+  row(
+    'coppercrm',
+    'delete_task',
+    (id) => ({ task_id: id }),
+    (id) => `DELETE /developer_api/v1/tasks/${id}`
+  ),
+  row(
+    'mautic',
+    'delete_company',
+    (id) => ({ company: id }),
+    (id) => `DELETE /api/companies/${id}/delete`
+  ),
+  row(
+    'mautic',
+    'delete_contact',
+    (id) => ({ contact: id }),
+    (id) => `DELETE /api/contacts/${id}/delete`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_company',
+    (id) => ({ company: 1, contact: id }),
+    (id) => `POST /api/companies/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_company',
+    (id) => ({ company: id, contact: 1 }),
+    (id) => `POST /api/companies/${id}/contact/1/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_campaign',
+    (id) => ({ campaign: 1, contact: id }),
+    (id) => `POST /api/campaigns/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_segment',
+    (id) => ({ segment: 1, contact: id }),
+    (id) => `POST /api/segments/1/contact/${id}/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_campaign',
+    (id) => ({ campaign: id, contact: 1 }),
+    (id) => `POST /api/campaigns/${id}/contact/1/remove`
+  ),
+  row(
+    'mautic',
+    'remove_contact_from_segment',
+    (id) => ({ segment: id, contact: 1 }),
+    (id) => `POST /api/segments/${id}/contact/1/remove`
+  ),
+];
+
 const MESSAGE_ROWS: TRow[] = [
   row(
     'google-chat',
@@ -1032,6 +1042,35 @@ describe('encodePathId()', () => {
   });
 });
 
+describe('idNumber()', () => {
+  it.each([
+    [5, 5],
+    ['5', 5],
+    [' 12 ', 12],
+    ['007', 7],
+    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+  ])('%j is %j', (id, expected) => expect(idNumber(id, 'id')).toBe(expected));
+
+  it.each([
+    ...REFUSED_NUMBERS,
+    undefined,
+    null,
+    {},
+    [],
+    [5],
+    true,
+    NaN,
+    Infinity,
+    // these are not exact: the request would have another number
+    '9007199254740993',
+    Number.MAX_SAFE_INTEGER + 1,
+  ])('refuses %j', (id) => {
+    class OwnError extends Error {}
+    expect(() => idNumber(id, 'the_id', OwnError)).toThrow(OwnError);
+    expect(() => idNumber(id, 'the_id', OwnError)).toThrow(/"the_id" needs an ID, a whole number/);
+  });
+});
+
 describe.each([
   ['delete_list', 'DELETE /v3/contacts/lists/7'],
   ['remove_contacts_from_list', 'POST /v3/contacts/lists/7/contacts/remove'],
@@ -1071,12 +1110,13 @@ describe('Azure DevOps: the project of a work item', () => {
 });
 
 describe.each([
-  ['an ID', ROWS, IDS],
-  ['an ID that the client does not encode', CLIENT_ROWS, IDS],
-  ['an ID for Notion', NOTION_ROWS, IDS.filter(([id]) => !id.includes('..'))],
-  ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/'))],
-  ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS],
-])('the address with %s', (_kind, rows, ids) => {
+  ['an ID', ROWS, IDS, REFUSED],
+  ['an ID that the client does not encode', CLIENT_ROWS, IDS, REFUSED],
+  ['an ID for Notion', NOTION_ROWS, IDS.filter(([id]) => !id.includes('..')), REFUSED],
+  ['a message ID', MESSAGE_ROWS, IDS.filter(([id]) => !id.includes('/')), REFUSED],
+  ['an ID that the client encodes', LITERAL_ROWS, LITERAL_IDS, REFUSED],
+  ['an ID that is a number', NUMBER_ROWS, NUMBER_IDS, REFUSED_NUMBERS],
+])('the address with %s', (_kind, rows, ids, refused) => {
   describe.each(rows)('%s %s', (app, action, opts, target) => {
     it(`${target('<id>')}: the ID is one name`, async () => {
       const got: Record<string, string | undefined> = {};
@@ -1090,7 +1130,7 @@ describe.each([
     });
 
     it(`${target('<id>')}: refuses what is no ID before any request`, async () => {
-      for (const id of REFUSED) {
+      for (const id of refused) {
         const result = await run(app, action, opts(id)).catch((error) => ({
           error: String(error),
         }));

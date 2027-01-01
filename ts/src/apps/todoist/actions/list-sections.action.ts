@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { TODOIST_APP_NAME, TodoistError } from '../constants';
 import { todoistApiClient } from '../helpers/constants';
 import { getTodoistProjectAllowedValues } from '../helpers/get-project-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_sections';
 
@@ -10,6 +11,7 @@ const options = {
   project_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistProjectAllowedValues,
   },
   cursor: {
@@ -35,6 +37,7 @@ const listSections = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     const { cursor, limit = 50, project_id } = obj || {};
+    const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
 
     try {
       const response = await todoistApiClient<{
@@ -45,7 +48,7 @@ const listSections = QoreAppCreator.createLocalizedAction<typeof options>({
         method: 'GET',
         params: {
           ...(cursor && { cursor }),
-          ...(project_id && { project_id }),
+          ...(checkedProjectId && { project_id: checkedProjectId }),
           limit,
         },
         token,

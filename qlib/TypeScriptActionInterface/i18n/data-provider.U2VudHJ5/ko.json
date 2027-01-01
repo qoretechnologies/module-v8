@@ -384,8 +384,8 @@
           "message": "가져올 프로젝트"
         },
         "app.U2VudHJ5.action.Z2V0X3Byb2plY3Q.option.cHJvamVjdElk.desc": {
-          "source": "Select or enter the slug identifier of the project you want to retrieve details for.",
-          "message": "세부 정보를 가져올 프로젝트의 슬러그 식별자를 선택하거나 입력합니다."
+          "source": "Select or enter the slug identifier of the project you want to retrieve details for. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "세부 정보를 가져올 프로젝트의 슬러그 식별자를 선택하거나 입력합니다. 선택 항목에는 처음 500개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.display_name": {
           "source": "List project events",
@@ -408,8 +408,8 @@
           "message": "이벤트를 가져올 프로젝트"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose events you want to list.",
-          "message": "이벤트를 나열할 프로젝트를 선택합니다."
+          "source": "Select the project whose events you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "이벤트를 나열할 프로젝트를 선택합니다. 선택 항목에는 처음 500개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2V2ZW50cw.option.ZnVsbA.display_name": {
           "source": "Full details",
@@ -456,8 +456,8 @@
           "message": "이벤트가 포함된 프로젝트"
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.cHJvamVjdElk.desc": {
-          "source": "Select the project that the event belongs to.",
-          "message": "이벤트가 속한 프로젝트를 선택합니다."
+          "source": "Select the project that the event belongs to. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "이벤트가 속한 프로젝트를 선택합니다. 선택 항목에는 처음 500개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.Z2V0X2V2ZW50.option.ZXZlbnRJZA.display_name": {
           "source": "Event ID",
@@ -492,8 +492,8 @@
           "message": "이슈를 가져올 프로젝트"
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cHJvamVjdElk.desc": {
-          "source": "Select the project whose issues you want to list.",
-          "message": "이슈를 나열할 프로젝트를 선택합니다."
+          "source": "Select the project whose issues you want to list. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "이슈를 나열할 프로젝트를 선택합니다. 선택 항목에는 처음 500개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.bGlzdF9wcm9qZWN0X2lzc3Vlcw.option.cXVlcnk.display_name": {
           "source": "Query filter",
@@ -604,8 +604,8 @@
           "message": "이슈가 포함된 프로젝트(선택 사항)"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.cHJvamVjdElk.desc": {
-          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization.",
-          "message": "컨텍스트를 위해 선택적으로 프로젝트를 지정합니다. 이슈는 ID만으로도 업데이트할 수 있지만, 프로젝트를 제공하면 정리에 도움이 될 수 있습니다."
+          "source": "Optionally specify the project for context. While issues can be updated by ID alone, providing the project can be helpful for organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "컨텍스트를 위해 선택적으로 프로젝트를 지정합니다. 이슈는 ID만으로도 업데이트할 수 있지만, 프로젝트를 제공하면 정리에 도움이 될 수 있습니다. 선택 항목에는 처음 500개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aXNzdWVJZA.display_name": {
           "source": "Issue ID",
@@ -656,8 +656,8 @@
           "message": "이슈를 할당할 사용자 또는 팀"
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.YXNzaWduZWRUbw.desc": {
-          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID.",
-          "message": "소유권 및 책임을 위해 특정 사용자 또는 팀에 이슈를 할당합니다. 팀 슬러그(예: \"team:backend\") 또는 사용자 ID를 입력하세요."
+          "source": "Assign the issue to a specific user or team for ownership and accountability. Enter a team slug (e.g., \"team:backend\") or user ID. Leave empty to unassign the issue. The list of choices has at most the first 500 teams; for another one, type its ID. Check it: a wrong ID can hit another team.",
+          "message": "소유권 및 책임을 위해 특정 사용자 또는 팀에 이슈를 할당합니다. 팀 슬러그(예: \"team:backend\") 또는 사용자 ID를 입력하세요. 이슈 할당을 취소하려면 비워 두세요. 선택 항목에는 처음 500개까지의 팀만 표시됩니다. 다른 팀은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 팀에 영향을 줄 수 있습니다."
         },
         "app.U2VudHJ5.action.dXBkYXRlX2lzc3Vl.option.aGFzU2Vlbg.display_name": {
           "source": "Has seen",
@@ -752,8 +752,8 @@
           "message": "가져올 팀 슬러그"
         },
         "app.U2VudHJ5.action.Z2V0X3RlYW0.option.dGVhbUlk.desc": {
-          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for.",
-          "message": "세부 정보를 가져올 팀의 팀 슬러그(URL 친화적 식별자)를 입력합니다."
+          "source": "Enter the team slug (URL-friendly identifier) of the team you want to retrieve details for. The list of choices has at most the first 500 teams; for another one, type its ID.",
+          "message": "세부 정보를 가져올 팀의 팀 슬러그(URL 친화적 식별자)를 입력합니다. 선택 항목에는 처음 500개까지의 팀만 표시됩니다. 다른 팀은 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.bGlzdF9vcmdhbml6YXRpb25faXNzdWVz.display_name": {
           "source": "List organization issues",
@@ -852,8 +852,8 @@
           "message": "새 이슈를 모니터링할 프로젝트"
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cHJvamVjdElk.desc": {
-          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization.",
-          "message": "모니터링할 Sentry 프로젝트를 선택합니다. 프로젝트는 조직 내의 개별 애플리케이션 또는 서비스를 나타냅니다."
+          "source": "Select the Sentry project you want to monitor. Projects represent individual applications or services within your organization. The list of choices has at most the first 500 projects; for another one, type its ID.",
+          "message": "모니터링할 Sentry 프로젝트를 선택합니다. 프로젝트는 조직 내의 개별 애플리케이션 또는 서비스를 나타냅니다. 선택 항목에는 처음 500개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         },
         "app.U2VudHJ5.action.bmV3X3Byb2plY3RfaXNzdWU.option.cXVlcnk.display_name": {
           "source": "Query filter",

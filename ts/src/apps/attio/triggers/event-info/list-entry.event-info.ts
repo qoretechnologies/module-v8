@@ -5,8 +5,10 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { AttioError } from '../../constants';
 import { attioApiClient } from '../../helpers/client';
+import { typedId } from '../../helpers/typed-id';
 
 export type TAttioListEntry = {
   id: {
@@ -75,9 +77,11 @@ export const createAttioListEntryExampleEventData =
       ErrorClass: AttioError,
     });
 
+    const checkedList = typedId(list, 'list');
+
     try {
       const entries = await attioApiClient<TAttioListEntry[]>({
-        path: `lists/${list}/entries/query`,
+        path: apiPath`lists/${checkedList}/entries/query`,
         method: 'POST',
         object: 'data',
         token,
@@ -93,7 +97,7 @@ export const createAttioListEntryExampleEventData =
       }
 
       const object = await attioApiClient<TAttioObject>({
-        path: `objects/${entry.parent_object}`,
+        path: apiPath`objects/${entry.parent_object}`,
         object: 'data',
         method: 'GET',
         token,

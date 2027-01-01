@@ -9,6 +9,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ATTIO_APP_NAME, AttioEndpointData, AttioError } from '../constants';
 import { getAttioObjectApiSlugAllowedValues } from '../helpers/get-object-allowed-values';
 import { getAttioObjectRecordIdAllowedValues } from '../helpers/get-object-record-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   parent_object: {
@@ -65,6 +66,9 @@ const createAttioNote = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AttioError,
     });
 
+    const checkedParentObject = typedId(otherOptions.parent_object, 'parent_object');
+    const checkedParentRecordId = typedId(otherOptions.parent_record_id, 'parent_record_id');
+
     try {
       const response = await QorusRequest.post<{ data: { data: any } }>(
         {
@@ -73,7 +77,11 @@ const createAttioNote = QoreAppCreator.createLocalizedAction<typeof options>({
             Authorization: `Bearer ${token}`,
           },
           data: {
-            data: otherOptions,
+            data: {
+              ...otherOptions,
+              parent_object: checkedParentObject,
+              parent_record_id: checkedParentRecordId,
+            },
           },
         },
         AttioEndpointData

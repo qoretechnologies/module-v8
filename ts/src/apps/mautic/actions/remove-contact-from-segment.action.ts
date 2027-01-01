@@ -8,7 +8,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticSegmentsAllowedValues, getMauticContactsAllowedValues } from '../helpers';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'remove_contact_from_segment';
 
@@ -17,11 +18,13 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticSegmentsAllowedValues,
+    allowed_values_creatable: true,
   },
   contact: {
     type: 'number',
     required: true,
     get_allowed_values: getMauticContactsAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,7 +53,7 @@ const removeContactFromSegment = QoreAppCreator.createLocalizedAction<typeof opt
 
     try {
       await mauticClient.post(
-        `segments/${encodePathId(segment, 'segment', MauticError)}/contact/${encodePathId(contact, 'contact', MauticError)}/remove`,
+        apiPath`segments/${typedId(segment, 'segment')}/contact/${typedId(contact, 'contact')}/remove`,
         {},
         {
           connectionOptions: { instance_url, username, password },

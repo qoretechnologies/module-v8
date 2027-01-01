@@ -134,7 +134,8 @@ const CanvaAppEn = {
         design: {
           displayName: 'Design',
           shortDesc: 'The design to comment on',
-          longDesc: 'Select the Canva design where you want to create the comment thread',
+          longDesc:
+            'Select the Canva design where you want to create the comment thread. The list of choices has at most the first 500 designs; for another one, type its ID. Check it: a wrong ID can hit another design',
         },
         message: {
           displayName: 'Message',
@@ -156,7 +157,8 @@ const CanvaAppEn = {
         design: {
           displayName: 'Design',
           shortDesc: 'The design containing the thread',
-          longDesc: 'Select the Canva design that contains the comment thread',
+          longDesc:
+            'Select the Canva design that contains the comment thread. The list of choices has at most the first 500 designs; for another one, type its ID. Check it: a wrong ID can hit another design',
         },
         thread: {
           displayName: 'Thread ID',
@@ -188,7 +190,8 @@ const CanvaAppEn = {
         design: {
           displayName: 'Design',
           shortDesc: 'The design containing the thread',
-          longDesc: 'Select the Canva design that contains the comment thread',
+          longDesc:
+            'Select the Canva design that contains the comment thread. The list of choices has at most the first 500 designs; for another one, type its ID',
         },
         thread: {
           displayName: 'Thread ID',
@@ -229,7 +232,7 @@ const CanvaAppEn = {
           displayName: 'Design',
           shortDesc: 'The design to monitor for new replies',
           longDesc:
-            'Select the Canva design that contains the comment thread you want to monitor for new replies',
+            'Select the Canva design that contains the comment thread you want to monitor for new replies. The list of choices has at most the first 500 designs; for another one, type its ID',
         },
         thread: {
           displayName: 'Thread ID',

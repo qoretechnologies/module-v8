@@ -7,11 +7,13 @@ import {
   TQoreTypeObject,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ATTIO_APP_API_URL, ATTIO_APP_NAME, AttioError } from '../constants';
 import { formatAttioResponse } from '../helpers/format-response';
 import { getAttioListAttributesAllowedValues } from '../helpers/get-attio-list-attribute-allowed-values';
 import { getAttioListApiSlugAllowedValues } from '../helpers/get-list-allowed-values';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   list: {
@@ -90,10 +92,12 @@ const findAttioListEntries = QoreAppCreator.createLocalizedAction<typeof options
       throw new AttioError(`Missing required values: ${missingValues.join(', ')}`);
     }
 
+    const checkedList = typedId(list, 'list');
+
     try {
       const response = await QorusRequest.post<{ data: any }>(
         {
-          path: `/v2/lists/${list}/entries/query`,
+          path: apiPath`/v2/lists/${checkedList}/entries/query`,
           data: {
             ...(obj?.sort_attribute && {
               sorts: [
@@ -123,7 +127,7 @@ const findAttioListEntries = QoreAppCreator.createLocalizedAction<typeof options
         { url: ATTIO_APP_API_URL, endpointId: ATTIO_APP_NAME }
       );
 
-      return formatAttioResponse(response?.data, 'objects', list!, token!);
+      return formatAttioResponse(response?.data, 'objects', checkedList, token!);
     } catch (error) {
       throw new AttioError(`Failed to find list entries: ${error}`);
     }

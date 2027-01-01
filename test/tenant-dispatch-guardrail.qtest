@@ -95,6 +95,11 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "call_function(cut_call, bridge_key);": "the trusted end of the requests that a call left",
                 "call_function(leave_request_call, bridge_key, id);": "the trusted end of a request",
                 "return call_function(build, app);": "the trusted build",
+                # the names of the tenant and of the app
+                "TenantPlace place = call_function(place_call, tenant, app);":
+                    "the trusted creation of the entry of a call, which runs no code of the app",
+                "call_function(grant_errors_call, errors);": "the trusted log of errors, which runs no code of the app",
+                "return call_function(call);": "the host's own code, given to callWithoutWaiting()",
                 # an app name, an action name and the program; no code of the program is called
                 "call_function(rejections_call, app, action, pgm.pgm, pgm.id);": "the trusted read of the promise rejections",
                 "hash<auto> pgm = call_function(build, app);": "the trusted build of the compatibility probe",
@@ -140,7 +145,8 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
             },
         };
 
-        #! the methods of the pools and proxies of the full runtime that refuse sandboxed code
+        #! the methods of the pools and proxies of the full runtime, and of the warning of a search, that refuse sandboxed
+        #! code
         const Gated = {
             "JavaScriptInProcessPool.qc": ("hash<InProcessProgramInfo> get() [dom=PROCESS_CONTROL] {",
                 "auto execCall(hash<AsyncCallInfo> api, *softlist<auto> args) [dom=PROCESS_CONTROL] {",
@@ -150,13 +156,15 @@ class TenantDispatchGuardrailTest inherits QUnit::Test {
                 "JavaScriptProgramProxy setupEventSource(Observable observable, string app, string action, string key,"),
             "JavaScriptProgramProxy.qc": (
                 "*hash<auto> searchRecords(string app, string id, string conn_name, hash<auto> conn_opts, int block_size,",
-                "*hash<auto> getRecords(string id) [dom=PROCESS_CONTROL] {",
+                "*hash<auto> getRecords(string id, *reference<*int> repeated) [dom=PROCESS_CONTROL] {",
                 "setupEventSource(TypeScriptActionEventDataProvider observable, string app, string action, string key,",
                 "auto getAsyncValue(hash<AsyncCallInfo> api, ...) [dom=PROCESS_CONTROL] {",
                 "*hash<string, hash<ActionOptionInfo>> getDynamicOptions(string app, string action, *string conn_name,",
                 "*HashDataType getDynamicType(string cmd, string app, string action, *string conn_name, "
                     "*hash<auto> conn_opts,",
                 "constructor() [dom=PROCESS_CONTROL] : TypeScriptProxy(True) {"),
+            "TypeScriptBulkRecordInterface.qc": ("keepRepeatedPage() [dom=PROCESS_CONTROL] {",
+                "*int takeRepeatedPage() [dom=PROCESS_CONTROL] {"),
             "JavaScriptProgramPool.qc": ("JavaScriptProgram getProgram() [dom=PROCESS_CONTROL] {",
                 "string getScriptPath() [dom=PROCESS_CONTROL] {",
                 "string getPath() [dom=PROCESS_CONTROL] {",

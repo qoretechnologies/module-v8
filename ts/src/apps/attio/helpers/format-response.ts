@@ -1,4 +1,5 @@
 import { omit } from 'lodash';
+import { apiPath } from '../../../global/helpers/path-id';
 import { fetchAttioPaginatedRecords } from './client';
 import { TAttioAttribute } from './get-object-properties';
 
@@ -152,7 +153,10 @@ export const formatAttioResponse = async (
   token: string
 ): Promise<TFormattedRecord | TFormattedRecord[]> => {
   const objectAttributes = await fetchAttioPaginatedRecords<TAttioAttribute[], TAttioAttribute>({
-    path: `${target}/${targetId}/attributes`,
+    path:
+      target === 'lists'
+        ? apiPath`lists/${targetId}/attributes`
+        : apiPath`objects/${targetId}/attributes`,
     object: 'data',
     token,
   });

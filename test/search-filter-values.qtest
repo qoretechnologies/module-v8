@@ -41,7 +41,9 @@ class SearchFilterValuesTest inherits QUnit::Test {
 
     globalSetUp() {
         string script = get_script_dir() + "/search-filter-catalogue.js";
-        pool = new JavaScriptProgramPool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+        # the condition of a search reads the fields of the table with the app's function
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });

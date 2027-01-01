@@ -776,8 +776,8 @@
           "message": "要檢索的潛在客戶"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "Select the lead you want to retrieve from CopperCRM",
-          "message": "選擇您想從 CopperCRM 檢索的潛在客戶"
+          "source": "Select the lead you want to retrieve from CopperCRM. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "選擇您想從 CopperCRM 檢索的潛在客戶。選項最多包含前 600 位潛在客戶；如需其他潛在客戶，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.display_name": {
           "source": "Update lead",
@@ -800,8 +800,8 @@
           "message": "要更新的潛在客戶"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "Select the lead you want to update",
-          "message": "選取您要更新的潛在客戶"
+          "source": "Select the lead you want to update. The list of choices has at most the first 600 leads; for another one, type its ID. Check it: a wrong ID can hit another lead",
+          "message": "選取您要更新的潛在客戶。選項最多包含前 600 位潛在客戶；如需其他潛在客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他潛在客戶"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.option.Zmlyc3RfbmFtZQ.display_name": {
           "source": "First name",
@@ -1228,8 +1228,8 @@
           "message": "要刪除的潛在客戶"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "Select the lead you want to delete from CopperCRM",
-          "message": "選擇您想要從 CopperCRM 刪除的潛在客戶"
+          "source": "Select the lead you want to delete from CopperCRM. The list of choices has at most the first 600 leads; for another one, type its ID. Check it: a wrong ID can hit another lead",
+          "message": "選擇您想要從 CopperCRM 刪除的潛在客戶。選項最多包含前 600 位潛在客戶；如需其他潛在客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他潛在客戶"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.display_name": {
           "source": "Search leads",
@@ -2012,8 +2012,8 @@
           "message": "要檢索的個人"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X3BlcnNvbg.option.cGVyc29uX2lk.desc": {
-          "source": "Select the person contact you want to retrieve from CopperCRM",
-          "message": "選擇您想從 CopperCRM 檢索的個人聯絡人"
+          "source": "Select the person contact you want to retrieve from CopperCRM. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "選擇您想從 CopperCRM 檢索的個人聯絡人。選項最多包含前 600 位個人；如需其他個人，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.display_name": {
           "source": "Update person",
@@ -2036,8 +2036,8 @@
           "message": "要更新的個人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.cGVyc29uX2lk.desc": {
-          "source": "Select the person you want to update",
-          "message": "選擇您要更新的個人"
+          "source": "Select the person you want to update. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "選擇您要更新的個人。選項最多包含前 600 位個人；如需其他個人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他個人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -2492,8 +2492,8 @@
           "message": "要刪除的個人聯絡人"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX3BlcnNvbg.option.cGVyc29uX2lk.desc": {
-          "source": "Select the person contact you want to delete from CopperCRM",
-          "message": "選擇您想要從 CopperCRM 刪除的個人聯絡人"
+          "source": "Select the person contact you want to delete from CopperCRM. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "選擇您想要從 CopperCRM 刪除的個人聯絡人。選項最多包含前 600 位個人；如需其他個人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他個人"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.display_name": {
           "source": "Search people",
@@ -3068,8 +3068,8 @@
           "message": "要檢索的任務"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the task you want to retrieve from CopperCRM",
-          "message": "選擇您想從 CopperCRM 檢索的任務"
+          "source": "Select the task you want to retrieve from CopperCRM. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "選擇您想從 CopperCRM 檢索的任務。選項最多包含前 600 個任務；如需其他任務，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.display_name": {
           "source": "Update task",
@@ -3092,8 +3092,8 @@
           "message": "要更新的工作"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the task you want to update",
-          "message": "選擇您要更新的工作"
+          "source": "Select the task you want to update. The list of choices has at most the first 600 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "選擇您要更新的工作。選項最多包含前 600 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",
@@ -3304,8 +3304,8 @@
           "message": "要刪除的任務"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the task you want to delete from CopperCRM",
-          "message": "選擇您想要從 CopperCRM 刪除的任務"
+          "source": "Select the task you want to delete from CopperCRM. The list of choices has at most the first 600 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "選擇您想要從 CopperCRM 刪除的任務。選項最多包含前 600 個任務；如需其他任務，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他任務"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.display_name": {
           "source": "Search tasks",
@@ -4008,8 +4008,8 @@
           "message": "要檢索的公司"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueV9pZA.desc": {
-          "source": "Select the company you want to retrieve from CopperCRM",
-          "message": "選擇您想從 CopperCRM 檢索的公司"
+          "source": "Select the company you want to retrieve from CopperCRM. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "選擇您想從 CopperCRM 檢索的公司。選項最多包含前 600 家公司；如需其他公司，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.display_name": {
           "source": "Update company",
@@ -4032,8 +4032,8 @@
           "message": "要更新的公司"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueV9pZA.desc": {
-          "source": "Select the company you want to update",
-          "message": "選取您要更新的公司"
+          "source": "Select the company you want to update. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "選取您要更新的公司。選項最多包含前 600 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.bmFtZQ.display_name": {
           "source": "Company name",
@@ -4392,8 +4392,8 @@
           "message": "要刪除的公司"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueV9pZA.desc": {
-          "source": "Select the company you want to delete from CopperCRM",
-          "message": "選擇您想從 CopperCRM 刪除的公司"
+          "source": "Select the company you want to delete from CopperCRM. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "選擇您想從 CopperCRM 刪除的公司。選項最多包含前 600 家公司；如需其他公司，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他公司"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.display_name": {
           "source": "Search companies",
@@ -4764,8 +4764,8 @@
           "message": "主要聯絡人"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The primary contact person associated with this opportunity",
-          "message": "與此商機關聯的主要聯絡人"
+          "source": "The primary contact person associated with this opportunity. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "與此商機關聯的主要聯絡人。選項最多包含前 600 位個人；如需其他個人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他個人"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee",
@@ -4988,8 +4988,8 @@
           "message": "要檢索的商機"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X29wcG9ydHVuaXR5.option.b3Bwb3J0dW5pdHlfaWQ.desc": {
-          "source": "Select the opportunity you want to retrieve from CopperCRM",
-          "message": "選擇您想從 CopperCRM 檢索的商機"
+          "source": "Select the opportunity you want to retrieve from CopperCRM. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "選擇您想從 CopperCRM 檢索的商機。選項最多包含前 600 個商機；如需其他商機，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.display_name": {
           "source": "Update opportunity",
@@ -5012,8 +5012,8 @@
           "message": "要更新的商機"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.b3Bwb3J0dW5pdHlfaWQ.desc": {
-          "source": "Select the opportunity you want to update",
-          "message": "選取您要更新的商機"
+          "source": "Select the opportunity you want to update. The list of choices has at most the first 600 opportunities; for another one, type its ID. Check it: a wrong ID can hit another opportunity",
+          "message": "選取您要更新的商機。選項最多包含前 600 個商機；如需其他商機，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他商機"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.bmFtZQ.display_name": {
           "source": "Opportunity name",
@@ -5260,8 +5260,8 @@
           "message": "要刪除的商機"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX29wcG9ydHVuaXR5.option.b3Bwb3J0dW5pdHlfaWQ.desc": {
-          "source": "Select the opportunity you want to delete from CopperCRM",
-          "message": "選擇您想從 CopperCRM 刪除的商機"
+          "source": "Select the opportunity you want to delete from CopperCRM. The list of choices has at most the first 600 opportunities; for another one, type its ID. Check it: a wrong ID can hit another opportunity",
+          "message": "選擇您想從 CopperCRM 刪除的商機。選項最多包含前 600 個商機；如需其他商機，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他商機"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.display_name": {
           "source": "Search opportunities",

@@ -492,8 +492,8 @@
           "message": "Контакт, до якого додається примітка"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add the note to",
-          "message": "Виберіть контакт, до якого ви хочете додати примітку"
+          "source": "Select the contact that you want to add the note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, до якого ви хочете додати примітку. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.display_name": {
           "source": "Add contact to account",
@@ -516,8 +516,8 @@
           "message": "Обліковий запис для пов'язування з контактом"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.YWNjb3VudA.desc": {
-          "source": "Select the account that you want to associate the contact with",
-          "message": "Виберіть обліковий запис, з яким ви хочете пов'язати контакт"
+          "source": "Select the account that you want to associate the contact with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Виберіть обліковий запис, з яким ви хочете пов'язати контакт. Для вибору доступні щонайбільше перші 500 облікових записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого облікового запису"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -528,8 +528,8 @@
           "message": "Контакт для пов'язування з обліковим записом"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to associate with the account",
-          "message": "Виберіть контакт, який ви хочете пов'язати з обліковим записом"
+          "source": "Select the contact that you want to associate with the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який ви хочете пов'язати з обліковим записом. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.am9iVGl0bGU.display_name": {
           "source": "Job title",
@@ -564,8 +564,8 @@
           "message": "Тег, який додається до контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX3RhZ190b19jb250YWN0.option.dGFn.desc": {
-          "source": "Select the tag that you want to apply to the contact",
-          "message": "Виберіть тег, який ви хочете застосувати до контакту"
+          "source": "Select the tag that you want to apply to the contact. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "Виберіть тег, який ви хочете застосувати до контакту. Для вибору доступні щонайбільше перші 500 тегів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого тегу"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX3RhZ190b19jb250YWN0.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -576,8 +576,8 @@
           "message": "Контакт, до якого додається тег"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX3RhZ190b19jb250YWN0.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add the tag to",
-          "message": "Виберіть контакт, до якого ви хочете додати тег"
+          "source": "Select the contact that you want to add the tag to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, до якого ви хочете додати тег. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.display_name": {
           "source": "Create account",
@@ -732,8 +732,8 @@
           "message": "ID облікового запису для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "Select the account that you want to get detailed information for",
-          "message": "Виберіть обліковий запис, про який ви хочете отримати детальну інформацію"
+          "source": "Select the account that you want to get detailed information for. The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "Виберіть обліковий запис, про який ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 облікових записів; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NhbXBhaWdu.display_name": {
           "source": "Get campaign",
@@ -756,8 +756,8 @@
           "message": "ID кампанії для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NhbXBhaWdu.option.aWQ.desc": {
-          "source": "Select the campaign that you want to get detailed information for",
-          "message": "Виберіть кампанію, про яку ви хочете отримати детальну інформацію"
+          "source": "Select the campaign that you want to get detailed information for. The list of choices has at most the first 500 campaigns; for another one, type its ID",
+          "message": "Виберіть кампанію, про яку ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 кампаній; для іншої введіть її ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -780,8 +780,8 @@
           "message": "ID контакту для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NvbnRhY3Q.option.aWQ.desc": {
-          "source": "Select the contact that you want to get detailed information for",
-          "message": "Виберіть контакт, про який ви хочете отримати детальну інформацію"
+          "source": "Select the contact that you want to get detailed information for. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Виберіть контакт, про який ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2RlYWw.display_name": {
           "source": "Get deal",
@@ -804,8 +804,8 @@
           "message": "ID угоди для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2RlYWw.option.aWQ.desc": {
-          "source": "Select the deal that you want to get detailed information for",
-          "message": "Виберіть угоду, про яку ви хочете отримати детальну інформацію"
+          "source": "Select the deal that you want to get detailed information for. The list of choices has at most the first 500 deals; for another one, type its ID",
+          "message": "Виберіть угоду, про яку ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 угод; для іншої введіть її ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2Zvcm0.display_name": {
           "source": "Get form",
@@ -828,8 +828,8 @@
           "message": "ID форми для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2Zvcm0.option.aWQ.desc": {
-          "source": "Select the form that you want to get detailed information for",
-          "message": "Виберіть форму, про яку ви хочете отримати детальну інформацію"
+          "source": "Select the form that you want to get detailed information for. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "Виберіть форму, про яку ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 форм; для іншої введіть її ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -852,8 +852,8 @@
           "message": "ID списку для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2xpc3Q.option.aWQ.desc": {
-          "source": "Select the list that you want to get detailed information for",
-          "message": "Виберіть список, про який ви хочете отримати детальну інформацію"
+          "source": "Select the list that you want to get detailed information for. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Виберіть список, про який ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 списків; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3Rhc2s.display_name": {
           "source": "Get task",
@@ -876,8 +876,8 @@
           "message": "ID завдання для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3Rhc2s.option.aWQ.desc": {
-          "source": "Select the task that you want to get detailed information for",
-          "message": "Виберіть завдання, про яке ви хочете отримати детальну інформацію"
+          "source": "Select the task that you want to get detailed information for. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Виберіть завдання, про яке ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 завдань; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3VzZXI.display_name": {
           "source": "Get user",
@@ -900,8 +900,8 @@
           "message": "ID користувача для отримання"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3VzZXI.option.aWQ.desc": {
-          "source": "Select the user that you want to get detailed information for",
-          "message": "Виберіть користувача, про якого ви хочете отримати детальну інформацію"
+          "source": "Select the user that you want to get detailed information for. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "Виберіть користувача, про якого ви хочете отримати детальну інформацію. Для вибору доступні щонайбільше перші 500 користувачів; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -1560,8 +1560,8 @@
           "message": "Контакт, із якого потрібно видалити тег"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.cmVtb3ZlX3RhZ19mcm9tX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove the tag from",
-          "message": "Виберіть контакт, із якого ви хочете видалити тег"
+          "source": "Select the contact that you want to remove the tag from. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "Виберіть контакт, із якого ви хочете видалити тег. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.cmVtb3ZlX3RhZ19mcm9tX2NvbnRhY3Q.option.dGFn.display_name": {
           "source": "Tag",
@@ -1596,8 +1596,8 @@
           "message": "ID облікового запису для оновлення"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.aWQ.desc": {
-          "source": "Select the account that you want to update",
-          "message": "Виберіть обліковий запис, який ви хочете оновити"
+          "source": "Select the account that you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "Виберіть обліковий запис, який ви хочете оновити. Для вибору доступні щонайбільше перші 500 облікових записів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого облікового запису"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.bmFtZQ.display_name": {
           "source": "Account name",
@@ -1668,8 +1668,8 @@
           "message": "ID контакту для оновлення"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2NvbnRhY3Q.option.aWQ.desc": {
-          "source": "Select the contact that you want to update",
-          "message": "Виберіть контакт, який ви хочете оновити"
+          "source": "Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "Виберіть контакт, який ви хочете оновити. Для вибору доступні щонайбільше перші 500 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "Email address",
@@ -1764,8 +1764,8 @@
           "message": "Угода, до якої додається примітка"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2RlYWxfbm90ZQ.option.ZGVhbA.desc": {
-          "source": "Select the deal that you want to add the note to",
-          "message": "Виберіть угоду, до якої ви хочете додати примітку"
+          "source": "Select the deal that you want to add the note to. The list of choices has at most the first 500 deals; for another one, type its ID. Check it: a wrong ID can hit another deal",
+          "message": "Виберіть угоду, до якої ви хочете додати примітку. Для вибору доступні щонайбільше перші 500 угод; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої угоди"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9kZWFsX3N0YWdlcw.display_name": {
           "source": "List deal stages",
@@ -1836,8 +1836,8 @@
           "message": "ID угоди для оновлення"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.aWQ.desc": {
-          "source": "Select the deal that you want to update",
-          "message": "Виберіть угоду, яку ви хочете оновити"
+          "source": "Select the deal that you want to update. The list of choices has at most the first 500 deals; for another one, type its ID. Check it: a wrong ID can hit another deal",
+          "message": "Виберіть угоду, яку ви хочете оновити. Для вибору доступні щонайбільше перші 500 угод; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої угоди"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dGl0bGU.display_name": {
           "source": "Deal title",
@@ -2224,8 +2224,8 @@
           "message": "Список для відстеження нових контактів"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y29udGFjdF9hZGRlZF90b19saXN0.option.bGlzdA.desc": {
-          "source": "Select the specific list that you want to monitor for new contact additions",
-          "message": "Виберіть конкретний список, у якому ви хочете відстежувати додавання нових контактів"
+          "source": "Select the specific list that you want to monitor for new contact additions. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Виберіть конкретний список, у якому ви хочете відстежувати додавання нових контактів. Для вибору доступні щонайбільше перші 500 списків; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlZF9jb250YWN0.display_name": {
           "source": "Contact updated",
@@ -2296,8 +2296,8 @@
           "message": "Список для відстеження нових приміток до контактів"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2NvbnRhY3Rfbm90ZQ.option.bGlzdA.desc": {
-          "source": "Select the specific list to monitor for when notes are added to contacts",
-          "message": "Виберіть конкретний список для відстеження додавання приміток до контактів"
+          "source": "Select the specific list to monitor for when notes are added to contacts. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Виберіть конкретний список для відстеження додавання приміток до контактів. Для вибору доступні щонайбільше перші 500 списків; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2NvbnRhY3Q.display_name": {
           "source": "New contact",
@@ -2332,8 +2332,8 @@
           "message": "Список для відстеження додавання приміток до угод"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.ZGVhbF9ub3RlX2FkZGVk.option.bGlzdA.desc": {
-          "source": "Select the specific list to monitor for when notes are added to deals",
-          "message": "Виберіть конкретний список для відстеження додавання приміток до угод"
+          "source": "Select the specific list to monitor for when notes are added to deals. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Виберіть конкретний список для відстеження додавання приміток до угод. Для вибору доступні щонайбільше перші 500 списків; для іншого введіть його ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -2356,8 +2356,8 @@
           "message": "Список для відстеження нових угод"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2RlYWw.option.bGlzdA.desc": {
-          "source": "Select the specific list to monitor for when new deals are created",
-          "message": "Виберіть конкретний список для відстеження створення нових угод"
+          "source": "Select the specific list to monitor for when new deals are created. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "Виберіть конкретний список для відстеження створення нових угод. Для вибору доступні щонайбільше перші 500 списків; для іншого введіть його ID"
         }
       }
     }

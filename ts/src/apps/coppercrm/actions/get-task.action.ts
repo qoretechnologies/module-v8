@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import {
   getCopperCrmCustomFieldDynamicResponseTypeFunction,
@@ -14,6 +15,7 @@ import {
 } from '../helpers/get-custom-fields';
 import { getCopperCrmTaskAllowedValues } from '../helpers/get-task-allowed-values';
 import { CopperCrmTaskResponseType } from '../response-types/task';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_task';
 
@@ -22,6 +24,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmTaskAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -48,7 +51,7 @@ const GetTask = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TGetTaskResponse>({
-        path: `tasks/${task_id}`,
+        path: apiPath`tasks/${typedId(task_id, 'task_id')}`,
         method: 'GET',
         token,
       });

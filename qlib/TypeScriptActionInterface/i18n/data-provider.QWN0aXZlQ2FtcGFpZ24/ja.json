@@ -492,8 +492,8 @@
           "message": "ノートを追加するコンタクト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3Rfbm90ZQ.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add the note to",
-          "message": "ノートを追加するコンタクトを選択します"
+          "source": "Select the contact that you want to add the note to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "ノートを追加するコンタクトを選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.display_name": {
           "source": "Add contact to account",
@@ -516,8 +516,8 @@
           "message": "コンタクトに関連付けるアカウント"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.YWNjb3VudA.desc": {
-          "source": "Select the account that you want to associate the contact with",
-          "message": "コンタクトに関連付けるアカウントを選択します"
+          "source": "Select the account that you want to associate the contact with. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "コンタクトに関連付けるアカウントを選択します。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -528,8 +528,8 @@
           "message": "アカウントに関連付けるコンタクト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to associate with the account",
-          "message": "アカウントに関連付けるコンタクトを選択します"
+          "source": "Select the contact that you want to associate with the account. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "アカウントに関連付けるコンタクトを選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2NvbnRhY3RfdG9fYWNjb3VudA.option.am9iVGl0bGU.display_name": {
           "source": "Job title",
@@ -564,8 +564,8 @@
           "message": "コンタクトに追加するタグ"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX3RhZ190b19jb250YWN0.option.dGFn.desc": {
-          "source": "Select the tag that you want to apply to the contact",
-          "message": "コンタクトに適用するタグを選択します"
+          "source": "Select the tag that you want to apply to the contact. The list of choices has at most the first 500 tags; for another one, type its ID. Check it: a wrong ID can hit another tag",
+          "message": "コンタクトに適用するタグを選択します。選択肢に表示されるのは最初の 500 件までのタグです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のタグに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX3RhZ190b19jb250YWN0.option.Y29udGFjdA.display_name": {
           "source": "Contact",
@@ -576,8 +576,8 @@
           "message": "タグを追加するコンタクト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX3RhZ190b19jb250YWN0.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to add the tag to",
-          "message": "タグを追加するコンタクトを選択します"
+          "source": "Select the contact that you want to add the tag to. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "タグを追加するコンタクトを選択します。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y3JlYXRlX2FjY291bnQ.display_name": {
           "source": "Create account",
@@ -732,8 +732,8 @@
           "message": "取得するアカウントの ID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2FjY291bnQ.option.aWQ.desc": {
-          "source": "Select the account that you want to get detailed information for",
-          "message": "詳細情報を取得するアカウントを選択します"
+          "source": "Select the account that you want to get detailed information for. The list of choices has at most the first 500 accounts; for another one, type its ID",
+          "message": "詳細情報を取得するアカウントを選択します。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NhbXBhaWdu.display_name": {
           "source": "Get campaign",
@@ -756,8 +756,8 @@
           "message": "取得するキャンペーンのID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NhbXBhaWdu.option.aWQ.desc": {
-          "source": "Select the campaign that you want to get detailed information for",
-          "message": "詳細情報を取得するキャンペーンを選択してください"
+          "source": "Select the campaign that you want to get detailed information for. The list of choices has at most the first 500 campaigns; for another one, type its ID",
+          "message": "詳細情報を取得するキャンペーンを選択してください。選択肢に表示されるのは最初の 500 件までのキャンペーンです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -780,8 +780,8 @@
           "message": "取得する連絡先のID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2NvbnRhY3Q.option.aWQ.desc": {
-          "source": "Select the contact that you want to get detailed information for",
-          "message": "詳細情報を取得する連絡先を選択してください"
+          "source": "Select the contact that you want to get detailed information for. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "詳細情報を取得する連絡先を選択してください。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2RlYWw.display_name": {
           "source": "Get deal",
@@ -804,8 +804,8 @@
           "message": "取得する取引のID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2RlYWw.option.aWQ.desc": {
-          "source": "Select the deal that you want to get detailed information for",
-          "message": "詳細情報を取得する取引を選択してください"
+          "source": "Select the deal that you want to get detailed information for. The list of choices has at most the first 500 deals; for another one, type its ID",
+          "message": "詳細情報を取得する取引を選択してください。選択肢に表示されるのは最初の 500 件までの取引です。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2Zvcm0.display_name": {
           "source": "Get form",
@@ -828,8 +828,8 @@
           "message": "取得するフォームのID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2Zvcm0.option.aWQ.desc": {
-          "source": "Select the form that you want to get detailed information for",
-          "message": "詳細情報を取得するフォームを選択してください"
+          "source": "Select the form that you want to get detailed information for. The list of choices has at most the first 500 forms; for another one, type its ID",
+          "message": "詳細情報を取得するフォームを選択してください。選択肢に表示されるのは最初の 500 件までのフォームです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -852,8 +852,8 @@
           "message": "取得するリストのID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X2xpc3Q.option.aWQ.desc": {
-          "source": "Select the list that you want to get detailed information for",
-          "message": "詳細情報を取得するリストを選択してください"
+          "source": "Select the list that you want to get detailed information for. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "詳細情報を取得するリストを選択してください。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3Rhc2s.display_name": {
           "source": "Get task",
@@ -876,8 +876,8 @@
           "message": "取得するタスクのID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3Rhc2s.option.aWQ.desc": {
-          "source": "Select the task that you want to get detailed information for",
-          "message": "詳細情報を取得するタスクを選択してください"
+          "source": "Select the task that you want to get detailed information for. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "詳細情報を取得するタスクを選択してください。選択肢に表示されるのは最初の 500 件までのタスクです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3VzZXI.display_name": {
           "source": "Get user",
@@ -900,8 +900,8 @@
           "message": "取得するユーザーのID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Z2V0X3VzZXI.option.aWQ.desc": {
-          "source": "Select the user that you want to get detailed information for",
-          "message": "詳細情報を取得するユーザーを選択してください"
+          "source": "Select the user that you want to get detailed information for. The list of choices has at most the first 500 users; for another one, type its ID",
+          "message": "詳細情報を取得するユーザーを選択してください。選択肢に表示されるのは最初の 500 件までのユーザーです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9hY2NvdW50cw.display_name": {
           "source": "List accounts",
@@ -1560,8 +1560,8 @@
           "message": "タグを削除する連絡先"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.cmVtb3ZlX3RhZ19mcm9tX2NvbnRhY3Q.option.Y29udGFjdA.desc": {
-          "source": "Select the contact that you want to remove the tag from",
-          "message": "タグを削除する連絡先を選択"
+          "source": "Select the contact that you want to remove the tag from. The list of choices has at most the first 500 contacts; for another one, type its ID",
+          "message": "タグを削除する連絡先を選択。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.cmVtb3ZlX3RhZ19mcm9tX2NvbnRhY3Q.option.dGFn.display_name": {
           "source": "Tag",
@@ -1596,8 +1596,8 @@
           "message": "更新するアカウントのID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.aWQ.desc": {
-          "source": "Select the account that you want to update",
-          "message": "更新するアカウントを選択してください"
+          "source": "Select the account that you want to update. The list of choices has at most the first 500 accounts; for another one, type its ID. Check it: a wrong ID can hit another account",
+          "message": "更新するアカウントを選択してください。選択肢に表示されるのは最初の 500 件までのアカウントです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のアカウントに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2FjY291bnQ.option.bmFtZQ.display_name": {
           "source": "Account name",
@@ -1668,8 +1668,8 @@
           "message": "更新する連絡先のID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2NvbnRhY3Q.option.aWQ.desc": {
-          "source": "Select the contact that you want to update",
-          "message": "更新する連絡先を選択してください"
+          "source": "Select the contact that you want to update. The list of choices has at most the first 500 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact",
+          "message": "更新する連絡先を選択してください。選択肢に表示されるのは最初の 500 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "Email address",
@@ -1764,8 +1764,8 @@
           "message": "ノートを追加する案件"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.YWRkX2RlYWxfbm90ZQ.option.ZGVhbA.desc": {
-          "source": "Select the deal that you want to add the note to",
-          "message": "ノートを追加する案件を選択します"
+          "source": "Select the deal that you want to add the note to. The list of choices has at most the first 500 deals; for another one, type its ID. Check it: a wrong ID can hit another deal",
+          "message": "ノートを追加する案件を選択します。選択肢に表示されるのは最初の 500 件までの取引です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の取引に影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bGlzdF9kZWFsX3N0YWdlcw.display_name": {
           "source": "List deal stages",
@@ -1836,8 +1836,8 @@
           "message": "更新する案件のID"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.aWQ.desc": {
-          "source": "Select the deal that you want to update",
-          "message": "更新する案件を選択してください"
+          "source": "Select the deal that you want to update. The list of choices has at most the first 500 deals; for another one, type its ID. Check it: a wrong ID can hit another deal",
+          "message": "更新する案件を選択してください。選択肢に表示されるのは最初の 500 件までの取引です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の取引に影響することがあります"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlX2RlYWw.option.dGl0bGU.display_name": {
           "source": "Deal title",
@@ -2224,8 +2224,8 @@
           "message": "新しいコンタクトを監視するリスト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.Y29udGFjdF9hZGRlZF90b19saXN0.option.bGlzdA.desc": {
-          "source": "Select the specific list that you want to monitor for new contact additions",
-          "message": "新しいコンタクトの追加を監視する特定のリストを選択します"
+          "source": "Select the specific list that you want to monitor for new contact additions. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "新しいコンタクトの追加を監視する特定のリストを選択します。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.dXBkYXRlZF9jb250YWN0.display_name": {
           "source": "Contact updated",
@@ -2296,8 +2296,8 @@
           "message": "新しい連絡先ノートを監視するリスト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2NvbnRhY3Rfbm90ZQ.option.bGlzdA.desc": {
-          "source": "Select the specific list to monitor for when notes are added to contacts",
-          "message": "連絡先にノートが追加されたときに監視する特定のリストを選択"
+          "source": "Select the specific list to monitor for when notes are added to contacts. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "連絡先にノートが追加されたときに監視する特定のリストを選択。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2NvbnRhY3Q.display_name": {
           "source": "New contact",
@@ -2332,8 +2332,8 @@
           "message": "取引ノートの追加を監視するリスト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.ZGVhbF9ub3RlX2FkZGVk.option.bGlzdA.desc": {
-          "source": "Select the specific list to monitor for when notes are added to deals",
-          "message": "取引にノートが追加されたときに監視する特定のリストを選択してください"
+          "source": "Select the specific list to monitor for when notes are added to deals. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "取引にノートが追加されたときに監視する特定のリストを選択してください。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -2356,8 +2356,8 @@
           "message": "新しい商談を監視するリスト"
         },
         "app.QWN0aXZlQ2FtcGFpZ24.action.bmV3X2RlYWw.option.bGlzdA.desc": {
-          "source": "Select the specific list to monitor for when new deals are created",
-          "message": "新しい商談が作成されたときに監視する特定のリストを選択"
+          "source": "Select the specific list to monitor for when new deals are created. The list of choices has at most the first 500 lists; for another one, type its ID",
+          "message": "新しい商談が作成されたときに監視する特定のリストを選択。選択肢に表示されるのは最初の 500 件までのリストです。それ以外は ID を入力してください"
         }
       }
     }

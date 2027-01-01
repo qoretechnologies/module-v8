@@ -7,12 +7,14 @@ import { getAttioListEntryIdAllowedValues } from '../helpers/get-list-entry-id-a
 import { getAttioAttributesAsQoreOptions } from '../helpers/get-object-properties';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 import { apiPath, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
   list: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getAttioListApiSlugAllowedValues,
     on_change: ['refetch'],
     get_dependent_options: async (context) => {
@@ -80,9 +82,12 @@ const updateAttioListEntry = QoreAppCreator.createLocalizedAction<
       throw new AttioError(`Missing required values: ${missingValues.join(', ')}`);
     }
 
+    const checkedList = typedId(list, 'list');
+    const checkedEntryId = typedId(entry_id, 'entry_id');
+
     try {
       const response = await axios.patch(
-        apiPath`${rawPath(ATTIO_APP_API_URL)}/v2/lists/${list}/entries/${entry_id}`,
+        apiPath`${rawPath(ATTIO_APP_API_URL)}/v2/lists/${checkedList}/entries/${checkedEntryId}`,
         {
           data: {
             entry_values: attributes,
@@ -96,7 +101,7 @@ const updateAttioListEntry = QoreAppCreator.createLocalizedAction<
         }
       );
 
-      return formatAttioResponse(response?.data, 'lists', list!, token!);
+      return formatAttioResponse(response?.data, 'lists', checkedList, token!);
     } catch (error) {
       throw new AttioError(`Failed to update list entry: ${error}`);
     }

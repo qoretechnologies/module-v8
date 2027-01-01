@@ -3,7 +3,9 @@ import {
   TCustomConnOptions,
   TQoreGetDefaultValueFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { apiPath } from '../../../global/helpers/path-id';
 import { ATTIO_APP_API_URL, ATTIO_APP_NAME, AttioError } from '../constants';
+import { typedId } from './typed-id';
 
 export const getListParentObjectDefaultValue: TQoreGetDefaultValueFunction<
   TCustomConnOptions,
@@ -16,10 +18,12 @@ export const getListParentObjectDefaultValue: TQoreGetDefaultValueFunction<
     throw new AttioError('List is required to get parent object default value');
   }
 
+  const checkedList = typedId(list, 'list');
+
   try {
     const response = await QorusRequest.get<{ data: { data: { parent_object: string[] } } }>(
       {
-        path: `/v2/lists/${list}`,
+        path: apiPath`/v2/lists/${checkedList}`,
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',

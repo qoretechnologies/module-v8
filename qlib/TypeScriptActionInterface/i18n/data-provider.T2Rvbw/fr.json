@@ -900,8 +900,8 @@
           "message": "Le transfert à valider"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled.",
-          "message": "Le transfert à valider, par exemple \"WH/IN/00001\". Il ne doit être ni fait ni annulé."
+          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.",
+          "message": "Le transfert à valider, par exemple \"WH/IN/00001\". Il ne doit être ni fait ni annulé. La liste propose au maximum les 1000 transferts les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre transfert."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.display_name": {
           "source": "Quantities",
@@ -924,8 +924,8 @@
           "message": "Un produit du transfert"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cHJvZHVjdF9pZA.desc": {
-          "source": "A product of the transfer. Each product can be listed once.",
-          "message": "Un produit du transfert. Chaque produit ne peut être listé qu'une seule fois."
+          "source": "A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "Un produit du transfert. Chaque produit ne peut être listé qu'une seule fois. La liste propose au maximum les 1000 premiers produits ; pour un autre, saisissez son ID."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -980,8 +980,8 @@
           "message": "ID du partenaire à mettre à jour"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to update in Odoo.",
-          "message": "L'identifiant unique de l'enregistrement partenaire à mettre à jour dans Odoo."
+          "source": "The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "L'identifiant unique de l'enregistrement partenaire à mettre à jour dans Odoo. La liste propose au maximum les 1000 premiers partenaires ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre partenaire."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1404,8 +1404,8 @@
           "message": "L'ID de la piste à mettre à jour"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to update in Odoo CRM.",
-          "message": "L'identifiant unique de l'enregistrement de piste à mettre à jour dans Odoo CRM."
+          "source": "The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "L'identifiant unique de l'enregistrement de piste à mettre à jour dans Odoo CRM. La liste propose au maximum les 1000 premières pistes ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre piste."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -3180,8 +3180,8 @@
           "message": "Le transfert à obtenir"
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to get, as \"WH/IN/00001\".",
-          "message": "Le transfert à obtenir, par exemple \"WH/IN/00001\"."
+          "source": "The transfer to get, as \"WH/IN/00001\". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.",
+          "message": "Le transfert à obtenir, par exemple \"WH/IN/00001\". La liste propose au maximum les 1000 transferts les plus récents ; pour un autre, saisissez son ID."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.display_name": {
           "source": "Get stock on hand",
@@ -3276,8 +3276,8 @@
           "message": "Le bon de commande à obtenir"
         },
         "app.T2Rvbw.action.Z2V0X3NhbGVfb3JkZXI.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The sales order or quotation to get, as \"S00001\".",
-          "message": "Le bon de commande ou le devis à obtenir, par exemple \"S00001\"."
+          "source": "The sales order or quotation to get, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.",
+          "message": "Le bon de commande ou le devis à obtenir, par exemple \"S00001\". La liste propose au maximum les 1000 bons de commande les plus récents ; pour un autre, saisissez son ID."
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -3300,8 +3300,8 @@
           "message": "Le bon de commande d'achat à obtenir"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The purchase order or request for quotation to get, as \"P00001\".",
-          "message": "Le bon de commande d'achat ou la demande de prix à obtenir, par exemple \"P00001\"."
+          "source": "The purchase order or request for quotation to get, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.",
+          "message": "Le bon de commande d'achat ou la demande de prix à obtenir, par exemple \"P00001\". La liste propose au maximum les 1000 bons de commande d'achat les plus récents ; pour un autre, saisissez son ID."
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.display_name": {
           "source": "Get product",
@@ -3324,8 +3324,8 @@
           "message": "Le produit à obtenir"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.option.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to get.",
-          "message": "Le produit (variante) à obtenir."
+          "source": "The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "Le produit (variante) à obtenir. La liste propose au maximum les 1000 premiers produits ; pour un autre, saisissez son ID."
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.display_name": {
           "source": "Get partner",
@@ -3348,8 +3348,8 @@
           "message": "ID du partenaire à récupérer"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to fetch from Odoo.",
-          "message": "L'identifiant unique de l'enregistrement de partenaire à récupérer depuis Odoo."
+          "source": "The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "L'identifiant unique de l'enregistrement de partenaire à récupérer depuis Odoo. La liste propose au maximum les 1000 premiers partenaires ; pour un autre, saisissez son ID."
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.display_name": {
           "source": "Fields to retrieve",
@@ -3396,8 +3396,8 @@
           "message": "L'ID de la piste à récupérer"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record in Odoo CRM.",
-          "message": "L'identifiant unique de l'enregistrement de piste dans Odoo CRM."
+          "source": "The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.",
+          "message": "L'identifiant unique de l'enregistrement de piste dans Odoo CRM. La liste propose au maximum les 1000 premières pistes ; pour une autre, saisissez son ID."
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -3432,8 +3432,8 @@
           "message": "ID du partenaire à supprimer"
         },
         "app.T2Rvbw.action.ZGVsZXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to delete from Odoo.",
-          "message": "L'identifiant unique de l'enregistrement de partenaire à supprimer d'Odoo."
+          "source": "The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "L'identifiant unique de l'enregistrement de partenaire à supprimer d'Odoo. La liste propose au maximum les 1000 premiers partenaires ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre partenaire."
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.display_name": {
           "source": "Delete lead",
@@ -3456,8 +3456,8 @@
           "message": "L'ID de la piste à supprimer"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM.",
-          "message": "L'identifiant unique de l'enregistrement de piste à supprimer définitivement d'Odoo CRM."
+          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "L'identifiant unique de l'enregistrement de piste à supprimer définitivement d'Odoo CRM. La liste propose au maximum les 1000 premières pistes ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre piste."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.display_name": {
           "source": "Create sales order",
@@ -3480,8 +3480,8 @@
           "message": "Le client à qui vendre"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The customer (a partner) to sell the products to.",
-          "message": "Le client (un partenaire) à qui vendre les produits."
+          "source": "The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Le client (un partenaire) à qui vendre les produits. La liste propose au maximum les 1000 premiers partenaires ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre partenaire."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3540,8 +3540,8 @@
           "message": "Le produit à vendre"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to sell.",
-          "message": "Le produit (variante) à vendre."
+          "source": "The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "Le produit (variante) à vendre. La liste propose au maximum les 1000 premiers produits ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre produit."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3660,8 +3660,8 @@
           "message": "Le fournisseur auprès de qui acheter"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "The vendor (a partner) to buy the products from.",
-          "message": "Le fournisseur (un partenaire) auprès de qui acheter les produits."
+          "source": "The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "Le fournisseur (un partenaire) auprès de qui acheter les produits. La liste propose au maximum les 1000 premiers partenaires ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre partenaire."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3720,8 +3720,8 @@
           "message": "Le produit à acheter"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to buy.",
-          "message": "Le produit (variante) à acheter."
+          "source": "The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "Le produit (variante) à acheter. La liste propose au maximum les 1000 premiers produits ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre produit."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4908,8 +4908,8 @@
           "message": "Le devis à confirmer"
         },
         "app.T2Rvbw.action.Y29uZmlybV9zYWxlX29yZGVy.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The quotation to confirm, as \"S00001\".",
-          "message": "Le devis à confirmer, par exemple \"S00001\"."
+          "source": "The quotation to confirm, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.",
+          "message": "Le devis à confirmer, par exemple \"S00001\". La liste propose au maximum les 1000 bons de commande les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre bon de commande."
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.display_name": {
           "source": "Confirm purchase order",
@@ -4932,8 +4932,8 @@
           "message": "La demande de prix à confirmer"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The request for quotation to confirm, as \"P00001\".",
-          "message": "La demande de prix à confirmer, par exemple \"P00001\"."
+          "source": "The request for quotation to confirm, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.",
+          "message": "La demande de prix à confirmer, par exemple \"P00001\". La liste propose au maximum les 1000 bons de commande d'achat les plus récents ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre bon de commande d'achat."
         }
       }
     }

@@ -540,8 +540,8 @@
           "message": "Рядок для видалення"
         },
         "app.QmFzZXJvdw.action.ZGVsZXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed.",
-          "message": "Виберіть конкретний рядок для видалення з таблиці за його ID. Цей рядок буде назавжди видалено."
+          "source": "Select the specific row to delete from the table by its ID. This row will be permanently removed. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Виберіть конкретний рядок для видалення з таблиці за його ID. Цей рядок буде назавжди видалено. Для вибору доступні щонайбільше перші 500 рядків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рядка."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.display_name": {
           "source": "Get table row",
@@ -576,8 +576,8 @@
           "message": "Рядок для отримання"
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned.",
-          "message": "Виберіть конкретний рядок для отримання з таблиці за його ID. Усі дані для цього рядка буде повернено."
+          "source": "Select the specific row to retrieve from the table by its ID. All data for this row will be returned. The list of choices has at most the first 500 rows; for another one, type its ID.",
+          "message": "Виберіть конкретний рядок для отримання з таблиці за його ID. Усі дані для цього рядка буде повернено. Для вибору доступні щонайбільше перші 500 рядків; для іншого введіть його ID."
         },
         "app.QmFzZXJvdw.action.Z2V0X3RhYmxlX2ZpZWxkcw.display_name": {
           "source": "Get table fields",
@@ -868,8 +868,8 @@
           "message": "Рядок для оновлення"
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.cm93.desc": {
-          "source": "Select the specific row to update by its ID. The current values of this row will be modified.",
-          "message": "Виберіть конкретний рядок для оновлення за його ID. Поточні значення цього рядка будуть змінені."
+          "source": "Select the specific row to update by its ID. The current values of this row will be modified. The list of choices has at most the first 500 rows; for another one, type its ID. Check it: a wrong ID can hit another row.",
+          "message": "Виберіть конкретний рядок для оновлення за його ID. Поточні значення цього рядка будуть змінені. Для вибору доступні щонайбільше перші 500 рядків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого рядка."
         },
         "app.QmFzZXJvdw.action.dXBkYXRlX3Jvdw.option.ZGF0YQ.display_name": {
           "source": "Row data",

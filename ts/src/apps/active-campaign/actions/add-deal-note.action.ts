@@ -5,6 +5,7 @@ import { activeCampaignClient } from '../helpers/constants';
 import { getActiveCampaignDealAllowedValues } from '../helpers/get-deal-id-allowed-values';
 import { DealNoteResponseType } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_deal_note';
 
@@ -16,6 +17,7 @@ const options = {
   deal: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveCampaignDealAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -34,7 +36,8 @@ const addDealNote = QoreAppCreator.createLocalizedAction<typeof options>({
     });
 
     try {
-      const response = await activeCampaignClient.post<{ note: Record<string, any> }>(apiPath`deals/${deal}/notes`, {
+      const path = apiPath`deals/${typedId(deal, 'deal')}/notes`;
+      const response = await activeCampaignClient.post<{ note: Record<string, any> }>(path, {
         note: {
           note,
         },

@@ -4,6 +4,8 @@ import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { formatFrontResponse } from '../helpers/format-response';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 import { FrontConversationResponseType } from '../response-types/conversation';
 
 const action = 'get_conversation';
@@ -13,6 +15,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -34,7 +37,7 @@ const getFrontConversation = QoreAppCreator.createLocalizedAction<typeof options
 
     try {
       const conversation = await frontClient.get<Record<string, any>>(
-        `conversations/${conversationId}`,
+        apiPath`conversations/${typedId(conversationId, 'conversationId')}`,
         { token }
       );
 

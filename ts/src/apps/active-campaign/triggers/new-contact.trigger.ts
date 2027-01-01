@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { ACTIVE_CAMPAIGN_APP_NAME, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from '../helpers/constants';
 import { NewContactEventResponseType } from '../response-types/webhook-events';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const trigger = 'new_contact';
 
@@ -41,7 +42,7 @@ const ActiveCampaignNewContact = QoreAppCreator.createLocalizedTrigger({
       throw new ActiveCampaignError('Webhook ID is required for deregistration.');
     }
 
-    await activeCampaignClient.delete(`webhooks/${webhookId}`, {
+    await activeCampaignClient.delete(apiPath`webhooks/${webhookId}`, {
         token,
         baseUrl: instance_url,
       });

@@ -28,6 +28,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getOdooTransferAllowedValues,
+    allowed_values_creatable: true,
   },
   quantities: {
     type: {
@@ -39,6 +40,7 @@ const options = {
             type: 'integer',
             required: true,
             get_allowed_values: getOdooProductAllowedValues,
+            allowed_values_creatable: true,
           },
           quantity: {
             type: 'float',

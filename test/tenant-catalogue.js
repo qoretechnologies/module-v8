@@ -179,9 +179,15 @@ exports.actionsCatalogue = {
             },
             "search_records": async (ctx, where, opts) => {
                 checkTable(opts);
+                const probe = ctx?.conn_opts?.probe;
+                const failed = () => Promise.reject(Object.assign(new Error(probe), {
+                    connection_update: {region: "invented-search"}
+                }));
+                if (probe === "update-search") { return failed(); }
                 let done = false;
                 const found = items().filter((r) => matches(where, r));
                 return (ctx2, block_size) => {
+                    if (done && probe === "update-block") { return failed(); }
                     if (done || !found.length) { return; }
                     done = true;
                     return {
@@ -591,6 +597,37 @@ exports.actionsCatalogue = {
             "action_code": 2,
             "api_function": async (obj, opts, ctx) => ({"ok": true, "connection_update": {"token": "new-" + where()}}),
         });
+
+        api.registerAction(action("reject-text", () => Promise.reject("plain rejection")));
+
+        for (const action of ["update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
+            "update-late"]) {
+            api.registerAction({
+                "app": "tenant-conn",
+                action,
+                "display_name": action,
+                "short_desc": action,
+                "desc": action,
+                "action_code": 2,
+                "api_function": () => {
+                    const error = new Error("refresh failed");
+                    error.created = [{id: 42}];
+                    error.not_created = [2];
+                    error.connection_update = {region: "invented-region"};
+                    if (action === "update-invalid") {
+                        error.connection_update = "invented-invalid";
+                    }
+                    if (action === "update-timeout") {
+                        for (;;) {}
+                    }
+                    if (action === "update-reject") {
+                        error.connection_update.tls_test = "invented-tls";
+                        return Promise.reject(error);
+                    }
+                    throw error;
+                },
+            });
+        }
 
         // an action with an option whose dynamic type has fields with functions; the type's own function is called for
         // the type, not for the values of its fields

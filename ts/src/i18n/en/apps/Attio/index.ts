@@ -280,7 +280,8 @@ const AttioAppEn = {
         list: {
           displayName: 'List',
           shortDesc: 'The Attio list to monitor for new entries',
-          longDesc: 'The API slug of the Attio list to monitor for new entries.',
+          longDesc:
+            'The API slug of the Attio list to monitor for new entries. The list of choices has at most the first 500 lists; for another one, type its ID.',
         },
       },
     },
@@ -293,7 +294,8 @@ const AttioAppEn = {
         list: {
           displayName: 'List',
           shortDesc: 'The Attio list to monitor for updated entries',
-          longDesc: 'The API slug of the Attio list to monitor for updated entries.',
+          longDesc:
+            'The API slug of the Attio list to monitor for updated entries. The list of choices has at most the first 500 lists; for another one, type its ID.',
         },
       },
     },
@@ -306,7 +308,8 @@ const AttioAppEn = {
         list: {
           displayName: 'List',
           shortDesc: 'The Attio list to monitor for deleted entries',
-          longDesc: 'The API slug of the Attio list to monitor for deleted entries.',
+          longDesc:
+            'The API slug of the Attio list to monitor for deleted entries. The list of choices has at most the first 500 lists; for another one, type its ID.',
         },
       },
     },
@@ -319,7 +322,8 @@ const AttioAppEn = {
         object: {
           displayName: 'Object type',
           shortDesc: 'The Attio object to monitor for new records',
-          longDesc: 'The API slug of the Attio object type to monitor for new records.',
+          longDesc:
+            'The API slug of the Attio object type to monitor for new records. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
       },
     },
@@ -332,7 +336,8 @@ const AttioAppEn = {
         object: {
           displayName: 'Object type',
           shortDesc: 'The Attio object to monitor for updated records',
-          longDesc: 'The API slug of the Attio object type to monitor for updated records.',
+          longDesc:
+            'The API slug of the Attio object type to monitor for updated records. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
       },
     },
@@ -345,7 +350,8 @@ const AttioAppEn = {
         object: {
           displayName: 'Object type',
           shortDesc: 'The Attio object to monitor for deleted records',
-          longDesc: 'The API slug of the Attio object type to monitor for deleted records.',
+          longDesc:
+            'The API slug of the Attio object type to monitor for deleted records. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
       },
     },
@@ -368,13 +374,13 @@ const AttioAppEn = {
           displayName: 'Parent object',
           shortDesc: 'The object that contains the record to attach the note to',
           longDesc:
-            'Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with.',
+            'Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.',
         },
         parent_record_id: {
           displayName: 'Parent record ID',
           shortDesc: 'The specific record to attach the note to',
           longDesc:
-            'Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected.',
+            'Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         title: {
           displayName: 'Title',
@@ -452,13 +458,13 @@ const AttioAppEn = {
           displayName: 'Linked object',
           shortDesc: 'Filter tasks by linked object type',
           longDesc:
-            'Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record.',
+            'Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
         linked_record_id: {
           displayName: 'Linked record ID',
           shortDesc: 'Filter tasks by specific linked record',
           longDesc:
-            'Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object.',
+            'Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object. The list of choices has at most the first 500 records; for another one, type its ID.',
         },
         is_completed: {
           displayName: 'Completed',
@@ -501,13 +507,13 @@ const AttioAppEn = {
           displayName: 'Parent object',
           shortDesc: 'The parent object type',
           longDesc:
-            'The type of the parent object that this note is linked to. This is required to filter notes by their parent object.',
+            'The type of the parent object that this note is linked to. This is required to filter notes by their parent object. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
         parent_record_id: {
           displayName: 'Parent record ID',
           shortDesc: 'ID of the parent record',
           longDesc:
-            'The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record.',
+            'The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record. The list of choices has at most the first 500 records; for another one, type its ID.',
         },
       },
     },
@@ -537,13 +543,13 @@ const AttioAppEn = {
           displayName: 'Object',
           shortDesc: 'The Attio object to retrieve the record from',
           longDesc:
-            'Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in.',
+            'Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
         record_id: {
           displayName: 'Record ID',
           shortDesc: 'The ID of the specific record to retrieve',
           longDesc:
-            "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection.",
+            "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection. The list of choices has at most the first 500 records; for another one, type its ID.",
         },
       },
     },
@@ -558,7 +564,7 @@ const AttioAppEn = {
           displayName: 'List',
           shortDesc: 'The Attio list to retrieve the entry from',
           longDesc:
-            'Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in.',
+            'Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in. The list of choices has at most the first 500 lists; for another one, type its ID.',
         },
         entry_id: {
           displayName: 'Entry ID',
@@ -578,7 +584,8 @@ const AttioAppEn = {
         list: {
           displayName: 'List',
           shortDesc: 'The Attio list to search',
-          longDesc: 'The API slug of the Attio list to search entries in.',
+          longDesc:
+            'The API slug of the Attio list to search entries in. The list of choices has at most the first 500 lists; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -633,7 +640,8 @@ const AttioAppEn = {
         list: {
           displayName: 'List',
           shortDesc: 'The Attio list containing the entry',
-          longDesc: 'The API slug of the Attio list containing the entry to update.',
+          longDesc:
+            'The API slug of the Attio list containing the entry to update. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         entry_id: {
           displayName: 'Entry ID',
@@ -657,7 +665,8 @@ const AttioAppEn = {
         list: {
           displayName: 'List',
           shortDesc: 'The Attio list to create entry in',
-          longDesc: 'The API slug of the Attio list where the new entry will be created.',
+          longDesc:
+            'The API slug of the Attio list where the new entry will be created. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         parent_object: {
           displayName: 'Parent object',
@@ -668,7 +677,7 @@ const AttioAppEn = {
           displayName: 'Parent record ID',
           shortDesc: 'ID of the parent record',
           longDesc:
-            'The unique identifier of the parent record to which this list entry will be linked.',
+            'The unique identifier of the parent record to which this list entry will be linked. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         attributes: {
           displayName: 'Attributes',
@@ -687,12 +696,14 @@ const AttioAppEn = {
         object: {
           displayName: 'Object type',
           shortDesc: 'The Attio object to update',
-          longDesc: 'The API slug of the Attio object type containing the record to update.',
+          longDesc:
+            'The API slug of the Attio object type containing the record to update. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.',
         },
         record_id: {
           displayName: 'Record ID',
           shortDesc: 'ID of the record to update',
-          longDesc: 'The unique identifier of the record to update.',
+          longDesc:
+            'The unique identifier of the record to update. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.',
         },
         attributes: {
           displayName: 'Attributes',
@@ -711,7 +722,8 @@ const AttioAppEn = {
         object: {
           displayName: 'Object type',
           shortDesc: 'The Attio object to search',
-          longDesc: 'The API slug of the Attio object type to search in.',
+          longDesc:
+            'The API slug of the Attio object type to search in. The list of choices has at most the first 500 objects; for another one, type its ID.',
         },
         limit: {
           displayName: 'Limit',
@@ -767,7 +779,7 @@ const AttioAppEn = {
           displayName: 'Object',
           shortDesc: 'Select the object type',
           longDesc:
-            'Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace.',
+            'Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.',
         },
         attributes: {
           displayName: 'Attributes',

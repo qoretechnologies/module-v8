@@ -5,8 +5,10 @@ import {
   TQoreOptions,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { AttioError } from '../../constants';
 import { attioApiClient } from '../../helpers/client';
+import { typedId } from '../../helpers/typed-id';
 
 export type TAttioObjectRecord = {
   id: {
@@ -69,9 +71,11 @@ export const createAttioObjectRecordExampleEventData =
       ErrorClass: AttioError,
     });
 
+    const checkedObject = typedId(object, 'object');
+
     try {
       const records = await attioApiClient<TAttioObjectRecord[]>({
-        path: `objects/${object}/records/query`,
+        path: apiPath`objects/${checkedObject}/records/query`,
         method: 'POST',
         object: 'data',
         token,

@@ -384,6 +384,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptEventCheckpointCommit::commit": "stores only with the object of the provider's current run, "
                 "which tenants cannot get; one that they create or keep from a finished run is refused",
             "TypeScriptActionWebhookEventDataProvider::constructor": "the caller's own provider",
+            "TypeScriptActionWebhookEventDataProvider::copy": "the copy has no webhook and is not started",
             "TypeScriptActionWebhookEventDataProvider::destructor": "runs for the caller's own object; the webhook "
                 "API refuses sandboxed code",
             "TypeScriptActionWebhookEventDataProvider::observersReady": "the webhook API refuses sandboxed code",
@@ -486,6 +487,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         const RConfig = "returns the REST options of an app for the caller's own connection; their secrets are "
             "qoretechnologies/qore#7185 item B";
         const RCtor = "a constructor for subclasses: creates the caller's own object";
+        const RHook = "a hook for subclasses, called for the caller's own iterator: a subclass changes only its own "
+            "search; a tenant's search uses the module's internal subclass (qoretechnologies/qore#10000)";
         const ROwnMember = "state of the caller's own object; a copy for a sandboxed caller has no host logger, pool "
             "or post-processing reference and has types of its own";
         const RConn = "state of the caller's own connection or client";
@@ -640,6 +643,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptAwsAppRestClient::getRequestString": ROwnMethod,
             "TypeScriptAwsAppRestClient::signRequest": ROwnMethod,
             "TypeScriptAwsAppRestConnection::getImpl": RImpl,
+            "TypeScriptBulkRecordInterface::pageArrived": RHook,
+            "TypeScriptBulkRecordInterface::repeatEndsSearch": RHook,
             "TypeScriptHubspotRestClient::sendAndDecodeResponse": ROwnMethod,
             "TypeScriptHubspotRestClient::signRequest": ROwnMethod,
             "TypeScriptHubspotRestClient::throwCmsForbidden": RPure,
@@ -903,6 +908,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
         objects.AbstractDataProvider = record_prov;
         objects.TypeScriptActionDataProviderBase = host_conn.getDataProvider().getChildProviderEx("info");
         objects.TypeScriptActionRecordBasedDataProvider = record_prov;
+        objects.TypeScriptBulkRecordInterface = new TypeScriptBulkRecordInterface(1000, record_prov);
         TypeScriptActionInterface::initApp("tenant-test", True);
         objects.TypeScriptActionEventDataProvider = TypeScriptActionInterface::getAppDataProvider("tenant-test")
             .getChildProviderEx("ticks");

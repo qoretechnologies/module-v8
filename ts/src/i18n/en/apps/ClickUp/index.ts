@@ -142,7 +142,8 @@ const ClickUpAppEn = {
         task: {
           displayName: 'Task',
           shortDesc: 'Target task',
-          longDesc: 'The ClickUp task to add the comment to',
+          longDesc:
+            'The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         comment_text: {
           displayName: 'Comment text',
@@ -422,7 +423,8 @@ const ClickUpAppEn = {
         parent: {
           displayName: 'Parent task',
           shortDesc: 'Parent task',
-          longDesc: 'Parent task to create this as a subtask',
+          longDesc:
+            'Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         markdown_content: {
           displayName: 'Markdown content',
@@ -432,7 +434,8 @@ const ClickUpAppEn = {
         links_to: {
           displayName: 'Links to',
           shortDesc: 'Linked task',
-          longDesc: 'Task to create a link relationship with',
+          longDesc:
+            'Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         check_required_custom_fields: {
           displayName: 'Check required custom fields',
@@ -496,7 +499,8 @@ const ClickUpAppEn = {
         task: {
           displayName: 'Task',
           shortDesc: 'Task to delete',
-          longDesc: 'The ClickUp task to be deleted',
+          longDesc:
+            'The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
       },
     },
@@ -548,7 +552,8 @@ const ClickUpAppEn = {
         task: {
           displayName: 'Task',
           shortDesc: 'Target task',
-          longDesc: 'The ClickUp task to retrieve',
+          longDesc:
+            'The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID',
         },
         include_markdown_description: {
           displayName: 'Include markdown description',
@@ -852,7 +857,8 @@ const ClickUpAppEn = {
         task: {
           displayName: 'Task',
           shortDesc: 'Target task',
-          longDesc: 'The ClickUp task to update',
+          longDesc:
+            'The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         name: {
           displayName: 'Task name',
@@ -912,7 +918,8 @@ const ClickUpAppEn = {
         parent: {
           displayName: 'Parent task',
           shortDesc: 'Parent task',
-          longDesc: 'Updated parent task to make this a subtask',
+          longDesc:
+            'Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         markdown_content: {
           displayName: 'Markdown content',
@@ -922,7 +929,8 @@ const ClickUpAppEn = {
         links_to: {
           displayName: 'Links to',
           shortDesc: 'Linked task',
-          longDesc: 'Task to create or update a link relationship with',
+          longDesc:
+            'Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task',
         },
         check_required_custom_fields: {
           displayName: 'Check required custom fields',
@@ -1027,7 +1035,8 @@ const ClickUpAppEn = {
         task: {
           displayName: 'Task',
           shortDesc: 'Filter by specific task',
-          longDesc: 'Optional: Only trigger for comments on this specific task',
+          longDesc:
+            'Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID',
         },
       },
     },
@@ -1108,7 +1117,8 @@ const ClickUpAppEn = {
     '>=': {
       displayName: 'Greater than or equal',
       shortDesc: 'Field is greater than or equal to value',
-      longDesc: 'Matches records where the field value is greater than or equal to the specified value',
+      longDesc:
+        'Matches records where the field value is greater than or equal to the specified value',
     },
     '<': {
       displayName: 'Less than',
@@ -1118,7 +1128,8 @@ const ClickUpAppEn = {
     '<=': {
       displayName: 'Less than or equal',
       shortDesc: 'Field is less than or equal to value',
-      longDesc: 'Matches records where the field value is less than or equal to the specified value',
+      longDesc:
+        'Matches records where the field value is less than or equal to the specified value',
     },
     'is-set': {
       displayName: 'Is set',
@@ -1143,7 +1154,8 @@ const ClickUpAppEn = {
     range: {
       displayName: 'Range',
       shortDesc: 'Field is between two values',
-      longDesc: 'Matches records where the field value is between the specified low and high values',
+      longDesc:
+        'Matches records where the field value is between the specified low and high values',
     },
   },
 };

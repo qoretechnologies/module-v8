@@ -22,7 +22,8 @@ const TodoistAppEn = {
         project_id: {
           displayName: 'Project ID',
           shortDesc: 'The project to comment on',
-          longDesc: 'Select the Todoist project where you want to add the comment.',
+          longDesc:
+            'Select the Todoist project where you want to add the comment. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
       },
     },
@@ -42,7 +43,8 @@ const TodoistAppEn = {
         task_id: {
           displayName: 'Task ID',
           shortDesc: 'The task to comment on',
-          longDesc: 'Select the Todoist task where you want to add the comment.',
+          longDesc:
+            'Select the Todoist task where you want to add the comment. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.',
         },
       },
     },
@@ -56,7 +58,8 @@ const TodoistAppEn = {
         task_id: {
           displayName: 'Task ID',
           shortDesc: 'The task to complete',
-          longDesc: 'Select the Todoist task you want to mark as complete.',
+          longDesc:
+            'Select the Todoist task you want to mark as complete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.',
         },
       },
     },
@@ -120,7 +123,7 @@ const TodoistAppEn = {
           displayName: 'Project ID',
           shortDesc: 'The project for this task',
           longDesc:
-            'Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox.',
+            'Select which Todoist project this task belongs to. If not specified, the task will be added to your Inbox. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
         assignee_id: {
           displayName: 'Assignee ID',
@@ -188,7 +191,8 @@ const TodoistAppEn = {
         task_id: {
           displayName: 'Task ID',
           shortDesc: 'The task to delete',
-          longDesc: 'Select the Todoist task you want to permanently delete.',
+          longDesc:
+            'Select the Todoist task you want to permanently delete. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.',
         },
       },
     },
@@ -202,7 +206,8 @@ const TodoistAppEn = {
         project_id: {
           displayName: 'Project ID',
           shortDesc: 'The project to retrieve',
-          longDesc: 'Select the Todoist project you want to get details for.',
+          longDesc:
+            'Select the Todoist project you want to get details for. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
       },
     },
@@ -216,7 +221,8 @@ const TodoistAppEn = {
         project_id: {
           displayName: 'Project ID',
           shortDesc: 'The project to get collaborators for',
-          longDesc: 'Select the Todoist project to retrieve the list of collaborators.',
+          longDesc:
+            'Select the Todoist project to retrieve the list of collaborators. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         cursor: {
           displayName: 'Cursor',
@@ -242,7 +248,8 @@ const TodoistAppEn = {
         task_id: {
           displayName: 'Task ID',
           shortDesc: 'The task to retrieve',
-          longDesc: 'Select the Todoist task you want to get details for.',
+          longDesc:
+            'Select the Todoist task you want to get details for. The list of choices has at most the first 500 tasks; for another one, type its ID.',
         },
       },
     },
@@ -322,7 +329,8 @@ const TodoistAppEn = {
         project_id: {
           displayName: 'Project ID',
           shortDesc: 'Filter by project',
-          longDesc: 'Optionally filter sections to only those within a specific project.',
+          longDesc:
+            'Optionally filter sections to only those within a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         cursor: {
           displayName: 'Cursor',
@@ -358,12 +366,14 @@ const TodoistAppEn = {
         ids: {
           displayName: 'Task IDs',
           shortDesc: 'Filter by specific task IDs',
-          longDesc: 'Optionally specify a list of task IDs to retrieve only those specific tasks.',
+          longDesc:
+            'Optionally specify a list of task IDs to retrieve only those specific tasks. The list of choices has at most the first 500 tasks; for another one, type its ID.',
         },
         project_id: {
           displayName: 'Project ID',
           shortDesc: 'Filter by project',
-          longDesc: 'Retrieve only tasks from a specific project.',
+          longDesc:
+            'Retrieve only tasks from a specific project. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         section_id: {
           displayName: 'Section ID',
@@ -387,7 +397,8 @@ const TodoistAppEn = {
         task_id: {
           displayName: 'Task ID',
           shortDesc: 'The task to move',
-          longDesc: 'Select the Todoist task you want to move.',
+          longDesc:
+            'Select the Todoist task you want to move. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.',
         },
         section_id: {
           displayName: 'Section ID',
@@ -399,7 +410,7 @@ const TodoistAppEn = {
           displayName: 'Project ID',
           shortDesc: 'Destination project',
           longDesc:
-            'The project where you want to move the task. Either section_id or project_id must be specified.',
+            'The project where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
       },
     },
@@ -413,7 +424,8 @@ const TodoistAppEn = {
         task_id: {
           displayName: 'Task ID',
           shortDesc: 'The task to update',
-          longDesc: 'Select the Todoist task you want to modify.',
+          longDesc:
+            'Select the Todoist task you want to modify. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task.',
         },
         content: {
           displayName: 'Task content',
@@ -429,7 +441,8 @@ const TodoistAppEn = {
         project_id: {
           displayName: 'Project ID',
           shortDesc: 'Move to different project',
-          longDesc: 'Move the task to a different Todoist project.',
+          longDesc:
+            'Move the task to a different Todoist project. The list of choices has at most the first 500 projects; for another one, type its ID. Check it: a wrong ID can hit another project.',
         },
         section_id: {
           displayName: 'Section ID',
@@ -489,7 +502,7 @@ const TodoistAppEn = {
           displayName: 'Project ID',
           shortDesc: 'Filter by specific project',
           longDesc:
-            'Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event.',
+            'Optionally monitor only completed tasks from a specific Todoist project. If not specified, all completed tasks across all projects will trigger the event. The list of choices has at most the first 500 projects; for another one, type its ID.',
         },
         section_id: {
           displayName: 'Section ID',

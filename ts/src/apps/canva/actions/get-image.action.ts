@@ -1,7 +1,9 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { CANVA_APP_NAME, CanvaError } from '../constants';
 import { canvaApiClient } from '../helpers/constants';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_image';
 
@@ -24,7 +26,7 @@ const getImage = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await canvaApiClient<{ asset: Record<string, any> }>({
-        path: `assets/${id}`,
+        path: apiPath`assets/${typedId(id, 'id')}`,
         method: 'GET',
         token,
       });

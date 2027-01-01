@@ -5,10 +5,12 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyBasicResponseResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_responses';
 
@@ -18,6 +20,7 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeySurveyAllowedValues,
+    allowed_values_creatable: true,
   },
   limit: {
     type: 'integer',
@@ -50,7 +53,7 @@ const listSurveyMonkeyResponses = QoreAppCreator.createLocalizedAction<typeof op
     try {
       const responses = await surveyMonkeyClient.fetchPaginated({
         token,
-        path: `surveys/${survey_id}/responses/bulk`,
+        path: apiPath`surveys/${typedId(survey_id, 'survey_id')}/responses/bulk`,
         itemsPath: 'data',
         maxResults: limit || 500,
       });

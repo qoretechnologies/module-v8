@@ -10,6 +10,7 @@ import { ATTIO_APP_NAME, AttioEndpointData, AttioError } from '../constants';
 import { getAttioObjectApiSlugAllowedValues } from '../helpers/get-object-allowed-values';
 import { getAttioObjectRecordIdAllowedValues } from '../helpers/get-object-record-id-allowed-values';
 import { getAttioWorkspaceMemberIdAllowedValues } from '../helpers/get-workspace-member-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   limit: {
@@ -80,8 +81,12 @@ const getAttioTasks = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const limit = obj?.limit;
     const offset = obj?.offset;
-    const linked_object = obj?.linked_object;
-    const linked_record_id = obj?.linked_record_id;
+    const linked_object = obj?.linked_object
+      ? typedId(obj.linked_object, 'linked_object')
+      : undefined;
+    const linked_record_id = obj?.linked_record_id
+      ? typedId(obj.linked_record_id, 'linked_record_id')
+      : undefined;
     const is_completed = obj?.is_completed;
     const sort = obj?.sort;
     const assignee = obj?.assignee;

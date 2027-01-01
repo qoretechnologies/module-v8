@@ -1,0 +1,2033 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+
+# A call of a tenant that finds no free place or program waits for its turn (qoretechnologies/qore#10232): who gets
+# what is free, how a wait ends, and what is left afterwards.  The test hooks of the runner tell when a call waits and
+# when it has its place, so that no check depends on the speed of the machine
+
+%modern
+%no-child-restrictions
+
+%requires QUnit
+%requires v8
+%requires reflection
+%requires DataProvider
+%requires ConnectionProvider
+%requires AsyncSocketIo
+%requires HttpServer
+%requires Logger
+%requires json
+%requires TypeScriptActionInterface
+
+%exec-class TenantWaitingCallsTest
+
+#! A call in a thread of its own
+class CallThread {
+    public {
+        string label;
+
+        #! gets a value when the call waits
+        Queue waits();
+
+        #! gets a value when the call has its place and its program
+        Queue arrived();
+
+        #! holds the call when it has its place, if \c hold is set
+        Counter gate(1);
+        bool hold = False;
+
+        #! called when the call has its place, after the gate
+        *code placed;
+
+        #! the result
+        Queue result();
+
+        int tid = 0;
+    }
+
+    constructor(string label) {
+        self.label = label;
+    }
+
+    #! Lets a call that is held go on
+    release() {
+        gate.dec();
+    }
+}
+
+#! A server of the host that makes a call for the tenant in each request, and answers with its result
+class CallingHandler inherits AbstractHttpRequestHandler {
+    public {
+        code call;
+    }
+
+    constructor(code call) {
+        self.call = call;
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        return makeResponse(200, make_json(call()), {"Content-Type": MimeTypeJson});
+    }
+}
+
+#! The host's logger: it calls code of the host once, for the first line with a text
+class CallingAppender inherits LoggerAppenderWithLayout {
+    private {
+        string text;
+        *code call;
+    }
+
+    constructor(string text, code call) : LoggerAppenderWithLayout("calling", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+        self.call = call;
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params.find(text) >= 0 && (*code c = remove call)) {
+            c();
+        }
+    }
+}
+
+#! the call that the thread makes; the hooks of the runner use it
+thread_local *CallThread _call;
+
+class TenantWaitingCallsTest inherits QUnit::Test {
+    public {
+        #! a deadlock guard only: every wait ends on an event of the test
+        const HangGuard = 2m;
+
+        const App = "waiting-app";
+        const Other = "waiting-other";
+
+        #! no call that waits ends by itself in the test
+        const Long = 10m;
+
+        const Limit = "TS-TENANT-LIMIT";
+        const Timeout = "TS-TENANT-TIMEOUT";
+
+        #! the tenant's code
+        const TenantSource = "%modern
+%requires TypeScriptActionInterface
+auto sub echo(string tenant) {
+    return TypeScriptActionInterface::TenantActionRunner::exec(
+        <TypeScriptActionInterface::TsTenantContext>{\"tenant\": tenant,
+            \"conn_opts\": {\"url\": \"https://api.example.com\"}}, \"waiting-app\", \"echo\", {\"v\": 1});
+}
+hash<auto> sub call(string what, string tenant) {
+    try {
+        switch (what) {
+            case \"echo\":
+                return {\"result\": echo(tenant)};
+            case \"counts\":
+                return {\"result\": TypeScriptActionInterface::TenantActionRunner::getCallCounts(tenant)};
+            case \"no-wait\":
+                return {\"result\": TypeScriptActionInterface::TenantActionRunner::callWithoutWaiting(int sub () {
+                    return 1;
+                })};
+        }
+        throw \"UNKNOWN-CALL\", what;
+    } catch (hash<ExceptionInfo> ex) {
+        return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
+    }
+}
+";
+
+        #! each limit alone: the other one is never reached
+        const EachLimit = {
+            "concurrency": {"max_concurrent": 1, "max_programs": 50},
+            "programs": {"max_concurrent": 50, "max_programs": 1},
+        };
+    }
+
+    private {
+        JavaScriptProgramPool catalogue_pool;
+
+        #! the calls in the order in which they got their places
+        Queue order();
+
+        #! gets a value for each call that waits
+        Queue waiting();
+
+        #! the calls of the case, so that none is left when a check fails
+        list<CallThread> calls = ();
+
+        #! numbers the tenants: each case has its own
+        Sequence tenants(1);
+
+        #! the sandbox of a host's call for a tenant's connection
+        hash<string, Program> programs = {};
+
+        #! called by the host's egress policy
+        *code policy;
+
+        #! the only port that a request can be sent to
+        *int allowed_port;
+    }
+
+    constructor() : QUnit::Test("TenantWaitingCalls", "1.0", \ARGV) {
+        addTestCase("three calls at once, room for two", \threeTest());
+        addTestCase("a call waits for a place and for a program", \waitTest());
+        addTestCase("a call of the tenant's own code waits and has its result", \ownCodeTest());
+        addTestCase("the calls for an app start in their order", \orderTest());
+        addTestCase("a call for another app and one of another tenant do not wait", \otherTest());
+        addTestCase("a call that is passed over keeps its turn", \passedOverTest());
+        addTestCase("each way to free something wakes a waiting call", \freedTest());
+        addTestCase("raised limits wake a waiting call", \raisedTest());
+        addTestCase("an error of a grant changes no other call", \grantErrorTest());
+        addTestCase("a new call does not take the place of an earlier one after failed grants", \grantErrorTurnTest());
+        addTestCase("a tenant's limit of waiting calls while grants fail", \grantErrorLimitsTest(),
+            ({"max_waiting_calls": 1}, {"waiting": 1}));
+        # a tenant can have two of the three; another tenant has two
+        addTestCase("the limit of all waiting calls while grants fail", \grantErrorLimitsTest(),
+            ({"max_waiting_calls_total": 3}, {"waiting_total": 3}));
+        addTestCase("a waiting call that a shutdown did not tell", \untoldTest(), False);
+        addTestCase("a waiting call that a shutdown did not tell while another one runs", \untoldTest(), True);
+        addTestCase("a call tries itself when its time is over", \ownGrantTest());
+        addTestCase("a call that is not woken goes on with its place", \signalErrorTest());
+        addTestCase("the longest wait", \maxWaitTest());
+        addTestCase("the time limit of a waiting call", \timeLimitTest());
+        addTestCase("the wait is a part of the time of the call", \timeLeftTest());
+        addTestCase("a call that waited has its result just after its time", \lateResultTest());
+        addTestCase("wake-ups without a place", \wakeUpsTest());
+        addTestCase("a waiting call is stopped", \stoppedTest());
+        addTestCase("a waiting call of the tenant's own code is cancelled", \ownCodeCancelledTest());
+        addTestCase("the cancellation scope of the caller of a waiting call", \scopeTest());
+        addTestCase("a call is stopped when it gets its place", \stoppedLateTest());
+        addTestCase("a call whose thread defers its cancellation waits on", \deferredCancelTest());
+        addTestCase("the time limit of the tenant's sandbox ends while a call waits", \sandboxLimitTest());
+        addTestCase("the tenant's Program is deleted", \deletedTest());
+        addTestCase("the number of waiting calls", \maxWaitingTest());
+        addTestCase("limits of places and programs that change while calls wait", \changedPlacesTest());
+        addTestCase("limits of waiting calls that change while calls wait", \changedWaitingTest());
+        addTestCase("other limits that change while a call waits", \changedLimitsTest());
+        addTestCase("invalid limits", \invalidLimitsTest());
+        addTestCase("an app that asks for its own data", \sameProgramTest());
+        addTestCase("the host's code in a call does not wait", \nestedTest());
+        addTestCase("the egress policy does not wait", \policyTest());
+        addTestCase("the host's code in a poll or an event source does not wait", \nestedInPollTest());
+        addTestCase("the host's code does not wait while a poll or an event source starts", \nestedInStartTest());
+        addTestCase("the host's code does not wait when a poll or an event source ends", \nestedInEndTest());
+        addTestCase("the host's logger does not wait for a function over the memory limit", \nestedInHeapErrorTest());
+        addTestCase("an app that asks the host's server, which asks the app", \ownServerTest());
+        addTestCase("a call on a worker of the I/O controller does not wait", \workerTest());
+        addTestCase("a call of the host that must not wait", \withoutWaitingTest());
+        addTestCase("event sources hold what a call needs", \sourcesTest());
+        addTestCase("a program that the host releases is not that of a started source", \releasedProgramTest());
+        addTestCase("an event source counts as one when it has started", \startedSourceTest());
+        addTestCase("event sources hold one of two things that a call needs", \twoLimitsTest());
+        addTestCase("a waiting call comes before a poll", \pollTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string script = get_script_dir() + "/tenant-waiting-calls-catalogue.js";
+        catalogue_pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TenantActionRunner::setCatalogue(script, (get_script_dir(),), catalogue_pool);
+        map TypeScriptActionInterface::initApp($1, True), (App, Other);
+        # a connection is the tenant's of its name
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection c) {
+            return {"tenant": c.name, "connection": c.name, "conn_opts": {"url": "https://api.example.com"}};
+        });
+        TenantActionRunner::setTrustedCallSandbox(auto sub (hash<TsTenantContext> ctx, code call) {
+            return SandboxManager::callGoverned(call, programs{ctx.tenant});
+        });
+        # no request leaves the test, except to its own server
+        TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
+                list<string> addresses) {
+            if (policy) {
+                policy();
+            }
+            return exists allowed_port && url.host == "127.0.0.1" && url.port == allowed_port;
+        });
+    }
+
+    setUp() {
+        calls = ();
+        order = new Queue();
+        waiting = new Queue();
+        setLimits();
+        # the hooks are called in debug mode only
+        bool active = False;
+        TenantActionRunner::setTestPlaceHook(sub () { active = True; });
+        exec("hook-check", App);
+        TenantActionRunner::setTestPlaceHook();
+        if (!active) {
+            testSkip("the test hooks of the runner need the module with debugging enabled (--enable-debug)");
+        }
+        setWaitHook();
+        TenantActionRunner::setTestPlaceHook(sub () {
+            if (!_call) {
+                return;
+            }
+            CallThread c = _call;
+            order.push(c.label);
+            c.arrived.push(True);
+            if (c.hold) {
+                c.gate.waitForZero();
+            }
+            if (c.placed) {
+                c.placed();
+            }
+        });
+    }
+
+    #! Tells the test when a call waits
+    private setWaitHook() {
+        TenantActionRunner::setTestWaitHook(sub () {
+            if (_call) {
+                _call.waits.push(True);
+                waiting.push(_call.label);
+            }
+        });
+    }
+
+    tearDown() {
+        # whatever a failed check left goes on and ends
+        TenantActionRunner::setTestGrantHook();
+        TenantActionRunner::setTestBuildHook();
+        TenantActionRunner::setTestRejectionLogTime();
+        DataProvider::setGlobalLogger();
+        map $1.gate.dec(), calls, $1.gate.getCount() > 0;
+        TenantActionRunner::shutdown();
+        TenantActionRunner::setTestPlaceHook();
+        TenantActionRunner::setTestWaitHook();
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        remove policy;
+        remove allowed_port;
+    }
+
+    private setLimits(*hash<auto> lim) {
+        TenantActionRunner::setTenantLimits(cast<hash<TsTenantLimits>>({"max_wait": Long,
+            "max_waiting_calls_total": 100} + lim));
+    }
+
+    private string newTenant() {
+        return sprintf("tenant-%d", tenants.next());
+    }
+
+    private static hash<TsTenantContext> tctx(string tenant, *timeout limit, *string source) {
+        hash<TsTenantContext> rv = <TsTenantContext>{"tenant": tenant,
+            "conn_opts": {"url": "https://api.example.com"}};
+        if (exists limit) {
+            rv.timeout = limit;
+        }
+        if (exists source) {
+            rv.timeout_source = source;
+        }
+        return rv;
+    }
+
+    private static hash<auto> result(code c) {
+        try {
+            return {"result": call_function(c)};
+        } catch (hash<ExceptionInfo> ex) {
+            return {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+    }
+
+    private static hash<auto> exec(string tenant, string app, string action = "echo", *timeout limit,
+            *string source) {
+        return TenantWaitingCallsTest::result(auto sub () {
+            return TenantActionRunner::exec(TenantWaitingCallsTest::tctx(tenant, limit, source), app, action,
+                {"v": 1});
+        });
+    }
+
+    #! Returns the tenant's Program, whose sandbox has the tenant as its isolation domain
+    private static Program newProgram(string tenant) {
+        Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        p.parse(TenantSource, "tenant");
+        SandboxManager sm();
+        sm.setIsolationDomain(tenant);
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    #! Returns the data provider of the action "echo" for a tenant's connection
+    private static AbstractDataProvider provider(string tenant) {
+        TypeScriptAppRestConnection conn({"name": tenant, "url": "tsrest-waiting-app://conn.example.com"});
+        return conn.getDataProvider().getChildProviderEx("echo");
+    }
+
+    #! Returns a Program of the host's main system: a sandbox governs it, which does not restrict it
+    private static Program newMainProgram() {
+        Program p(PO_NEW_STYLE | PO_NO_PROCESS_CONTROL);
+        p.loadModule("DataProvider");
+        p.parse("auto sub echo(DataProvider::AbstractDataProvider prov) {
+    return prov.doRequest({'data': {'v': 1}});
+}
+", "main");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setUncontrolledApiPolicy(True);
+        # the level that a host sets for code that it trusts, if the library has enforcement levels
+        if (sm.hasCallableMethod("setEnforcementLevel")) {
+            # QSEL_CODE_SAFETY
+            call_object_method(sm, "setEnforcementLevel", 0);
+        }
+        p.setSandboxManager(sm);
+        return p;
+    }
+
+    private needDomains() {
+        if (!V8::SandboxCapture::hasIsolationDomains()) {
+            testSkip("the calls of a tenant's code need isolation domains");
+        }
+    }
+
+    #! Runs code as a call in a thread of its own
+    /** @param opts \c hold: the call stops when it has its place, until release(); \c placed: called then
+    */
+    private CallThread run(string label, code c, *hash<auto> opts) {
+        CallThread rv(label);
+        rv.hold = opts.hold ?? False;
+        if (opts.placed) {
+            rv.placed = opts.placed;
+        }
+        calls += rv;
+        Queue started();
+        background sub () {
+            _call = rv;
+            on_exit remove _call;
+            rv.tid = gettid();
+            started.push(True);
+            hash<auto> h = TenantWaitingCallsTest::result(c);
+            if (h.result.typeCode() == NT_HASH && (exists h.result.err || exists h.result.result)) {
+                # what the tenant's code gives for its call
+                h = h.result;
+            }
+            # a cancellation can still be pending
+            clear_thread_cancel();
+            rv.result.push(h);
+        }();
+        started.get(HangGuard);
+        return rv;
+    }
+
+    #! Starts a call of an action in a thread of its own
+    private CallThread start(string label, string tenant, string app = App, *hash<auto> opts) {
+        return run(label, auto sub () {
+            return TenantActionRunner::exec(tctx(tenant, opts.timeout, opts.source), app, opts.action ?? "echo",
+                {"v": 1});
+        }, opts);
+    }
+
+    #! Starts a call that has its place and its program, and keeps them until release()
+    private CallThread hold(string tenant, string app = App) {
+        CallThread rv = start("held", tenant, app, {"hold": True});
+        assertTrue(rv.arrived.get(HangGuard), "the call has its place");
+        order.get(HangGuard);
+        return rv;
+    }
+
+    #! Starts a call that waits
+    private CallThread waiter(string label, string tenant, string app = App, *hash<auto> opts) {
+        CallThread rv = start(label, tenant, app, opts);
+        waits(rv);
+        return rv;
+    }
+
+    #! Checks that a call waits; a call that is refused or has its place never tells it
+    private waits(CallThread c) {
+        try {
+            assertTrue(c.waits.get(HangGuard), c.label + " waits");
+        } catch (hash<ExceptionInfo> ex) {
+            fail(sprintf("%s does not wait: %y", c.label, c.result.empty() ? "no result" : c.result.get()));
+        }
+        assertTrue(c.arrived.empty(), c.label + " has no place");
+    }
+
+    private succeeds(CallThread c, *string label) {
+        assertEq({"result": {"req": {"v": 1}}}, c.result.get(HangGuard), label ?? c.label);
+    }
+
+    private counts(string tenant, int running, int waiting, int sources = 0, *string label) {
+        assertEq({"running": running, "waiting": waiting, "sources": sources},
+            TenantActionRunner::getCallCounts(tenant), label);
+    }
+
+    #! Checks the refusal of a call or a poll
+    private refused(hash<auto> rv, string limit, int max, bool retry, *hash<auto> more, *string label) {
+        assertEq(Limit, rv.err, sprintf("%s: %y", label, rv));
+        assertEq({"limit": limit, "max": max, "waited_ms": 0, "retry": retry} + more, rv.arg, label);
+    }
+
+    #! Checks that a tenant holds nothing: a call gets its place and its program at once with each limit at 1
+    private free(string tenant, *string label) {
+        counts(tenant, 0, 0, 0, label);
+        setLimits({"max_concurrent": 1, "max_programs": 1});
+        hash<auto> rv = TenantActionRunner::callWithoutWaiting(hash<auto> sub () { return exec(tenant, App); });
+        assertEq({"result": {"req": {"v": 1}}}, rv, label);
+    }
+
+    #! Returns a private static member of the runner
+    private static StaticMember member(string name) {
+        return Class::forName("TypeScriptActionInterface::TenantActionRunner").getStaticMember(name);
+    }
+
+    #! Cancels the calling thread (a thread cannot cancel itself); the request stays pending
+    private static cancelSelf() {
+        int tid = gettid();
+        defer_thread_cancel(sub () {
+            Counter done(1);
+            background sub () {
+                on_exit done.dec();
+                cancel_thread(tid);
+            }();
+            done.waitForZero();
+        });
+    }
+
+    threeTest() {
+        string t = newTenant();
+        # the default limits: two programs for an app
+        list<CallThread> l = map start("call " + $1, t, App, {"hold": True}), xrange(1, 4);
+        # two have their places; which one waits is not known
+        order.get(HangGuard);
+        order.get(HangGuard);
+        assertRegex("^call [1-3]$", waiting.get(HangGuard), "one of the three waits");
+        counts(t, 2, 1);
+        map $1.release(), l;
+        map succeeds($1), l;
+        free(t);
+    }
+
+    waitTest() {
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            setLimits(i.value);
+            CallThread first = hold(t);
+            CallThread second = waiter("second", t);
+            counts(t, 1, 1, 0, i.key);
+            first.release();
+            succeeds(first, i.key);
+            succeeds(second, i.key);
+            free(t, i.key);
+        }
+    }
+
+    ownCodeTest() {
+        needDomains();
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            Program p = newProgram(t);
+            setLimits(i.value);
+            CallThread first = hold(t);
+            CallThread second = run("second", auto sub () { return p.callFunction("call", "echo", t); });
+            waits(second);
+            counts(t, 1, 1, 0, i.key);
+            first.release();
+            succeeds(first, i.key);
+            succeeds(second, i.key);
+            assertEq("second", order.get(HangGuard), i.key + ": it had its place");
+            free(t, i.key);
+        }
+    }
+
+    orderTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 50, "max_programs": 1});
+        CallThread first = hold(t);
+        list<CallThread> l = map waiter("call " + $1, t), xrange(1, 6);
+        counts(t, 1, 5);
+        first.release();
+        assertEq((map "call " + $1, xrange(1, 6)), (map order.get(HangGuard), xrange(5)));
+        map succeeds($1), l;
+        free(t);
+    }
+
+    otherTest() {
+        string t = newTenant();
+        string t2 = newTenant();
+        setLimits({"max_concurrent": 50, "max_programs": 1});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        # each of them would hang if it waited for the first
+        assertEq({"result": {"req": {"v": 1}}}, exec(t, Other), "another app");
+        assertEq({"result": {"req": {"v": 1}}}, exec(t2, App), "another tenant");
+        counts(t, 1, 1);
+        counts(t2, 0, 0);
+        # the place of a tenant does nothing for another one
+        CallThread third = hold(t2);
+        third.release();
+        succeeds(third);
+        counts(t, 1, 1);
+        first.release();
+        succeeds(first);
+        succeeds(second);
+        free(t);
+    }
+
+    passedOverTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 2, "max_programs": 1});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        CallThread third = waiter("third", t);
+        for (int i = 0; i < 5; ++i) {
+            # each of these takes the free place, and its end passes the two over
+            assertEq({"result": {"req": {"v": 1}}}, exec(t, Other), sprintf("call %d", i));
+            counts(t, 1, 2);
+        }
+        first.release();
+        assertEq(("second", "third"), (order.get(HangGuard), order.get(HangGuard)));
+        map succeeds($1), (first, second, third);
+        free(t);
+    }
+
+    freedTest() {
+        # a call that fails
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            setLimits(i.value);
+            CallThread failed = start("failed", t, App, {"hold": True, "action": "throw"});
+            failed.arrived.get(HangGuard);
+            CallThread w = waiter("waits for a failed call", t);
+            failed.release();
+            assertEq("TS-TENANT-ACTION-ERROR", failed.result.get(HangGuard).err, i.key);
+            succeeds(w, i.key);
+            free(t, i.key);
+        }
+        # a program that cannot be built
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            setLimits(i.value);
+            StaticMember build = member("build");
+            code trusted = build.getValue();
+            Counter gate(1);
+            CallThread failed;
+            CallThread w;
+            {
+                on_exit build.setValue(trusted);
+                on_error gate.dec();
+                build.setValue(auto sub (string app) {
+                    if (_call.label == "failed") {
+                        gate.waitForZero();
+                        throw "TEST-ERROR", "the program cannot be built";
+                    }
+                    return trusted(app);
+                });
+                failed = start("failed", t);
+                failed.arrived.get(HangGuard);
+                w = waiter("waits for a failed build", t);
+                gate.dec();
+                assertRegex("^TS-TENANT-", failed.result.get(HangGuard).err, i.key);
+                hash<auto> rv = w.result.get(HangGuard);
+                # the failed build tells that the app is not available, or the call runs: it does not wait on
+                assertNeq(Limit, rv.err, sprintf("%s: %y", i.key, rv));
+                assertNeq(Timeout, rv.err, sprintf("%s: %y", i.key, rv));
+            }
+            free(t, i.key);
+        }
+        # a single poll and an event source that end, and those that cannot start
+        foreach string what in ("poll", "source") {
+            foreach hash<auto> i in (EachLimit.pairIterator()) {
+                string label = what + ", " + i.key;
+                string t = newTenant();
+                # a source and a held call: a source alone is not waited for
+                bool source = what == "source";
+                setLimits(source ? (map {$1.key: $1.value == 1 ? 2 : $1.value}, i.value.pairIterator()) : i.value);
+                *CallThread held;
+                if (source) {
+                    held = hold(t);
+                }
+                hash<TsTenantContext> ctx = tctx(t);
+                string id;
+                if (source) {
+                    id = TenantActionRunner::startEvents(ctx, App, "forever");
+                } else {
+                    # the poll takes its program on its own thread: the call comes when it has it
+                    Queue built();
+                    TenantActionRunner::setTestBuildHook(sub () {
+                        if (!_call) {
+                            built.push(True);
+                        }
+                    });
+                    on_exit TenantActionRunner::setTestBuildHook();
+                    id = TenantActionRunner::startPoll(ctx, App, "forever", NOTHING, NOTHING,
+                        <TsTenantPollOptions>{});
+                    assertTrue(built.get(HangGuard), label);
+                }
+                CallThread w = waiter("waits for a " + what, t);
+                TenantActionRunner::stopEvents(ctx, id);
+                succeeds(w, label);
+                if (held) {
+                    held.release();
+                    succeeds(held, label);
+                }
+            }
+        }
+        foreach string what in ("poll", "source") {
+            string label = what + " that cannot start";
+            string t = newTenant();
+            setLimits({"max_concurrent": what == "source" ? 2 : 1, "max_programs": 50});
+            *CallThread held;
+            if (what == "source") {
+                held = hold(t);
+            }
+            CallThread failed = run("failed", auto sub () {
+                return what == "source"
+                    ? TenantActionRunner::startEvents(tctx(t), App, "forever")
+                    : TenantActionRunner::startPoll(tctx(t), App, "forever", NOTHING, NOTHING,
+                        <TsTenantPollOptions>{});
+            }, {"hold": True, "placed": sub () { throw "TEST-ERROR", "the start fails"; }});
+            failed.arrived.get(HangGuard);
+            CallThread w = waiter("waits for a " + label, t);
+            failed.release();
+            assertEq("TEST-ERROR", failed.result.get(HangGuard).err, label);
+            succeeds(w, label);
+            if (held) {
+                held.release();
+                succeeds(held, label);
+            }
+            free(t, label);
+        }
+        # the host's own release of a place
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_programs": 50});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        TenantActionRunner::releaseConcurrency(t);
+        succeeds(second);
+        first.release();
+        succeeds(first);
+        free(t);
+    }
+
+    raisedTest() {
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            string t2 = newTenant();
+            setLimits(i.value);
+            list<CallThread> held = (hold(t), hold(t2));
+            list<CallThread> l = (waiter("of one tenant", t), waiter("of another tenant", t2));
+            # the limits are those of all tenants
+            setLimits(i.value + {"max_concurrent": 50, "max_programs": 50});
+            map succeeds($1, i.key), l;
+            map $1.release(), held;
+            map succeeds($1, i.key), held;
+            free(t, i.key);
+        }
+    }
+
+    grantErrorTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        TenantActionRunner::setTestGrantHook(sub (string step) {
+            throw "TEST-ERROR", "the grant fails";
+        });
+        first.release();
+        # the call that gave its place back has its own result
+        succeeds(first);
+        # the place is free, and the other call still waits
+        counts(t, 0, 1);
+        assertTrue(second.arrived.empty());
+        TenantActionRunner::setTestGrantHook();
+        # the next change gives it
+        setLimits({"max_concurrent": 1});
+        succeeds(second);
+        free(t);
+    }
+
+    #! There is room after a failed grant, and grants work again when a new call comes: it waits for its turn
+    grantErrorTurnTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        # the grants that failed: at the end of the first call, and at the start of the third one
+        Queue failed();
+        TenantActionRunner::setTestGrantHook(sub (string step) {
+            if (step == "grant" && failed.size() < 2) {
+                failed.push(True);
+                throw "TEST-ERROR", "the grant fails";
+            }
+        });
+        first.release();
+        succeeds(first);
+        assertEq(1, failed.size());
+        counts(t, 0, 1);
+        CallThread third = waiter("third", t);
+        assertEq(2, failed.size());
+        # the place is free, and both wait
+        counts(t, 0, 2);
+        assertTrue(second.arrived.empty());
+        # the next change gives it to the one that came first
+        setLimits({"max_concurrent": 1});
+        succeeds(second);
+        succeeds(third);
+        assertEq(("second", "third"), (order.get(HangGuard), order.get(HangGuard)));
+        free(t);
+    }
+
+    #! There is room, but no call gets it: a new call waits for its turn only within the limits of waiting calls
+    grantErrorLimitsTest(hash<auto> opts, hash<auto> more) {
+        string t = newTenant();
+        string other = newTenant();
+        hash<auto> lim = {"max_concurrent": 1, "max_programs": 2} + opts;
+        setLimits(lim);
+        list<CallThread> l = (hold(t),);
+        list<CallThread> waiters = (waiter("second", t),);
+        if (more.waiting_total) {
+            l += hold(other);
+            waiters += waiter("third", other);
+            waiters += waiter("fourth", other);
+        }
+        TenantActionRunner::setTestGrantHook(sub (string step) {
+            throw "TEST-ERROR", "the grant fails";
+        });
+        l[0].release();
+        succeeds(l[0]);
+        counts(t, 0, 1);
+        # a call that is put in the queue ends here
+        TenantActionRunner::setTestWaitHook(sub () { throw "TEST-ERROR", "the call waits"; });
+        refused(exec(t, App), "programs", 2, True, more);
+        counts(t, 0, 1);
+        TenantActionRunner::setTestGrantHook();
+        # the next change gives the place
+        setLimits(lim);
+        map $1.release(), l, $1.gate.getCount() > 0;
+        map succeeds($1), waiters;
+        free(t);
+        free(other);
+    }
+
+    #! The call is not in the queue anymore, and nothing woke it: it ends at the end of its time as the others did
+    /** @param counted if the running call still has its place in the counters
+    */
+    untoldTest(bool counted) {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_wait": 1ms});
+        CallThread first = hold(t);
+        TenantActionRunner::setTestWaitHook(sub () {
+            StaticMember m = member("places");
+            hash<auto> places = m.getValue();
+            if (counted) {
+                places{t}.queue = ();
+            } else {
+                remove places{t};
+            }
+            m.setValue(places);
+        });
+        assertEq("TS-TENANT-CANCELLED", exec(t, App).err);
+        counts(t, counted ? 1 : 0, 0);
+        first.release();
+        succeeds(first);
+        free(t);
+    }
+
+    ownGrantTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_wait": 1s});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        # only the grants of the first call's end fail
+        TenantActionRunner::setTestGrantHook(sub (string step) {
+            if (_call.label == "held") {
+                throw "TEST-ERROR", "the grant fails";
+            }
+        });
+        first.release();
+        succeeds(first);
+        # nothing changes anymore: the call takes the place itself at the end of its time
+        hash<auto> rv = second.result.get(HangGuard);
+        if (rv.err) {
+            # the time was over before the first call ended
+            assertEq(Limit, rv.err, sprintf("%y", rv));
+            testSkip("the first call ended too late on this machine");
+        }
+        assertEq({"req": {"v": 1}}, rv.result);
+        free(t);
+    }
+
+    signalErrorTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_wait": 5s});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        bool failed = False;
+        TenantActionRunner::setTestGrantHook(sub (string step) {
+            if (step == "signal") {
+                failed = True;
+                throw "TEST-ERROR", "the call cannot be woken";
+            }
+        });
+        # the state of the call is the granted one when its wait ends with the time: the place is not lost
+        first.release();
+        succeeds(first);
+        succeeds(second);
+        assertTrue(failed);
+        free(t);
+    }
+
+    maxWaitTest() {
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            setLimits(i.value + {"max_wait": 300ms});
+            CallThread first = hold(t);
+            # with no time limit of its own, and with a longer one
+            foreach hash<auto> opts in (({}, {"timeout": Long}, {"timeout": Long, "source": "workspace"})) {
+                string label = sprintf("%s: %y", i.key, opts);
+                CallThread second = waiter("second", t, App, opts);
+                hash<auto> rv = second.result.get(HangGuard);
+                assertEq(Limit, rv.err, sprintf("%s: %y", label, rv));
+                assertGe(300, rv.arg.waited_ms, label);
+                assertEq({"limit": i.key, "max": 1, "retry": True}, rv.arg - "waited_ms", label);
+                assertTrue(second.arrived.empty(), label);
+                counts(t, 1, 0, 0, label);
+            }
+            first.release();
+            succeeds(first, i.key);
+            free(t, i.key);
+        }
+    }
+
+    timeLimitTest() {
+        int builds = 0;
+        TenantActionRunner::setTestBuildHook(sub () {
+            if (_call.label == "second") {
+                ++builds;
+            }
+        });
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        foreach hash<auto> i in ((
+            {"opts": {"timeout": 300ms}},
+            {"opts": {"timeout": 300ms, "source": "workspace"}, "arg": {"binding_detail": "workspace"}},
+            {"opts": {"timeout": 300ms, "source": "enclosing"}, "arg": {"binding_detail": "enclosing"}},
+        )) {
+            CallThread second = waiter("second", t, App, i.opts);
+            hash<auto> rv = second.result.get(HangGuard);
+            assertEq(Timeout, rv.err, sprintf("%y: %y", i.opts, rv));
+            assertEq({"timeout_ms": 300, "binding": "caller", "may_have_completed": False} + i.arg, rv.arg);
+            counts(t, 1, 0);
+        }
+        # the longest wait ends at the same time: the time of the call is over
+        setLimits({"max_concurrent": 1, "max_wait": 300ms});
+        CallThread both = waiter("second", t, App, {"timeout": 300ms});
+        hash<auto> rv = both.result.get(HangGuard);
+        assertEq(Timeout, rv.err, sprintf("%y", rv));
+        assertEq({"timeout_ms": 300, "binding": "caller", "may_have_completed": False}, rv.arg);
+        counts(t, 1, 0);
+        assertEq(0, builds, "no program is built");
+        first.release();
+        succeeds(first);
+        free(t);
+    }
+
+    timeLeftTest() {
+        # the time that the trusted call gets for the program's code
+        StaticMember m = member("exec_call");
+        code trusted = m.getValue();
+        *int got;
+        *date got_end;
+        on_exit m.setValue(trusted);
+        m.setValue(auto sub (V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end, int heap_limit) {
+            if (_call.label == "second") {
+                got = to_ms;
+                got_end = end;
+            }
+            return trusted(js, work, to_ms, end, heap_limit);
+        });
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        # without a source: the wait is taken off once, and the build is not
+        foreach bool source in ((False, True)) {
+            CallThread first = hold(t);
+            date begun = now_us();
+            CallThread second = waiter("second", t, App, {"timeout": Long} + (source ? {"source": "workspace"} : {}));
+            date waits_since = now_us();
+            usleep(200ms);
+            int least = (now_us() - waits_since).durationMilliseconds();
+            first.release();
+            second.arrived.get(HangGuard);
+            int most = (now_us() - begun).durationMilliseconds() + 1;
+            succeeds(first);
+            succeeds(second);
+            int limit = Long.durationMilliseconds();
+            if (source) {
+                # the end was fixed when the call began
+                assertTrue(got_end >= begun + Long && got_end <= waits_since + Long, sprintf("%y", got_end));
+            } else {
+                assertNothing(got_end);
+                assertTrue(got <= limit - least && got >= limit - most,
+                    sprintf("%d ms of %d are left after a wait of %d to %d ms", got, limit, least, most));
+            }
+        }
+        free(t);
+    }
+
+    #! A call that waited and has its result just after its time ends with the error of its limit, and gives back all
+    /** The function ends by itself, a little after the end of the call's time, which the trusted call gets
+    */
+    lateResultTest() {
+        date limit = 5s;
+        StaticMember m = member("exec_call");
+        code trusted = m.getValue();
+        bool late;
+        on_exit m.setValue(trusted);
+        m.setValue(auto sub (V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end, int heap_limit) {
+            if (_call.label == "second") {
+                # with a source, the end is fixed; without one, the time counts from this call, before the function
+                # starts
+                hash<auto> when = !late
+                    ? {"ms": 100}
+                    : (end
+                        ? {"until": get_epoch_seconds(end) * 1000 + get_milliseconds(end)}
+                        : {"ms": to_ms});
+                work.args[0] += when;
+            }
+            return trusted(js, work, to_ms, end, heap_limit);
+        });
+        foreach hash<auto> i in ((
+            {"limit": "concurrency"},
+            {"limit": "programs", "opts": {"source": "workspace"}, "arg": {"binding_detail": "workspace"}},
+        )) {
+            foreach bool is_late in ((False, True)) {
+                late = is_late;
+                string label = sprintf("%s: %s", i.limit, late ? "late" : "in time");
+                string t = newTenant();
+                setLimits(EachLimit{i.limit});
+                CallThread first = hold(t);
+                CallThread second = waiter("second", t, App, {"action": "late", "timeout": limit} + i.opts);
+                CallThread third = waiter("third", t);
+                counts(t, 1, 2, 0, label);
+                first.release();
+                succeeds(first, label);
+                assertTrue(second.arrived.get(HangGuard), label + ": the call gets its turn");
+                if (late) {
+                    hash<auto> rv = second.result.get(HangGuard);
+                    assertEq(Timeout, rv.err, sprintf("%s: %y", label, rv));
+                    assertEq({"timeout_ms": limit.durationMilliseconds(), "binding": "caller",
+                        "may_have_completed": True} + i.arg, rv.arg, label);
+                } else {
+                    succeeds(second, label);
+                }
+                # the next call gets the place and the program
+                succeeds(third, label);
+                free(t, label);
+            }
+        }
+    }
+
+    #! A wake-up without a place never makes a wait longer, also not one in the last millisecond of the time
+    wakeUpsTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_wait": 200ms});
+        CallThread first = hold(t);
+        StaticMember places = member("places");
+        for (int i = 0; i < 5; ++i) {
+            Counter done(1);
+            Counter ended();
+            int wakes = 0;
+            # on the thread of the call, when it is in the queue and before it waits
+            TenantActionRunner::setTestWaitHook(sub () {
+                Condition cond = places.getValue(){t}.queue[0].cond;
+                ended.inc();
+                on_error ended.dec();
+                background sub () {
+                    on_exit ended.dec();
+                    # wakes the call without a pause until its wait is over
+                    do {
+                        cond.signal();
+                        ++wakes;
+                    } while (done.getCount());
+                }();
+            });
+            CallThread second = start("second", t);
+            hash<auto> rv;
+            {
+                on_exit {
+                    done.dec();
+                    ended.waitForZero();
+                }
+                rv = second.result.get(HangGuard);
+            }
+            assertGe(1, wakes, "the call was woken");
+            assertTrue(second.arrived.empty());
+            assertEq(Limit, rv.err, sprintf("%y", rv));
+            assertGe(200, rv.arg.waited_ms);
+        }
+        first.release();
+        succeeds(first);
+        free(t);
+    }
+
+    #! Returns the ways to stop a call: how the call is made, how it is stopped, and its error
+    /** @param t the tenant
+        @param p the tenant's Program
+        @param stop stops the call; gets the thread
+    */
+    private hash<auto> ways(string t, Program p) {
+        code by_host = auto sub () { return TenantActionRunner::exec(tctx(t), App, "echo", {"v": 1}); };
+        return {
+            "cancel": {
+                "call": by_host,
+                "stop": sub (int tid) { cancel_thread(tid); },
+                "err": "THREAD-CANCELLED",
+            },
+            "cancel the tenant's code": {
+                "call": auto sub () { return p.callFunction("call", "echo", t); },
+                "stop": sub (int tid) { cancel_thread(tid); },
+                "err": "THREAD-CANCELLED",
+            },
+            "interrupt the tenant's code": {
+                "call": auto sub () { return p.callFunction("call", "echo", t); },
+                "stop": sub (int tid) { p.getSandboxManager().requestInterrupt(); },
+                "err": "PROGRAM-INTERRUPTED",
+            },
+            "interrupt a call of the host for the tenant's connection": {
+                "call": auto sub () {
+                    TypeScriptAppRestConnection conn({"name": t, "url": "tsrest-waiting-app://conn.example.com"});
+                    return conn.getDataProvider().getChildProviderEx("echo").doRequest({"data": 1});
+                },
+                "stop": sub (int tid) { p.getSandboxManager().requestInterrupt(); },
+                "err": "PROGRAM-INTERRUPTED",
+            },
+            "shutdown": {
+                "call": by_host,
+                "stop": sub (int tid) { TenantActionRunner::shutdown(); },
+                "err": "TS-TENANT-CANCELLED",
+            },
+            "close": {
+                "call": by_host,
+                "stop": sub (int tid) { TenantActionRunner::close(); },
+                "err": "TS-TENANT-CANCELLED",
+            },
+        };
+    }
+
+    #! The longest wait is 10 minutes in these cases: the error shows that the stop ended the wait
+    stoppedTest() {
+        needDomains();
+        foreach string way in (keys ways("", new Program(PO_NEW_STYLE))) {
+            string t = newTenant();
+            programs{t} = newProgram(t);
+            hash<auto> i = ways(t, programs{t}){way};
+            on_exit member("closed").setValue(False);
+            setLimits({"max_concurrent": 1});
+            CallThread first = hold(t);
+            CallThread second = run("second", i."call");
+            waits(second);
+            i.stop(second.tid);
+            hash<auto> rv = second.result.get(HangGuard);
+            assertEq(i.err, rv.err, sprintf("%s: %y", way, rv));
+            assertTrue(second.arrived.empty(), way);
+            counts(t, 1, 0, 0, way);
+            if (way == "close") {
+                # nobody waits afterwards
+                refused(exec(t, App), "concurrency", 1, True, NOTHING, way);
+            }
+            first.release();
+            succeeds(first, way);
+            member("closed").setValue(False);
+            free(t, way);
+        }
+    }
+
+    #! The cancelled call leaves the queue: the call after it gets the place of the first one
+    ownCodeCancelledTest() {
+        needDomains();
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            Program p = newProgram(t);
+            code own_code = auto sub () { return p.callFunction("call", "echo", t); };
+            setLimits(i.value);
+            CallThread first = hold(t);
+            CallThread second = run("second", own_code);
+            waits(second);
+            CallThread third = run("third", own_code);
+            waits(third);
+            counts(t, 1, 2, 0, i.key);
+            cancel_thread(second.tid);
+            hash<auto> rv = second.result.get(HangGuard);
+            assertEq("THREAD-CANCELLED", rv.err, sprintf("%s: %y", i.key, rv));
+            assertTrue(second.arrived.empty(), i.key + ": the cancelled call had no place");
+            assertTrue(third.arrived.empty(), i.key + ": the next call waits on");
+            counts(t, 1, 1, 0, i.key);
+            first.release();
+            succeeds(first, i.key);
+            succeeds(third, i.key);
+            assertEq("third", order.get(HangGuard), i.key);
+            assertTrue(order.empty(), i.key + ": no other call had a place");
+            free(t, i.key);
+        }
+    }
+
+    #! The caller knows the request of its own scope by the argument of the error
+    scopeTest() {
+        needDomains();
+        string t = newTenant();
+        Program p = newProgram(t);
+        programs{t} = p;
+        Program main_system = newMainProgram();
+        hash<string, code> callers = {
+            "the host's code": auto sub () { return TenantActionRunner::exec(tctx(t), App, "echo", {"v": 1}); },
+            "the host's code for the tenant's connection": auto sub () {
+                return provider(t).doRequest({"data": {"v": 1}});
+            },
+            "the main system's code for the tenant's connection": auto sub () {
+                return main_system.callFunction("echo", provider(t));
+            },
+            "the tenant's code": auto sub () { return p.callFunction("echo", t); },
+        };
+        foreach hash<auto> i in (callers.pairIterator()) {
+            setLimits({"max_concurrent": 1});
+            CallThread first = hold(t);
+            Queue scopes();
+            CallThread second = run("second", auto sub () {
+                CancellationScope scope();
+                scopes.push(scope);
+                try {
+                    return call_function(i.value);
+                } catch (hash<ExceptionInfo> ex) {
+                    bool own = scope.isOwn(ex);
+                    scope.release();
+                    return {"err": ex.err, "desc": ex.desc, "own": own};
+                }
+            });
+            waits(second);
+            CancellationScope scope = scopes.get(HangGuard);
+            assertTrue(scope.cancel(), i.key);
+            hash<auto> rv = second.result.get(HangGuard);
+            assertEq("THREAD-CANCELLED", rv.err, sprintf("%s: %y", i.key, rv));
+            assertTrue(rv.own, i.key + ": the request is that of the caller's scope");
+            assertTrue(second.arrived.empty(), i.key);
+            counts(t, 1, 0, 0, i.key);
+            first.release();
+            succeeds(first, i.key);
+            free(t, i.key);
+        }
+    }
+
+    #! The stop comes when the call has its place already: it does not go on, and gives everything back
+    stoppedLateTest() {
+        needDomains();
+        foreach string way in (keys ways("", new Program(PO_NEW_STYLE))) {
+            string t = newTenant();
+            programs{t} = newProgram(t);
+            hash<auto> i = ways(t, programs{t}){way};
+            on_exit member("closed").setValue(False);
+            int builds = 0;
+            TenantActionRunner::setTestBuildHook(sub () {
+                if (_call.label == "second") {
+                    ++builds;
+                }
+            });
+            setLimits({"max_concurrent": 1, "max_programs": 1});
+            CallThread first = hold(t);
+            CallThread second = run("second", i."call", {
+                "placed": sub () {
+                    if (i.err == "THREAD-CANCELLED") {
+                        TenantWaitingCallsTest::cancelSelf();
+                    } else {
+                        i.stop(gettid());
+                    }
+                },
+            });
+            waits(second);
+            CallThread third = waiter("third", t);
+            first.release();
+            succeeds(first, way);
+            hash<auto> rv = second.result.get(HangGuard);
+            assertEq(i.err, rv.err, sprintf("%s: %y", way, rv));
+            assertEq(0, builds, way + ": no program is built");
+            rv = third.result.get(HangGuard);
+            if (i.err == "TS-TENANT-CANCELLED") {
+                # it was waiting too
+                assertEq(i.err, rv.err, sprintf("%s: %y", way, rv));
+            } else {
+                assertEq({"result": {"req": {"v": 1}}}, rv, way + ": the next call");
+            }
+            member("closed").setValue(False);
+            free(t, way);
+        }
+    }
+
+    #! A cancellation that the thread defers wakes the call, which waits on and gets its place
+    deferredCancelTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        bool cancelled = False;
+        CallThread second = run("second", auto sub () {
+            hash<auto> rv = defer_thread_cancel(hash<auto> sub () { return exec(t, App); });
+            cancelled = thread_cancelled();
+            return rv;
+        });
+        waits(second);
+        cancel_thread(second.tid);
+        CallThread third = waiter("third", t);
+        counts(t, 1, 2, 0, "the cancelled one waits on");
+        first.release();
+        succeeds(first);
+        succeeds(second);
+        succeeds(third);
+        assertTrue(cancelled);
+        free(t);
+    }
+
+    #! The sandbox ends a call of the tenant's code after a time: the wait ends then, and not after the longest wait
+    sandboxLimitTest() {
+        needDomains();
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        CallThread second;
+        # the time includes what comes before the wait: it is doubled until the call waits when it is over
+        for (int ms = 500; milliseconds(ms) < HangGuard; ms *= 2) {
+            Program p = newProgram(t);
+            p.getSandboxManager().setWallTimeLimit(ms);
+            second = run("second", auto sub () { return p.callFunction("call", "echo", t); });
+            hash<auto> rv = second.result.get(HangGuard);
+            assertEq("SANDBOX-TIMEOUT", rv.err, sprintf("%d ms: %y", ms, rv));
+            assertTrue(second.arrived.empty());
+            counts(t, 1, 0);
+            if (!second.waits.empty()) {
+                break;
+            }
+        }
+        assertFalse(second.waits.empty(), "the call waited");
+        first.release();
+        succeeds(first);
+        free(t);
+    }
+
+    deletedTest() {
+        needDomains();
+        foreach string who in ("tenant", "host") {
+            string t = newTenant();
+            Program p = newProgram(t);
+            setLimits({"max_concurrent": 1});
+            CallThread first = hold(t);
+            CallThread second;
+            if (who == "tenant") {
+                second = run("second", auto sub () { return p.callFunction("call", "echo", t); });
+            } else {
+                programs{t} = p;
+                second = run("second", auto sub () {
+                    TypeScriptAppRestConnection conn({"name": t, "url": "tsrest-waiting-app://conn.example.com"});
+                    return conn.getDataProvider().getChildProviderEx("echo").doRequest({"data": {"v": 1}});
+                });
+            }
+            waits(second);
+            remove programs{t};
+            Queue deleted();
+            background sub () {
+                on_exit deleted.push(True);
+                delete p;
+            }();
+            first.release();
+            succeeds(first, who);
+            # the call ends, whatever its result is: it does not wait on
+            hash<auto> rv = second.result.get(HangGuard);
+            assertNeq(Limit, rv.err, sprintf("%s: %y", who, rv));
+            assertTrue(deleted.get(HangGuard), who + ": the Program is deleted");
+            free(t, who);
+        }
+    }
+
+    maxWaitingTest() {
+        string a = newTenant();
+        string b = newTenant();
+        string c = newTenant();
+        # the limit of a tenant
+        setLimits({"max_concurrent": 1, "max_waiting_calls": 2});
+        CallThread first = hold(a);
+        list<CallThread> l = map waiter("call " + $1, a), xrange(1, 3);
+        refused(exec(a, App), "concurrency", 1, True, {"waiting": 2}, "the limit of a tenant");
+        counts(a, 1, 2);
+        first.release();
+        map succeeds($1), (first,) + l;
+        # the limit of all: a tenant gets half of them, rounded up
+        foreach int total in ((2, 3)) {
+            setLimits({"max_concurrent": 1, "max_waiting_calls_total": total});
+            int half = (total + 1) / 2;
+            list<CallThread> held = map hold($1), (a, b, c);
+            l = map waiter("a " + $1, a), xrange(1, half + 1);
+            refused(exec(a, App), "concurrency", 1, True, {"waiting": half}, "half");
+            l += map waiter("b " + $1, b), xrange(1, total - half + 1);
+            refused(exec(c, App), "concurrency", 1, True, {"waiting_total": total}, "all");
+            # a call that need not wait is not concerned
+            held[2].release();
+            succeeds(held[2]);
+            assertEq({"result": {"req": {"v": 1}}}, exec(c, App), "a free place");
+            map held[$1].release(), (0, 1);
+            map succeeds(held[$1]), (0, 1);
+            map succeeds($1), l;
+        }
+        map free($1), (a, b, c);
+        # without the limit of all: the number of CPUs, but at least 2
+        assertGe(2, member("default_waiting_total").getValue());
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": 1, "max_wait": Long});
+        first = hold(a);
+        CallThread second = waiter("second", a);
+        first.release();
+        succeeds(first);
+        succeeds(second);
+    }
+
+    #! A raised limit lets exactly as many waiting calls start as there is room for, and a lowered one lets none start
+    #! until enough of the running calls have ended
+    changedPlacesTest() {
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            string t = newTenant();
+            code set_limit = sub (int n) {
+                setLimits(map {$1.key: $1.value == 1 ? n : $1.value}, i.value.pairIterator());
+            };
+            set_limit(1);
+            list<CallThread> l = (hold(t),);
+            for (int n = 1; n <= 4; ++n) {
+                CallThread c = start("call " + n, t, App, {"hold": True});
+                waits(c);
+                l += c;
+            }
+            # raised twice: each time one more
+            foreach int n in ((2, 3)) {
+                set_limit(n);
+                assertEq("call " + (n - 1), order.get(HangGuard), i.key);
+                counts(t, n, 5 - n, 0, sprintf("%s: raised to %d", i.key, n));
+            }
+            # lowered to 1 while three run: the end of the first and of the second makes no room
+            set_limit(1);
+            counts(t, 3, 2, 0, i.key + ": lowered");
+            foreach int n in ((0, 1)) {
+                l[n].release();
+                succeeds(l[n], i.key);
+                counts(t, 2 - n, 2, 0, sprintf("%s: %d ended", i.key, n + 1));
+            }
+            assertTrue(order.empty(), i.key);
+            # a call that comes now waits too, behind the others
+            CallThread last = waiter("last", t);
+            l[2].release();
+            succeeds(l[2], i.key);
+            foreach int n in ((3, 4)) {
+                assertEq("call " + n, order.get(HangGuard), i.key);
+                l[n].release();
+                succeeds(l[n], i.key);
+            }
+            assertEq("last", order.get(HangGuard), i.key);
+            succeeds(last, i.key);
+            free(t, i.key);
+        }
+    }
+
+    #! The calls that wait already stay when their number is limited to less, and count for those that come later
+    changedWaitingTest() {
+        list<string> t = map newTenant(), xrange(3);
+        setLimits({"max_concurrent": 1});
+        list<CallThread> held = map hold($1), t;
+        list<CallThread> l = (map waiter("call " + $1, t[0]), xrange(1, 4)) + (waiter("call 4", t[1]),);
+        setLimits({"max_concurrent": 1, "max_waiting_calls": 2});
+        refused(exec(t[0], App), "concurrency", 1, True, {"waiting": 2}, "a lower limit of a tenant");
+        setLimits({"max_concurrent": 1, "max_waiting_calls_total": 3});
+        refused(exec(t[0], App), "concurrency", 1, True, {"waiting": 2}, "a lower limit of all, half of it");
+        refused(exec(t[2], App), "concurrency", 1, True, {"waiting_total": 3}, "a lower limit of all");
+        counts(t[0], 1, 3);
+        counts(t[1], 1, 1);
+        # raised again
+        setLimits({"max_concurrent": 1, "max_waiting_calls_total": 5});
+        l += waiter("call 5", t[2]);
+        refused(exec(t[2], App), "concurrency", 1, True, {"waiting_total": 5}, "a higher limit of all");
+        map $1.release(), held;
+        map succeeds($1), held + l;
+        map free($1), t;
+    }
+
+    #! A waiting call keeps its longest wait and its time limit; it has the other limits of the time when it starts
+    changedLimitsTest() {
+        # what the trusted call gets
+        StaticMember m = member("exec_call");
+        code trusted = m.getValue();
+        *int got_ms;
+        *int got_heap;
+        on_exit m.setValue(trusted);
+        m.setValue(auto sub (V8::JavaScriptProgram js, hash<auto> work, int to_ms, *date end, int heap_limit) {
+            if (_call.label == "second") {
+                got_ms = to_ms;
+                got_heap = heap_limit;
+            }
+            return trusted(js, work, to_ms, end, heap_limit);
+        });
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_timeout": Long});
+        CallThread first = hold(t);
+        CallThread second = waiter("second", t);
+        int heap = 128 * 1024 * 1024;
+        hash<auto> lim = {"max_concurrent": 1, "max_timeout": 1m, "max_wait": 1ms, "max_waiting_calls": 1,
+            "heap_limit": heap};
+        setLimits(lim);
+        # there is no room for another waiting call, and the one that waits stays
+        refused(exec(t, App), "concurrency", 1, True, {"waiting": 1}, "a lower limit of waiting calls");
+        counts(t, 1, 1);
+        # a call that comes now has the new longest wait
+        setLimits(lim + {"max_waiting_calls": 2});
+        CallThread third = waiter("third", t);
+        hash<auto> rv = third.result.get(HangGuard);
+        assertEq(Limit, rv.err, sprintf("%y", rv));
+        counts(t, 1, 1, 0, "the first of them still waits");
+        first.release();
+        succeeds(first);
+        succeeds(second);
+        assertGt(60000, got_ms, "the time limit is that of the start of the call");
+        assertEq(heap, got_heap, "the memory limit is that of the time when it has its place");
+        # the limit of the records, which the call itself reports
+        setLimits({"max_concurrent": 1});
+        first = hold(t);
+        second = run("second", auto sub () {
+            return TenantActionRunner::exec(tctx(t), App, "search", {"table": "items"});
+        });
+        waits(second);
+        setLimits({"max_concurrent": 1, "max_records": 1});
+        first.release();
+        succeeds(first);
+        rv = second.result.get(HangGuard);
+        assertEq(Limit, rv.err, sprintf("%y", rv));
+        assertEq({"limit": "records", "max": 1}, rv.arg);
+        free(t);
+    }
+
+    invalidLimitsTest() {
+        foreach hash<auto> lim in (({"max_wait": 0}, {"max_waiting_calls": 0}, {"max_waiting_calls_total": 0},
+            {"max_waiting_calls_total": 1}, {"max_waiting_calls_total": -1})) {
+            assertThrows("TS-TENANT-ERROR", lim.firstKey(), \TenantActionRunner::setTenantLimits(),
+                (cast<hash<TsTenantLimits>>(lim),), sprintf("%y", lim));
+        }
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_waiting_calls_total": 2});
+        assertTrue(TenantActionRunner::Features.waiting_calls);
+    }
+
+    sameProgramTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1, "max_programs": 1});
+        # the module asks the app for the type of the records for the condition of the search, in the program of
+        # the search; the app's function sends a request, which the host's egress policy sees
+        int asked = 0;
+        policy = sub () { ++asked; };
+        hash<auto> rv = TenantActionRunner::callWithoutWaiting(hash<auto> sub () {
+            return result(auto sub () {
+                return TenantActionRunner::exec(tctx(t), App, "search", {"table": "items", "where": {"id": 1}});
+            });
+        });
+        remove policy;
+        assertNothing(rv.err, sprintf("%y", rv));
+        # the app of the test does not filter
+        assertEq((1, 2), (map $1.id, rv.result));
+        assertEq(1, asked, "the app was asked for the type of its records");
+        free(t);
+    }
+
+    #! Makes calls in a call, a poll or an event source that has its place, and checks them
+    /** @param t the tenant
+        @param make makes the outer call and in it the inner one, whose tenant and app it gets; returns the result of
+        the inner one
+        @param holds what the outer call holds when the inner one is made: \c "concurrency" (its place) and
+        \c "programs" (its program)
+        @param what a label
+    */
+    private checkNested(string t, code make, list<string> holds = ("concurrency", "programs"), string what = "") {
+        string t2 = newTenant();
+        hash<auto> ok = {"result": {"req": {"v": 1}}};
+        # a call that waits is not refused at once: it ends after this time
+        hash<auto> wait = {"max_wait": 1s};
+        # room for the inner call
+        setLimits(wait + {"max_concurrent": 2, "max_programs": 2});
+        assertEq(ok, make(t, App), what + ": room");
+        # only the outer call holds what the inner one needs
+        setLimits(wait + {"max_concurrent": 1, "max_programs": 50});
+        foreach string app in (App, Other) {
+            if (inlist("concurrency", holds)) {
+                refused(make(t, app), "concurrency", 1, False, NOTHING, what + ": the outer call holds the place");
+            } else {
+                assertEq(ok, make(t, app), what + ": the place is free");
+            }
+        }
+        setLimits(wait + {"max_concurrent": 50, "max_programs": 1});
+        if (inlist("programs", holds)) {
+            refused(make(t, App), "programs", 1, False, NOTHING, what + ": the outer call holds the program");
+        } else {
+            assertEq(ok, make(t, App), what + ": the program is free");
+        }
+        assertEq(ok, make(t, Other), what + ": a program of another app");
+        # another tenant's place is held by a call that ends by itself: it is not waited for either
+        CallThread held = hold(t2);
+        refused(make(t2, App), "programs", 1, True, NOTHING, what + ": another tenant");
+        held.release();
+        succeeds(held);
+        assertEq(ok, make(t2, App), what + ": another tenant, with room");
+        free(t);
+        free(t2);
+    }
+
+    nestedTest() {
+        string t = newTenant();
+        checkNested(t, hash<auto> sub (string tenant, string app) {
+            hash<auto> inner;
+            CallThread outer = run("outer", auto sub () {
+                return TenantActionRunner::exec(tctx(t), App, "echo", {"v": 1});
+            }, {
+                "placed": sub () {
+                    remove _call;
+                    inner = exec(tenant, app);
+                },
+            });
+            succeeds(outer);
+            return inner;
+        });
+    }
+
+    policyTest() {
+        # the policy is called on the thread that makes the request of the program
+        string t = newTenant();
+        checkNested(t, hash<auto> sub (string tenant, string app) {
+            Queue inner();
+            policy = sub () {
+                remove policy;
+                inner.push(exec(tenant, app));
+            };
+            on_exit remove policy;
+            assertEq({"result": {"req": {"v": 1}}}, exec(t, App, "request"));
+            return inner.get(HangGuard);
+        });
+    }
+
+    #! As policyTest(), for the request of the function of a single poll and of an event source
+    nestedInPollTest() {
+        foreach string what in (("poll", "source")) {
+            string t = newTenant();
+            hash<TsTenantContext> ctx = tctx(t);
+            checkNested(t, hash<auto> sub (string tenant, string app) {
+                Queue inner();
+                policy = sub () {
+                    remove policy;
+                    inner.push(exec(tenant, app));
+                };
+                on_exit remove policy;
+                if (what == "source") {
+                    string id = TenantActionRunner::startEvents(ctx, App, "request-once");
+                    # the stop waits until the source has given everything back
+                    on_exit TenantActionRunner::stopEvents(ctx, id);
+                    return inner.get(HangGuard);
+                }
+                string id = TenantActionRunner::startPoll(ctx, App, "request-once", NOTHING, NOTHING,
+                    <TsTenantPollOptions>{});
+                assertEq({"n": 1}, TenantActionRunner::waitPoll(ctx, id).position, "the poll goes on");
+                return inner.get(HangGuard);
+            }, NOTHING, what);
+        }
+    }
+
+    #! Starts a trigger as a single poll or as an event source, and returns its ID
+    private static string startTrigger(string what, string tenant, string action) {
+        hash<TsTenantContext> ctx = TenantWaitingCallsTest::tctx(tenant);
+        return what == "source"
+            ? TenantActionRunner::startEvents(ctx, App, action)
+            : TenantActionRunner::startPoll(ctx, App, action, NOTHING, NOTHING, <TsTenantPollOptions>{});
+    }
+
+    #! Waits until a single poll has ended well, or stops an event source; either has given everything back then
+    private endTrigger(string what, string tenant, string id) {
+        hash<TsTenantContext> ctx = tctx(tenant);
+        if (what == "source") {
+            TenantActionRunner::stopEvents(ctx, id);
+            return;
+        }
+        assertEq({"n": 1}, TenantActionRunner::waitPoll(ctx, id).position, "the poll goes on");
+    }
+
+    #! The host's code that runs between the taking of the place and the start of the function
+    nestedInStartTest() {
+        foreach string what in ("poll", "source") {
+            string t = newTenant();
+            # when the place is taken, on the thread that starts it
+            checkNested(t, hash<auto> sub (string tenant, string app) {
+                Queue inner();
+                CallThread outer = run("outer", string sub () { return startTrigger(what, t, "request-once"); }, {
+                    "placed": sub () {
+                        remove _call;
+                        inner.push(exec(tenant, app));
+                    },
+                });
+                hash<auto> rv = outer.result.get(HangGuard);
+                assertNothing(rv.err, sprintf("%s: %y", what, rv));
+                endTrigger(what, t, rv.result);
+                return inner.get(HangGuard);
+            }, ("concurrency",), what + ", its place");
+            # while its program is built: on the same thread for a source, on its own for a poll
+            StaticMember build = member("build");
+            code trusted = build.getValue();
+            on_exit build.setValue(trusted);
+            *hash<string, string> next;
+            Queue inner();
+            build.setValue(auto sub (string app) {
+                if (*hash<string, string> h = remove next) {
+                    inner.push(exec(h.tenant, h.app));
+                }
+                return trusted(app);
+            });
+            checkNested(t, hash<auto> sub (string tenant, string app) {
+                next = {"tenant": tenant, "app": app};
+                endTrigger(what, t, startTrigger(what, t, "request-once"));
+                return inner.get(HangGuard);
+            }, NOTHING, what + ", its program");
+        }
+    }
+
+    #! Makes calls in the host's logger when a trigger ends
+    /** @param text the text of the line for which the logger makes the call
+    */
+    private hash<auto> callInLogger(string text, string what, string t, string action, string tenant, string app) {
+        Queue inner();
+        Logger logger("calls", LoggerLevel::getLevelInfo());
+        logger.addAppender(new CallingAppender(text, sub () { inner.push(exec(tenant, app)); }));
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger();
+        string id = startTrigger(what, t, action);
+        hash<auto> rv = inner.get(HangGuard);
+        if (action == "reject-once") {
+            endTrigger(what, t, id);
+        } else {
+            # its error is not checked here
+            TenantActionRunner::stopEvents(tctx(t), id);
+        }
+        return rv;
+    }
+
+    #! The runner logs the promise rejections of the program before it gives the program back
+    nestedInEndTest() {
+        # a line for each program
+        TenantActionRunner::setTestRejectionLogTime(0);
+        foreach string what in ("poll", "source") {
+            string t = newTenant();
+            checkNested(t, hash<auto> sub (string tenant, string app) {
+                return callInLogger("promise rejection", what, t, "reject-once", tenant, app);
+            # an event source gives back its place first
+            }, what == "source" ? ("programs",) : ("concurrency", "programs"), what);
+        }
+    }
+
+    #! The runner logs this on the thread of the function or on that of a source's watchdog, which holds no place
+    nestedInHeapErrorTest() {
+        hash<auto> lim = {"max_concurrent": 50, "max_programs": 1, "max_wait": 1s, "heap_limit": 64 * 1024 * 1024};
+        # an event source holds its place and its program when it logs the line
+        string t = newTenant();
+        setLimits(lim);
+        refused(callInLogger("bytes of memory", "source", t, "hog", t, App), "programs", 1, False, NOTHING, "source");
+        # a single poll has given its program back when it logs the line, and still holds its place
+        t = newTenant();
+        setLimits(lim + {"max_concurrent": 1, "max_programs": 50});
+        refused(callInLogger("bytes of memory", "poll", t, "hog", t, App), "concurrency", 1, False, NOTHING,
+            "poll, one place");
+        # with a second place, the call gets the only program
+        t = newTenant();
+        setLimits(lim + {"max_concurrent": 2});
+        assertEq({"result": {"req": {"v": 1}}}, callInLogger("bytes of memory", "poll", t, "hog", t, App),
+            "poll, two places");
+        # as the watchdog logs it, on a thread that holds no place: a call that ends by itself has the place, so that
+        # only the rule for this line keeps the logger's call from waiting
+        t = newTenant();
+        string t2 = newTenant();
+        setLimits({"max_concurrent": 1, "max_wait": 1s});
+        string id = startTrigger("source", t2, "forever");
+        on_exit TenantActionRunner::stopEvents(tctx(t2), id);
+        # the class is internal to the module: it is taken from a source
+        StaticMethod log = Class::getClass(member("sources").getValue(){id}).getStaticMethod("heapError");
+        CallThread held = hold(t);
+        Queue inner();
+        Logger logger("calls", LoggerLevel::getLevelInfo());
+        logger.addAppender(new CallingAppender("bytes of memory", sub () { inner.push(exec(t, App)); }));
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger();
+        assertEq(Limit, log.call(App, t2, 1, 2).err);
+        refused(inner.get(HangGuard), "concurrency", 1, True, NOTHING, "the line of the watchdog");
+        held.release();
+        succeeds(held);
+        free(t);
+    }
+
+    #! The runner cannot see that the inner call is made for the outer one: the longest wait ends it
+    /** The server calls the handler on a thread of its own handler pool, where a call may wait; only a handler that
+        answers inline runs on a callback worker
+    */
+    ownServerTest() {
+        string t = newTenant();
+        HttpServer server(<HttpServerOptionInfo>{});
+        on_exit server.stop();
+        server.setDefaultHandler("calling", new CallingHandler(hash<auto> sub () { return exec(t, App); }));
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        allowed_port = port;
+        hash<auto> request = {"url": sprintf("http://127.0.0.1:%d/", port)};
+        # one outer call that holds the only program, and two that hold both
+        foreach int n in ((1, 2)) {
+            foreach string limit in ("programs", "concurrency") {
+                string label = sprintf("%d, %s", n, limit);
+                setLimits({"max_concurrent": 50, "max_programs": 50, "max_wait": 500ms}
+                    + {(limit == "programs" ? "max_programs" : "max_concurrent"): n});
+                list<CallThread> l = map run("outer " + $1, auto sub () {
+                    return TenantActionRunner::exec(tctx(t), App, "ask-server", request);
+                }, {"hold": True}), xrange(1, n + 1);
+                # all have what they need before the first of them asks
+                map $1.arrived.get(HangGuard), l;
+                map $1.release(), l;
+                int answers = 0;
+                int refusals = 0;
+                foreach CallThread c in (l) {
+                    hash<auto> rv = c.result.get(HangGuard);
+                    assertNothing(rv.err, sprintf("%s: %y", label, rv));
+                    assertEq(200, rv.result.status, label);
+                    hash<auto> inner = parse_json(rv.result.body);
+                    ++answers;
+                    # with two outer calls, the second inner one can get the place that the first outer one gave back
+                    if (n == 2 && !inner.err) {
+                        assertEq({"req": {"v": 1}}, inner.result, label);
+                        continue;
+                    }
+                    assertEq(Limit, inner.err, sprintf("%s: %y", label, inner));
+                    assertGe(500, inner.arg.waited_ms, label);
+                    assertEq({"limit": limit, "max": n, "retry": True}, inner.arg - "waited_ms", label);
+                    ++refusals;
+                }
+                assertEq(n, answers, label + ": each outer call has an answer of the server");
+                # nothing is given back before the first of the inner calls has ended
+                assertGe(1, refusals, label + ": an inner call waited for an outer one");
+                free(t, label);
+            }
+        }
+        # with room, the inner call runs
+        setLimits();
+        hash<auto> rv = result(auto sub () { return TenantActionRunner::exec(tctx(t), App, "ask-server", request); });
+        assertEq({"req": {"v": 1}}, parse_json(rv.result.body).result, sprintf("%y", rv));
+        free(t);
+    }
+
+    workerTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        Queue q();
+        AsyncIoController::submitTask(sub () { q.push(exec(t, App)); });
+        refused(q.get(HangGuard), "concurrency", 1, True, NOTHING, "a task");
+        first.release();
+        succeeds(first);
+        # it gets what is free
+        AsyncIoController::submitTask(sub () { q.push(exec(t, App)); });
+        assertEq({"result": {"req": {"v": 1}}}, q.get(HangGuard));
+        free(t);
+    }
+
+    withoutWaitingTest() {
+        string t = newTenant();
+        setLimits({"max_concurrent": 1});
+        CallThread first = hold(t);
+        refused(TenantActionRunner::callWithoutWaiting(hash<auto> sub () { return exec(t, App); }), "concurrency", 1,
+            True);
+        # the setting ends with the code, also after an error, and an inner one does not end an outer one
+        assertThrows("TEST-ERROR", \TenantActionRunner::callWithoutWaiting(), sub () { throw "TEST-ERROR"; });
+        CallThread second = run("second", auto sub () {
+            TenantActionRunner::callWithoutWaiting(sub () {});
+            return TenantActionRunner::exec(tctx(t), App, "echo", {"v": 1});
+        });
+        waits(second);
+        refused(TenantActionRunner::callWithoutWaiting(hash<auto> sub () {
+            TenantActionRunner::callWithoutWaiting(sub () {});
+            return exec(t, App);
+        }), "concurrency", 1, True);
+        first.release();
+        succeeds(first);
+        succeeds(second);
+        free(t);
+        if (V8::SandboxCapture::hasIsolationDomains()) {
+            Program p = newProgram(t);
+            foreach string what in (("counts", "no-wait")) {
+                hash<auto> rv = p.callFunction("call", what, t);
+                assertNothing(rv.result, sprintf("%s: %y", what, rv));
+                assertTrue(rv.err.val(), what + " is refused to the tenant's code");
+            }
+        }
+    }
+
+    sourcesTest() {
+        foreach hash<auto> i in ({
+            "concurrency": {"max_concurrent": 2, "max_programs": 50},
+            "programs": {"max_concurrent": 50, "max_programs": 2},
+        }.pairIterator()) {
+            string t = newTenant();
+            hash<TsTenantContext> ctx = tctx(t);
+            setLimits(i.value);
+            string one = TenantActionRunner::startEvents(ctx, App, "forever");
+            counts(t, 1, 0, 1, i.key);
+            # a source and a call: the call ends by itself
+            CallThread held = hold(t);
+            refused(TenantActionRunner::callWithoutWaiting(hash<auto> sub () { return exec(t, App); }), i.key, 2, True,
+                NOTHING, i.key + ": a source and a call");
+            CallThread w = waiter("waits for the call", t);
+            held.release();
+            succeeds(held, i.key);
+            succeeds(w, i.key);
+            # two sources: neither ends by itself
+            string two = TenantActionRunner::startEvents(ctx, App, "forever");
+            counts(t, 2, 0, 2, i.key);
+            hash<auto> rv = exec(t, App);
+            refused(rv, i.key, 2, False, NOTHING, i.key + ": two sources");
+            assertRegex("running triggers", rv.desc, i.key);
+            map TenantActionRunner::stopEvents(ctx, $1), (one, two);
+            # a waiting call is refused when sources take the last that it could get
+            one = TenantActionRunner::startEvents(ctx, App, "forever");
+            held = hold(t);
+            w = waiter("waits for a lower limit", t);
+            setLimits(map {$1.key: $1.value == 2 ? 1 : $1.value}, i.value.pairIterator());
+            rv = w.result.get(HangGuard);
+            assertEq(Limit, rv.err, sprintf("%s: %y", i.key, rv));
+            assertEq({"limit": i.key, "max": 1, "retry": False}, rv.arg - "waited_ms", i.key);
+            held.release();
+            succeeds(held, i.key);
+            TenantActionRunner::stopEvents(ctx, one);
+        }
+        # a source that starts while a call waits
+        string t = newTenant();
+        hash<TsTenantContext> ctx = tctx(t);
+        setLimits({"max_concurrent": 2, "max_programs": 1});
+        CallThread held = hold(t);
+        CallThread w = waiter("waits for a program", t);
+        list<string> ids = (TenantActionRunner::startEvents(ctx, Other, "forever"),);
+        counts(t, 2, 1, 1);
+        held.release();
+        succeeds(held);
+        succeeds(w);
+        TenantActionRunner::stopEvents(ctx, ids[0]);
+    }
+
+    #! A program that the host releases does not count as that of a source that has started
+    releasedProgramTest() {
+        string t = newTenant();
+        hash<TsTenantContext> ctx = tctx(t);
+        setLimits({"max_concurrent": 50, "max_programs": 2});
+        string id = TenantActionRunner::startEvents(ctx, App, "forever");
+        on_exit TenantActionRunner::stopEvents(ctx, id);
+        CallThread held = hold(t);
+        TenantActionRunner::releaseEventProgram(t, App, {"id": "none"});
+        # the program that is left is the source's, which does not end by itself
+        setLimits({"max_concurrent": 50, "max_programs": 1});
+        refused(TenantActionRunner::callWithoutWaiting(hash<auto> sub () { return exec(t, App); }), "programs", 1,
+            False);
+        held.release();
+        succeeds(held);
+    }
+
+    #! Until a source has started, what it holds can become free: a call waits for it, and is not refused
+    startedSourceTest() {
+        StaticMember m = member("events_call");
+        code trusted = m.getValue();
+        on_exit m.setValue(trusted);
+        foreach hash<auto> i in (EachLimit.pairIterator()) {
+            foreach bool starts in (False, True) {
+                string label = sprintf("%s, %s", i.key, starts ? "it starts" : "it does not start");
+                string t = newTenant();
+                setLimits(i.value);
+                Queue arrived();
+                Counter gate(1);
+                on_error if (gate.getCount()) {
+                    gate.dec();
+                }
+                m.setValue(auto sub () {
+                    # it has its place and its program
+                    arrived.push(True);
+                    gate.waitForZero();
+                    if (!starts) {
+                        throw "TEST-ERROR", "the source cannot be started";
+                    }
+                    return call_function_args(trusted, argv);
+                });
+                CallThread source = run("source", string sub () { return startTrigger("source", t, "forever"); });
+                assertTrue(arrived.get(HangGuard), label);
+                counts(t, 1, 0, 0, label);
+                CallThread w = waiter("waits for a source", t);
+                gate.dec();
+                hash<auto> rv = source.result.get(HangGuard);
+                if (!starts) {
+                    assertEq("TEST-ERROR", rv.err, label);
+                    succeeds(w, label);
+                    free(t, label);
+                    continue;
+                }
+                assertNothing(rv.err, sprintf("%s: %y", label, rv));
+                hash<auto> refusal = w.result.get(HangGuard);
+                assertEq(Limit, refusal.err, sprintf("%s: %y", label, refusal));
+                assertEq({"limit": i.key, "max": 1, "retry": False}, refusal.arg - "waited_ms", label);
+                counts(t, 1, 0, 1, label);
+                TenantActionRunner::stopEvents(tctx(t), rv.result);
+                free(t, label);
+            }
+        }
+    }
+
+    #! Both limits are reached, and one of them stays so: the call is refused at once, and the error names that one
+    twoLimitsTest() {
+        string t = newTenant();
+        # the source holds the program, and a call for another app the other place
+        setLimits({"max_concurrent": 2, "max_programs": 1});
+        string id = startTrigger("source", t, "forever");
+        CallThread held = hold(t, Other);
+        refused(exec(t, App), "programs", 1, False, NOTHING, "the program");
+        # a call for the other app can wait
+        CallThread w = waiter("waits for the other app", t, Other);
+        held.release();
+        succeeds(held);
+        succeeds(w);
+        # the source holds the only place that there is now, and a call the program
+        TenantActionRunner::stopEvents(tctx(t), id);
+        id = TenantActionRunner::startEvents(tctx(t), Other, "forever");
+        held = hold(t);
+        setLimits({"max_concurrent": 1, "max_programs": 1});
+        refused(exec(t, App), "concurrency", 1, False, NOTHING, "the place");
+        held.release();
+        succeeds(held);
+        TenantActionRunner::stopEvents(tctx(t), id);
+        free(t);
+    }
+
+    pollTest() {
+        string t = newTenant();
+        hash<TsTenantContext> ctx = tctx(t);
+        setLimits({"max_concurrent": 50, "max_programs": 1});
+        CallThread first = hold(t);
+        CallThread second = start("second", t, App, {"hold": True});
+        waits(second);
+        code poll = hash<auto> sub () {
+            return result(auto sub () {
+                string id = TenantActionRunner::startPoll(ctx, App, "forever", NOTHING, NOTHING,
+                    <TsTenantPollOptions>{});
+                return TenantActionRunner::waitPoll(ctx, id);
+            });
+        };
+        # the poll does not wait
+        refused(poll(), "programs", 1, True);
+        first.release();
+        succeeds(first);
+        # the program went to the waiting call in the same step
+        second.arrived.get(HangGuard);
+        refused(poll(), "programs", 1, True);
+        second.release();
+        succeeds(second);
+        # neither does a poll or a source wait for a place
+        setLimits({"max_concurrent": 1});
+        first = hold(t);
+        refused(poll(), "concurrency", 1, True);
+        refused(result(auto sub () { return TenantActionRunner::startEvents(ctx, App, "forever"); }), "concurrency",
+            1, True);
+        first.release();
+        succeeds(first);
+    }
+}

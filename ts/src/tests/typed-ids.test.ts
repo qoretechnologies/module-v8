@@ -1,0 +1,852 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
+import { QoreApiClient } from '../global/helpers/QoreApiClient';
+import known from './data/typed-ids.json';
+import { inventedConnection, inventedOptions } from './helpers/invented-values';
+import { StandInService } from './helpers/stand-in-service';
+
+// Some lists of choices have only the first entries of the service, and a required field with such a list takes a typed
+// ID, too: its description says so.  data/typed-ids.json has
+// - "incomplete": the functions that make these lists, how many entries they give at most, and the sentence that says so
+// - "open": the fields of these lists that do not take a typed ID yet; new fields do not come here
+// - "not_sent": fields whose value is in no request, and why
+// - "first_page": functions that read only the first page of the service: to be repaired
+// - "one_answer": functions that use the client for pages with a service that gives all entries in one answer
+// - "others": every other function of a required field that takes only an entry of its list.  Before a new function comes
+//   here, look whether it stops at a number of entries: then it belongs to "incomplete"
+// A function without a name stands with the name of its field in brackets.  Optional fields, and the fields that appear
+// only after another choice (get_dependent_options), are not looked at.
+// A typed ID is checked for its form before any request, and is one name in an address
+
+interface IIncomplete {
+  limit: number;
+  /** the sentence in the description; not given for an app whose fields are open */
+  says?: string;
+}
+
+const incomplete: Record<string, Record<string, IIncomplete>> = known.incomplete;
+const open: Record<string, string[]> = known.open;
+const notSent: Record<string, string> = known.not_sent;
+const complete: Record<string, string[]>[] = [known.one_answer, known.others];
+const firstPage: Record<string, string[]> = known.first_page;
+
+const APPS = join(__dirname, '../apps');
+const CATALOGUES = join(__dirname, '../../../qlib/TypeScriptActionInterface/i18n');
+const LOCALES = 'cs de es fr it ja ko pl sk uk zh-Hant zh-TW'.split(' ');
+
+/** A text that is no ID of a list, with characters that change an address; its form in an address and in a body */
+const TEXT = { id: 'typed/1?x#y', sent: /typed%2F1%3Fx%23y|"typed\/1\?x#y"/, raw: 'typed/1' };
+/** A number that is no ID of a list; its form in an address and in a body, where it is no text */
+const NUMBER = { id: '1234567', sent: /(?<![\w"-])1234567(?![\w".-])/, raw: undefined };
+/** The same in a field for a text */
+const NUMBER_TEXT = { ...NUMBER, sent: /"1234567"|(?<![\w"-])1234567(?![\w".-])/ };
+/** Texts that are no ID: in an address they lead to another one */
+const NO_TEXTS = ['..', '.', ' ', 'a/../b', '%2e%2e'];
+const NO_NUMBERS = ['0', '-1', '1.5', '1e3', '0x1', 'a', '1/2', ...NO_TEXTS];
+
+interface IField {
+  app: string;
+  item: any;
+  path: string[];
+  option: any;
+  /** the function that makes the list of choices, and its name */
+  get: (context: any) => Promise<any[]>;
+  getter: string;
+  /** the value is a list of IDs */
+  several: boolean;
+  typed: boolean;
+}
+
+/** The required fields of an app whose choices are read from the service, also the ones in a field with fields */
+const fieldsOf = (app: string): IField[] => {
+  const found: IField[] = [];
+  const walk = (item: any, options: any, path: string[]) => {
+    for (const [name, option] of Object.entries<any>(options ?? {})) {
+      if (!option || typeof option !== 'object') {
+        continue;
+      }
+      const at = [...path, name];
+      for (const several of [false, true]) {
+        const get = several ? option.get_element_allowed_values : option.get_allowed_values;
+        const typed = several
+          ? option.element_allowed_values_creatable
+          : option.allowed_values_creatable;
+        if (get && option.required) {
+          const named = get.name && !/^get_(element_)?allowed_values$/.test(get.name);
+          const getter = named ? get.name : `(${name})`;
+          found.push({ app, item, path: at, option, get, getter, several, typed: Boolean(typed) });
+        }
+      }
+      if (option.type && typeof option.type === 'object') {
+        walk(item, option.type.fields, at);
+        walk(item, option.type.element_type?.fields, at);
+      }
+    }
+  };
+  for (const item of require(`../apps/${app}`).default('en').actions) {
+    walk(item, item.options, []);
+  }
+
+  return found;
+};
+
+const entryOf = ({ item, path }: IField) => `${item.action}/${path.join('.')}`;
+const nameOf = (field: IField) => `${field.app}/${entryOf(field)}`;
+const limitOf = ({ app, getter }: IField): IIncomplete | undefined => incomplete[app]?.[getter];
+const hasNumber = ({ option, several }: IField) =>
+  /number|int/.test(JSON.stringify(several ? option.type.element_type : option.type));
+/** The IDs of a service can be whole numbers although its fields take a text */
+const isNumber = (field: IField) => hasNumber(field) || !!SERVICES[field.app].numbers;
+const typedOf = (field: IField) =>
+  hasNumber(field) ? NUMBER : isNumber(field) ? NUMBER_TEXT : TEXT;
+const table = (list: IField[]) => list.map((field) => [nameOf(field), field] as const);
+
+const apps = readdirSync(APPS).filter((app) => existsSync(join(APPS, app, 'index.ts')));
+const cut = Object.keys(incomplete);
+const done = cut.filter((app) => !(app in open));
+const fields = new Map(apps.map((app) => [app, fieldsOf(app)]));
+const typedFields = done.flatMap((app) => fields.get(app)!.filter(limitOf));
+
+/** The entries of a page that a service with far more entries than any limit gives */
+const page = (first: number, count: number) =>
+  Array.from({ length: count }, (_value, index) => {
+    const id = first + index + 1;
+    // "list" is the type of an email to a segment
+    return { id, orderId: `${id}`, name: `n${id}`, emailType: 'list', fields: {}, fieldData: {} };
+  });
+const TOTAL = 100000;
+
+interface IService {
+  /** the answer to a request for a page of a list; "number" counts the pages, for a service that gets it in the body */
+  page: (url: URL, number: number) => unknown;
+  headers?: Record<string, string>;
+  /** the answer to the requests of an action or a trigger; not given for a service that needs no special one */
+  answer?: (url: URL, method?: string) => unknown;
+  /** the IDs in fields for a text are whole numbers, too */
+  numbers?: boolean;
+  /** values of optional fields, for an update that needs something to change */
+  opts?: Record<string, unknown>;
+  /** values of dynamic options (from get_dependent_options) not present in item.options */
+  extraOpts?: Record<string, unknown>;
+  /** the requests that only read, for a service that gets them as POST requests */
+  reads?: RegExp;
+}
+
+/** A record with everything that the actions of Odoo look at */
+const ODOO_RECORD = {
+  id: 5,
+  name: 'n',
+  state: 'draft',
+  type: 'consu',
+  picking_ids: [],
+  product_id: [Number(NUMBER.id), 'p'],
+  quantity: 1,
+  picked: false,
+};
+const ODOO_FIELDS = Object.fromEntries(
+  Object.keys(ODOO_RECORD).map((name) => [
+    name,
+    name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
+  ])
+);
+
+const SERVICES: Record<string, IService> = {
+  'active-campaign': {
+    page: ({ pathname, searchParams }) => ({
+      [pathname.split('/').pop()!]: page(
+        Number(searchParams.get('offset')),
+        Number(searchParams.get('limit'))
+      ),
+      meta: { total: `${TOTAL}` },
+    }),
+    numbers: true,
+  },
+  attio: {
+    page: (url) => {
+      if (/^\/v2\/lists\/[^/]+$/.test(url.pathname)) {
+        return { data: { parent_object: ['people'] } };
+      }
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const size = Number(url.searchParams.get('limit') ?? 50);
+
+      return {
+        data: page(offset, size).map((item) => ({
+          id: { workspace_id: 'w1', list_id: `l${item.id}`, object_id: `o${item.id}` },
+          api_slug: `s${item.id}`,
+          name: item.name,
+          singular_noun: item.name,
+          plural_noun: `${item.name}s`,
+          created_at: '2026-01-01T00:00:00Z',
+          parent_object: ['people'],
+          values: {
+            record_id: [{ value: `r${item.id}` }],
+            name: [{ value: item.name }],
+          },
+        })),
+      };
+    },
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/attributes')) {
+        return { data: [] };
+      }
+      if (/^\/v2\/lists\/[^/]+$/.test(pathname)) {
+        return { data: { parent_object: ['people'] } };
+      }
+      if (pathname === '/v2/webhooks') {
+        return { data: { id: { webhook_id: 'w1' } } };
+      }
+      if (pathname.endsWith('/query')) {
+        return {
+          data: [
+            {
+              id: {
+                workspace_id: 'w1',
+                list_id: 'l1',
+                entry_id: 'e1',
+                object_id: 'o1',
+                record_id: 'r1',
+              },
+              parent_object: 'people',
+              parent_record_id: 'r1',
+              created_at: '2026-01-01T00:00:00Z',
+              entry_values: { created_by: [{ created_by_actor: { type: 'user', id: 'u1' } }] },
+              values: { created_by: [{ created_by_actor: { type: 'user', id: 'u1' } }] },
+            },
+          ],
+        };
+      }
+      return {
+        data: {
+          id: {
+            workspace_id: 'w1',
+            list_id: 'l1',
+            entry_id: 'e1',
+            object_id: 'o1',
+            record_id: 'r1',
+          },
+          parent_object: 'people',
+          parent_record_id: 'r1',
+          created_at: '2026-01-01T00:00:00Z',
+          entry_values: {},
+          values: {},
+        },
+      };
+    },
+    extraOpts: { attributes: { name: 'n' } },
+  },
+  baserow: {
+    page: ({ searchParams }) => {
+      const size = Number(searchParams.get('size'));
+
+      return { count: TOTAL, results: page((Number(searchParams.get('page')) - 1) * size, size) };
+    },
+  },
+  canva: {
+    page: (_url, number) => ({
+      items: page(number * 100, 100).map((item) => ({
+        ...item,
+        id: `d${item.id}`,
+        title: item.name,
+      })),
+      continuation: (number + 1) * 100 < TOTAL ? `c${number + 1}` : undefined,
+    }),
+    answer: () => ({ id: '1', reply: { id: '1' }, thread: { id: '1' }, items: [{ id: '1' }] }),
+  },
+  clickup: {
+    page: ({ searchParams }) => {
+      const number = Number(searchParams.get('page') ?? 0);
+      const size = Number(searchParams.get('limit') ?? 100);
+      const items = page(number * size, size).map((item) => ({
+        ...item,
+        id: `${item.id}`,
+        status: 'open',
+      }));
+
+      return { tasks: items, last_page: (number + 1) * size >= TOTAL };
+    },
+  },
+  coppercrm: {
+    page: (_url, number) => page(number * 200, 200),
+    headers: { 'x-pw-total': `${TOTAL}` },
+  },
+  front: {
+    page: ({ searchParams }) => {
+      const start = Number(searchParams.get('page_token') ?? 0);
+      const size = Number(searchParams.get('size') ?? 100);
+      const next = start + size;
+      const items = page(start, size).map((item) => ({
+        ...item,
+        id: `id_${item.id}`,
+        email: `u${item.id}@example.com`,
+        subject: `Subject ${item.id}`,
+        status: 'open',
+      }));
+
+      return {
+        _results: items,
+        _pagination:
+          next < TOTAL ? { next: `https://api2.frontapp.com/items?page_token=${next}` } : {},
+      };
+    },
+    answer: ({ pathname }, method) => {
+      if (method === 'POST' && /\/conversations\/[^/]+\/(tags|followers)$/.test(pathname)) {
+        return {};
+      }
+      return {
+        id: '1',
+        data: [{ id: '1' }],
+        ...(method === 'GET' && { _results: [{ id: '1' }] }),
+        total: 1,
+      };
+    },
+    opts: { description: 'd', name: 'n', status: 'open' },
+  },
+  mautic: {
+    page: ({ searchParams }) => {
+      const items = page(Number(searchParams.get('start')), Number(searchParams.get('limit')));
+      const byId = Object.fromEntries(items.map((item) => [item.id, item]));
+      const names = ['contacts', 'companies', 'campaigns', 'emails', 'lists'];
+
+      return { total: TOTAL, ...Object.fromEntries(names.map((name) => [name, byId])) };
+    },
+  },
+  odoo: {
+    page: ({ pathname }, number) =>
+      pathname.endsWith('/fields_get') ? ODOO_FIELDS : page(number * 500, 500),
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/fields_get')) {
+        return ODOO_FIELDS;
+      }
+
+      return /\/(search_read|read)$/.test(pathname)
+        ? [ODOO_RECORD]
+        : pathname.endsWith('/create')
+          ? [ODOO_RECORD.id]
+          : true;
+    },
+    opts: { name: 'n' },
+    reads: /\/(search_read|read|fields_get|default_get) /,
+  },
+  sentry: {
+    page: (_url, number) =>
+      page(number * 100, 100).map((item) => ({
+        ...item,
+        id: `${item.id}`,
+        slug: `s${item.id}`,
+      })),
+    headers: { link: '<https://sentry.io/next>; rel="next"; results="true"; cursor="next"' },
+    answer: ({ pathname }) =>
+      pathname.endsWith('/events/') || pathname.endsWith('/issues/') ? [{ id: '1' }] : { id: '1' },
+    opts: { hasSeen: true },
+  },
+  'survey-monkey': {
+    page: ({ searchParams }) => {
+      const number = Number(searchParams.get('page') ?? 1);
+      const size = Number(searchParams.get('per_page') ?? 50);
+
+      return { data: page((number - 1) * size, size), total: TOTAL, page: number, per_page: size };
+    },
+  },
+  todoist: {
+    page: (_url, number) => ({
+      results: page(number * 100, 100).map((item) => ({
+        ...item,
+        id: `t${item.id}`,
+        content: item.name,
+      })),
+      next_cursor: (number + 1) * 100 < TOTAL ? `c${number + 1}` : undefined,
+    }),
+    answer: () => ({ id: '1', results: [{ id: '1' }], items: [{ id: '1' }] }),
+  },
+  webflow: {
+    page: ({ searchParams }) => {
+      const items = page(Number(searchParams.get('offset')), Number(searchParams.get('limit')));
+
+      return { items, orders: items, pagination: { total: TOTAL } };
+    },
+  },
+  zohocrm: {
+    page: (_url, number) => ({
+      data: page(number * 200, 200).map((item) => ({
+        ...item,
+        id: `z${item.id}`,
+        Last_Name: item.name,
+      })),
+      info: { more_records: (number + 1) * 200 < TOTAL, next_page_token: `p${number + 1}` },
+    }),
+    answer: () => ({
+      data: [{ id: '1', status: 'success', details: { id: '1' } }],
+      info: { count: 1 },
+      success_count: '1',
+      locked_count: '0',
+    }),
+  },
+};
+const urlOf = (path: string) => new URL(path, 'http://localhost');
+
+const service = new StandInService();
+beforeAll(() => service.start());
+afterAll(() => service.stop());
+
+/** The requests of an action, or of a trigger that is started and asked for an example, with this value of a field */
+const run = async (field: IField, text: string) => {
+  const { app, item, path, several } = field;
+  // a field for a number gets a number
+  const id = hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text;
+  const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
+  const opts = {
+    ...inventedOptions(item.options, true),
+    ...SERVICES[app].extraOpts,
+    ...Object.fromEntries(more),
+  };
+  const last = path[path.length - 1];
+  // a field of a list of hashes is in its first entry, which an optional list does not have yet
+  const [first, ...rest] = path;
+  if (rest.length && !opts[first]) {
+    opts[first] = inventedOptions({ [first]: item.options[first] })[first];
+  }
+  const parent = path
+    .slice(0, -1)
+    .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
+    .reduce((value, next) => next(value), opts);
+  parent[last] = several ? ['1', id] : id;
+  const context = { conn_opts: inventedConnection, opts };
+  let answered = false;
+  const answer = (method: string, url: string) => {
+    answered = true;
+    return SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [{ id: '1' }], total: 1 };
+  };
+  const calls = [
+    item.api_function && (() => item.api_function(opts, {}, context)),
+    item.webhook_register && (() => item.webhook_register(context, 'https://example.com/hook')),
+    // a trigger that asks the service itself ends after its first answer
+    item.event_function &&
+      (() =>
+        item.event_function(
+          context,
+          () => undefined,
+          () => answered
+        )),
+    item.get_example_event_data && (() => item.get_example_event_data(context)),
+  ].filter(Boolean);
+  const results = [];
+  for (const call of calls) {
+    answered = false;
+    const { error, reads, writes } = await service.run({ answer }, call);
+    results.push({
+      error,
+      writes: writes.filter((request) => !SERVICES[app].reads?.test(request)),
+      requests: [...reads, ...writes],
+    });
+  }
+
+  return results;
+};
+
+describe('A required field with a list of choices that is not complete', () => {
+  it.each(done)('takes a typed ID in %s', (app) => {
+    const closed = fields.get(app)!.filter((field) => limitOf(field) && !field.typed);
+    expect(closed.map(nameOf)).toEqual([]);
+    expect(fields.get(app)!.some(limitOf)).toBe(true);
+  });
+
+  it.each(Object.keys(open))('is in the list of the open ones in %s', (app) => {
+    const closed = fields.get(app)!.filter((field) => limitOf(field) && !field.typed);
+    expect(closed.map(entryOf).sort()).toEqual(open[app]);
+  });
+
+  it.each(cut)('has a function of %s that the list knows, and something to call', (app) => {
+    const used = fields.get(app)!.filter(limitOf);
+    const getters = new Set(used.map(({ getter }) => getter));
+    expect(Object.keys(incomplete[app]).filter((getter) => !getters.has(getter))).toEqual([]);
+    const idle = used.filter(
+      ({ item }) => !item.api_function && !item.webhook_register && !item.event_function
+    );
+    expect(idle.map(nameOf)).toEqual([]);
+  });
+
+  it.each(table(typedFields))(
+    'gives in %s as many entries of a longer list as its description says',
+    async (_name, field) => {
+      const { limit, says } = optionalLimitOf(field)!;
+      expect(says).toContain(` ${limit} `);
+      expect(says).toMatch(/; for another one, type its (ID|short name)/);
+      expect(field.option.desc).toContain(`. ${says}`);
+      const context = {
+        conn_opts: inventedConnection,
+        opts: inventedOptions(field.item.options),
+      };
+      let count = 0;
+      const { result, error } = await service.run(
+        {
+          answer: (_method, url) =>
+            SERVICES[field.app].page(urlOf(url), url.endsWith('/fields_get') ? count : count++),
+          headers: SERVICES[field.app].headers,
+        },
+        () => field.get(context)
+      );
+      expect(error).toBeUndefined();
+      expect(result).toHaveLength(limit);
+      expect(new Set(result.map(({ value }: any) => value)).size).toBe(limit);
+    }
+  );
+
+  it.each(done)('says the number of entries in every language in %s', (app) => {
+    const encode = (name: string) => Buffer.from(name).toString('base64url');
+    const { name } = require(`../apps/${app}`).default('en');
+    const directory = join(CATALOGUES, `data-provider.${encode(name)}`);
+    for (const locale of LOCALES) {
+      const catalogue = JSON.parse(readFileSync(join(directory, `${locale}.json`), 'utf8'));
+      const { messages } = catalogue.locales[locale];
+      for (const field of typedFields.filter((entry) => entry.app === app)) {
+        const action = encode(field.item.action);
+        const option = field.path.map(encode).join('.field.');
+        const key = `app.${encode(name)}.action.${action}.option.${option}.desc`;
+        expect([locale, key, messages[key]?.source]).toEqual([locale, key, field.option.desc]);
+        const numbers = messages[key].message.replace(/(\d)[\s.,](?=\d{3})/g, '$1');
+        expect(numbers).toContain(`${optionalLimitOf(field)!.limit}`);
+        // the ID that is typed, and in the warning the one that can be wrong
+        const ids = field.option.desc.includes('. Check it: ') ? 2 : 1;
+        expect(messages[key].message.split('ID').length - 1).toBeGreaterThanOrEqual(ids);
+      }
+    }
+  });
+});
+
+describe('A required field that takes only an entry of its list', () => {
+  const listed = (app: string) =>
+    [firstPage, ...complete]
+      .flatMap((group) => group[app] ?? [])
+      .concat(Object.keys(incomplete[app] ?? {}));
+
+  it.each(apps)('has a function of %s whose length somebody looked at', (app) => {
+    const closed = fields.get(app)!.filter(({ typed }) => !typed);
+    const names = new Set(closed.map(({ getter }) => getter));
+    const typed = new Set(typedFields.map(({ getter }) => getter));
+    expect([...names].filter((name) => !listed(app).includes(name))).toEqual([]);
+    expect(listed(app).filter((name) => !names.has(name) && !typed.has(name))).toEqual([]);
+  });
+
+  it('is not one that the client for pages cuts', async () => {
+    // only these apps have such a client; it is replaced here, so that no list is read with it
+    const uses = (app: string) =>
+      readdirSync(join(APPS, app), { recursive: true, encoding: 'utf8' }).some(
+        (file) =>
+          file.endsWith('.ts') &&
+          /\bQoreApiClient\b/.test(readFileSync(join(APPS, app, file), 'utf8'))
+      );
+    const paged: string[] = [];
+    const fetch = jest.spyOn(QoreApiClient.prototype, 'fetchPaginated').mockResolvedValue([]);
+    try {
+      for (const field of apps.filter(uses).flatMap((app) => fields.get(app)!)) {
+        fetch.mockClear();
+        const context = {
+          conn_opts: inventedConnection,
+          opts: inventedOptions(field.item.options, true),
+        };
+        await service.run({}, () => field.get(context));
+        const { app, getter, typed } = field;
+        const allowed = [firstPage, known.one_answer as typeof firstPage].some((group) =>
+          group[app]?.includes(getter)
+        );
+        if (fetch.mock.calls.length && !typed && !limitOf(field) && !allowed) {
+          paged.push(nameOf(field));
+        }
+      }
+    } finally {
+      fetch.mockRestore();
+    }
+    expect(paged).toEqual([]);
+  }, 120000);
+});
+
+describe('A typed ID', () => {
+  const sent = typedFields.filter((field) => !(nameOf(field) in notSent));
+
+  it.each(table(sent))(
+    'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
+    async (_name, field) => {
+      const typed = typedOf(field);
+      const calls = await run(field, typed.id);
+      expect(calls.map(({ error }) => error)).toEqual(calls.map(() => undefined));
+      const requests = calls.flatMap((call) => call.requests);
+      expect(requests.some((request) => typed.sent.test(request))).toBe(true);
+      // it is in no address as it is
+      const addresses = requests.map((request) => request.split(' ')[1]);
+      expect(addresses.filter((address) => typed.raw && address.includes(typed.raw))).toEqual([]);
+      const changes =
+        Boolean(field.item.api_function) &&
+        calls.some(({ writes }) => writes.some((request) => typed.sent.test(request)));
+      expect(/\. Check it: a wrong ID can hit another [a-z ]+\.?$/.test(field.option.desc)).toBe(
+        changes
+      );
+    }
+  );
+
+  it.each(
+    sent.flatMap((field) =>
+      (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
+    )
+  )('of %s that is no ID is refused before any request: "%s"', async (_name, id, field) => {
+    const typed = typedOf(field);
+    // an example that a trigger makes without a request is no matter here
+    const sends = (await run(field, typed.id)).map(({ requests }) => requests.length > 0);
+    expect(sends).toContain(true);
+    const calls = await run(field, id);
+    expect(calls.flatMap(({ requests }) => requests)).toEqual([]);
+    for (const { error } of calls.filter((_call, index) => sends[index])) {
+      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toContain(field.path[field.path.length - 1]);
+    }
+  });
+
+  it('is in no request of the fields in the list, which has only such fields', async () => {
+    const others = typedFields.filter((field) => nameOf(field) in notSent);
+    expect(others.map(nameOf).sort()).toEqual(Object.keys(notSent).sort());
+    for (const field of others) {
+      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      for (const { error, requests } of await run(field, id)) {
+        expect(error).toBeUndefined();
+        expect(requests).not.toEqual([]);
+        expect(requests.filter((request) => request.includes(id))).toEqual([]);
+      }
+    }
+  });
+});
+
+/** Optional fields with a cut list covered by these commits */
+const OPTIONAL_DONE = ['attio', 'clickup', 'front', 'sentry', 'todoist', 'zohocrm'];
+/** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
+const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
+  front: {
+    getFrontInboxAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 inboxes; for another one, type its ID',
+    },
+  },
+};
+const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
+  incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
+/** Optional fields whose value only chooses another option's list and is not sent by the action */
+const OPTIONAL_NOT_SENT = new Set(['sentry/update_issue/projectId']);
+
+const optionalFieldsOf = (app: string): IField[] => {
+  const found: IField[] = [];
+  const walk = (item: any, options: any, path: string[]) => {
+    for (const [name, option] of Object.entries<any>(options ?? {})) {
+      if (!option || typeof option !== 'object') {
+        continue;
+      }
+      const at = [...path, name];
+      for (const several of [false, true]) {
+        const get = several ? option.get_element_allowed_values : option.get_allowed_values;
+        const typed = several
+          ? option.element_allowed_values_creatable
+          : option.allowed_values_creatable;
+        if (get && !option.required) {
+          const named = get.name && !/^get_(element_)?allowed_values$/.test(get.name);
+          const getter = named ? get.name : `(${name})`;
+          if (incomplete[app]?.[getter] || OPTIONAL_EXTRA[app]?.[getter]) {
+            found.push({
+              app,
+              item,
+              path: at,
+              option,
+              get,
+              getter,
+              several,
+              typed: Boolean(typed),
+            });
+          }
+        }
+      }
+      if (option.type && typeof option.type === 'object') {
+        walk(item, option.type.fields, at);
+        walk(item, option.type.element_type?.fields, at);
+      }
+    }
+  };
+  for (const item of require(`../apps/${app}`).default('en').actions) {
+    walk(item, item.options, []);
+  }
+  return found;
+};
+
+const optionalTypedFields = OPTIONAL_DONE.flatMap(optionalFieldsOf);
+const optionalSentFields = optionalTypedFields.filter(
+  (field) => !OPTIONAL_NOT_SENT.has(nameOf(field))
+);
+const optionalNotSentFields = optionalTypedFields.filter((field) =>
+  OPTIONAL_NOT_SENT.has(nameOf(field))
+);
+
+describe('An optional field with a list of choices that is not complete', () => {
+  it.each(OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
+    const appFields = optionalTypedFields.filter((field) => field.app === app);
+    expect(appFields.length).toBeGreaterThan(0);
+    expect(appFields.filter((field) => !field.typed).map(nameOf)).toEqual([]);
+  });
+
+  it.each(table(optionalTypedFields))(
+    'gives in %s as many entries of a longer list as its description says',
+    async (_name, field) => {
+      const { limit, says } = optionalLimitOf(field)!;
+      expect(field.option.desc).toContain(`. ${says}`);
+      const context = {
+        conn_opts: inventedConnection,
+        opts: inventedOptions(field.item.options),
+      };
+      let count = 0;
+      const { result, error } = await service.run(
+        {
+          answer: (_method, url) =>
+            SERVICES[field.app].page(urlOf(url), url.endsWith('/fields_get') ? count : count++),
+          headers: SERVICES[field.app].headers,
+        },
+        () => field.get(context)
+      );
+      expect(error).toBeUndefined();
+      expect(result).toHaveLength(limit);
+      expect(new Set(result.map(({ value }: any) => value)).size).toBe(limit);
+    }
+  );
+
+  it.each(OPTIONAL_DONE)('says the number of entries in every language in %s', (app) => {
+    const encode = (name: string) => Buffer.from(name).toString('base64url');
+    const { name } = require(`../apps/${app}`).default('en');
+    const directory = join(CATALOGUES, `data-provider.${encode(name)}`);
+    for (const locale of LOCALES) {
+      const catalogue = JSON.parse(readFileSync(join(directory, `${locale}.json`), 'utf8'));
+      const { messages } = catalogue.locales[locale];
+      for (const field of optionalTypedFields.filter((entry) => entry.app === app)) {
+        const action = encode(field.item.action);
+        const option = field.path.map(encode).join('.field.');
+        const key = `app.${encode(name)}.action.${action}.option.${option}.desc`;
+        expect([locale, key, messages[key]?.source]).toEqual([locale, key, field.option.desc]);
+        const numbers = messages[key].message.replace(/(\d)[\s.,](?=\d{3})/g, '$1');
+        expect(numbers).toContain(`${optionalLimitOf(field)!.limit}`);
+        const ids = field.option.desc.includes('. Check it: ') ? 2 : 1;
+        expect(messages[key].message.split('ID').length - 1).toBeGreaterThanOrEqual(ids);
+      }
+    }
+  });
+
+  it.each(table(optionalSentFields))(
+    'of %s is one name in the address, or a value in the body, and the text warns of a wrong one',
+    async (_name, field) => {
+      const typed = typedOf(field);
+      const calls = await run(field, typed.id);
+      expect(calls.map(({ error }) => error)).toEqual(calls.map(() => undefined));
+      const requests = calls.flatMap((call) => call.requests);
+      expect(requests.some((request) => typed.sent.test(request))).toBe(true);
+      const addresses = requests.map((request) => request.split(' ')[1]);
+      expect(addresses.filter((address) => typed.raw && address.includes(typed.raw))).toEqual([]);
+      const changes =
+        Boolean(field.item.api_function) &&
+        calls.some(({ writes }) => writes.some((request) => typed.sent.test(request)));
+      expect(/\. Check it: a wrong ID can hit another [a-z ]+\.?$/.test(field.option.desc)).toBe(
+        changes
+      );
+    }
+  );
+
+  it.each(table(optionalNotSentFields))(
+    'of %s is in no request of the action',
+    async (_name, field) => {
+      const id = isNumber(field) ? NUMBER.id : 'typed-1';
+      for (const { error, requests } of await run(field, id)) {
+        expect(error).toBeUndefined();
+        expect(requests).not.toEqual([]);
+        expect(requests.filter((request) => request.includes(id))).toEqual([]);
+      }
+    }
+  );
+
+  it.each(table(optionalTypedFields))(
+    'of %s accepts an empty value without error, as on develop',
+    async (_name, field) => {
+      const emptyCalls = await (async () => {
+        const { app, item, path, several } = field;
+        const more = Object.entries(SERVICES[app].opts ?? {}).filter(
+          ([name]) => name in item.options
+        );
+        const opts = {
+          ...inventedOptions(item.options, true),
+          ...SERVICES[app].extraOpts,
+          ...Object.fromEntries(more),
+        };
+        const last = path[path.length - 1];
+        const parent = path
+          .slice(0, -1)
+          .map(
+            (name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name])
+          )
+          .reduce((value, next) => next(value), opts);
+        parent[last] = several ? [] : '';
+        const context = { conn_opts: inventedConnection, opts };
+        let answered = false;
+        const answer = (method: string, url: string) => {
+          answered = true;
+          return (
+            SERVICES[app].answer?.(urlOf(url), method) ?? { id: '1', data: [{ id: '1' }], total: 1 }
+          );
+        };
+        const calls = [
+          item.api_function && (() => item.api_function(opts, {}, context)),
+          item.webhook_register &&
+            (() => item.webhook_register(context, 'https://example.com/hook')),
+          item.event_function &&
+            (() =>
+              item.event_function(
+                context,
+                () => undefined,
+                () => answered
+              )),
+          item.get_example_event_data && (() => item.get_example_event_data(context)),
+        ].filter(Boolean);
+        const results = [];
+        for (const call of calls) {
+          answered = false;
+          const { error, reads, writes } = await service.run({ answer }, call);
+          results.push({ error, requests: [...reads, ...writes] });
+        }
+        return results;
+      })();
+      expect(emptyCalls.map(({ error }) => error)).toEqual(emptyCalls.map(() => undefined));
+      expect(emptyCalls.flatMap(({ requests }) => requests).length).toBeGreaterThan(0);
+      if (nameOf(field) === 'sentry/update_issue/assignedTo') {
+        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(
+          '"assignedTo":""'
+        );
+      }
+      if (nameOf(field) === 'front/update_conversation_assignee/assigneeId') {
+        expect(emptyCalls.flatMap(({ requests }) => requests).join('\n')).toContain(
+          '"assignee_id":null'
+        );
+      }
+    }
+  );
+
+  it.each(
+    optionalSentFields.flatMap((field) =>
+      (isNumber(field) ? NO_NUMBERS : NO_TEXTS).map((id) => [nameOf(field), id, field] as const)
+    )
+  )('of %s that is no ID is refused before any request: "%s"', async (_name, id, field) => {
+    const typed = typedOf(field);
+    const sends = (await run(field, typed.id)).map(({ requests }) =>
+      requests.some((request) => typed.sent.test(request))
+    );
+    expect(sends).toContain(true);
+    const calls = await run(field, id);
+    expect(
+      calls.filter((_call, index) => sends[index]).flatMap(({ requests }) => requests)
+    ).toEqual([]);
+    for (const { error } of calls.filter((_call, index) => sends[index])) {
+      expect(error?.message).toMatch(/needs an ID|must be the ID|is required|missing/i);
+      expect(error?.message).toContain(field.path[field.path.length - 1]);
+    }
+  });
+});

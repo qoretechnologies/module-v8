@@ -1,0 +1,827 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# TypeScriptBulkRecordInterface collects an app's pages until a block is full, the limit is reached,
+# the app returns an empty page, or a short page repeats unchanged (qore#10000).
+%modern
+%no-child-restrictions
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+%requires qore >= 3.0
+%requires QUnit
+%requires v8
+%requires TypeScriptActionInterface
+%requires ConnectionProvider
+%requires DataProvider
+%requires HttpServer
+%requires Logger
+%requires Mime
+%requires json
+%exec-class TsSearchPagesTest
+
+#! Keeps the messages of a logger
+class KeepAppender inherits LoggerAppenderWithLayout {
+    public {
+        list<string> messages = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("keep", new LoggerLayoutPattern("%p %m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            messages += params.toString();
+        }
+    }
+
+    #! Returns the messages kept so far, and forgets them
+    list<string> take() {
+        list<string> rv = messages;
+        messages = ();
+        return rv;
+    }
+}
+
+#! A bulk interface whose hooks the test sets: it counts the pages that arrive and can end the search after some
+class CountingBulkRecordInterface inherits TypeScriptBulkRecordInterface {
+    public {
+        # the number of records of each page that arrived
+        list<int> arrived = ();
+    }
+
+    private:internal {
+        *int stop_after;
+        bool repeat_ends;
+    }
+
+    constructor(int block_size, TypeScriptActionRecordBasedDataProvider prov, code get_records,
+            *hash<DataProviderExpression> where_exp, bool repeat_ends, *int stop_after)
+            : TypeScriptBulkRecordInterface(block_size, prov, get_records, NOTHING, where_exp) {
+        self.repeat_ends = repeat_ends;
+        self.stop_after = stop_after;
+    }
+
+    private pageArrived(hash<auto> page) {
+        push arrived, page.firstValue().lsize();
+        if (stop_after && arrived.size() == stop_after) {
+            throw "PAGE-LIMIT", sprintf("%d pages", stop_after);
+        }
+    }
+
+    private bool repeatEndsSearch() {
+        return repeat_ends;
+    }
+}
+
+#! Loopback HTTP handler for page call counts, page-2 errors, and held pages for cancellation tests
+class PagesTestHandler inherits AbstractHttpRequestHandler {
+    public {
+        const Headers = {"Content-Type": MimeTypeJson, "Connection": "close"};
+        const DefaultTotal = 250;
+        const DefaultPageSize = 100;
+    }
+
+    private {
+        Mutex m();
+        hash<string, list<int>> counts = {};
+        list<int> page_requests = ();
+        *int fail_page;
+        *int hold_page;
+        int total = DefaultTotal;
+        int page_size = DefaultPageSize;
+        Counter hold();
+        bool holding = False;
+        Queue held();
+        list<hash<auto>> mutable_rows = ();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        if (*list<*string> cm = (hdr.path =~ x/count\/([^\/]+)\/([0-9]+)$/)) {
+            AutoLock al(m);
+            counts{cm[0]} = (counts{cm[0]} ?? ()) + cm[1].toInt();
+            return makeResponse(200, "{}", Headers);
+        }
+        if (*list<*string> mm = (hdr.path =~ x/mutable\/page\/([0-9]+)(?:\?group=([a-z]+))?$/)) {
+            int page = mm[0].toInt();
+            *string grp = mm[1];
+            list<hash<auto>> matching;
+            {
+                AutoLock al(m);
+                matching = grp.val() ? (select mutable_rows, $1.group == grp) : mutable_rows;
+            }
+            int start = (page - 1) * DefaultPageSize;
+            int end = min(start + DefaultPageSize, matching.size());
+            list<hash<auto>> slice = start >= matching.size() ? () : matching[start..end - 1];
+            hash<auto> payload = {
+                "id": (map $1.id, slice),
+                "group": (map $1.group, slice),
+                "status": (map $1.status, slice),
+            };
+            return makeResponse(200, make_json(payload), Headers);
+        }
+        if (hdr.path =~ /mutable\/update$/) {
+            hash<auto> req = parse_json(body.typeCode() == NT_BINARY ? body.toString("UTF-8") : body);
+            hash<string, bool> ids = map {$1.toString(): True}, req.ids;
+            int updated = 0;
+            {
+                AutoLock al(m);
+                for (int i = 0; i < mutable_rows.size(); ++i) {
+                    if (ids{mutable_rows[i].id.toString()}) {
+                        mutable_rows[i].status = req.status;
+                        ++updated;
+                    }
+                }
+            }
+            return makeResponse(200, make_json({"updated": updated}), Headers);
+        }
+        if (hdr.path =~ /mutable\/delete$/) {
+            hash<auto> req = parse_json(body.typeCode() == NT_BINARY ? body.toString("UTF-8") : body);
+            hash<string, bool> ids = map {$1.toString(): True}, req.ids;
+            int deleted = 0;
+            {
+                AutoLock al(m);
+                int before = mutable_rows.size();
+                mutable_rows = select mutable_rows, !ids{$1.id.toString()};
+                deleted = before - mutable_rows.size();
+            }
+            return makeResponse(200, make_json({"deleted": deleted}), Headers);
+        }
+        if (*list<*string> pm = (hdr.path =~ x/pages\/([0-9]+)$/)) {
+            int page = pm[0].toInt();
+            bool fail;
+            bool wait;
+            int tot;
+            int ps;
+            {
+                AutoLock al(m);
+                page_requests += page;
+                fail = exists fail_page && page == fail_page;
+                wait = exists hold_page && page == hold_page;
+                tot = total;
+                ps = page_size;
+            }
+            if (fail) {
+                return makeResponse(500, "{}", Headers);
+            }
+            if (wait) {
+                held.push(page);
+                hold.waitForZero();
+            }
+            int start = (page - 1) * ps + 1;
+            int end = min(page * ps, tot);
+            list<int> ids = start > tot ? cast<list<int>>(()) : (map $1, xrange(start, end + 1));
+            return makeResponse(200, make_json({"ids": ids}), Headers);
+        }
+        return makeResponse(404, "{}", Headers);
+    }
+
+    reset(*int fail_page, *int hold_page, int total = DefaultTotal, int page_size = DefaultPageSize) {
+        AutoLock al(m);
+        counts = {};
+        page_requests = ();
+        held.clear();
+        self.fail_page = fail_page;
+        self.hold_page = hold_page;
+        self.total = total;
+        self.page_size = page_size;
+        releaseIntern();
+        if (exists hold_page) {
+            holding = True;
+            hold.inc();
+        }
+    }
+
+    release() {
+        AutoLock al(m);
+        releaseIntern();
+    }
+
+    private releaseIntern() {
+        if (holding) {
+            holding = False;
+            hold.dec();
+        }
+    }
+
+    int waitHeld(date limit) {
+        return held.get(limit);
+    }
+
+    list<int> getCounts(string tag) {
+        AutoLock al(m);
+        return counts{tag} ?? ();
+    }
+
+    resetMutable() {
+        AutoLock al(m);
+        mutable_rows = map ("id": $1, "group": ($1 % 2 == 0 ? "even" : "odd"), "status": "open"), xrange(1, 251);
+    }
+
+    list<int> getPageRequests() {
+        AutoLock al(m);
+        return page_requests;
+    }
+}
+
+class TsSearchPagesTest inherits QUnit::Test {
+    public {
+        const HangGuard = 2m;
+        const DefaultCode = "var exports = {};
+function promiseState(promise) {
+  const pendingState = { status: 'pending' };
+  return Promise.race([promise, pendingState]).then((value) => value, () => pendingState);
+}
+async function runWithTimeout(promise, delay) {
+  if (typeof promise === 'function') {
+    promise = promise();
+  }
+  if (!(promise instanceof Promise)) {
+    return promise;
+  }
+  await promiseState(promise);
+  let timeout;
+  const top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out after ' +
+    delay + ' ms')), delay)));
+  return Promise.race([promise, top]).finally(() => clearTimeout(timeout));
+}
+";
+    }
+
+    private {
+        JavaScriptProgramPool pool;
+        HttpServer server;
+        PagesTestHandler handler();
+        string service;
+    }
+
+    constructor() : QUnit::Test("TsSearchPages", "1.0", \ARGV) {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        foreach string mode in ("direct", "in-process", "server") {
+            addTestCase(mode + ": start", \startModeTest(), mode);
+            addTestCase(mode + ": issue 10000 (250 records, pages of 100, default block size)", \issue10000Test(), mode);
+            addTestCase(mode + ": page as large as block", \pageEqualsBlockTest(), mode);
+            addTestCase(mode + ": page larger than block", \pageLargerThanBlockTest(), mode);
+            addTestCase(mode + ": differing columns and scalar columns", \differingColumnsTest(), mode);
+            addTestCase(mode + ": empty filtered page in the middle", \emptyMiddlePageTest(), mode);
+            addTestCase(mode + ": error on page 2 after collected rows", \errorOnPage2Test(), mode);
+            addTestCase(mode + ": cancellation on page 2 after collected rows", \cancelOnPage2Test(), mode);
+            addTestCase(mode + ": limit within and across pages", \limitTest(), mode);
+            addTestCase(mode + ": one-page apps (null, hash, empty list)", \onePageAppsTest(), mode);
+            addTestCase(mode + ": repeated short page ends search", \repeatedShortPageTest(), mode);
+            addTestCase(mode + ": repeated full page does not end search", \repeatedFullPageTest(), mode);
+            addTestCase(mode + ": the hooks of a subclass for the pages that arrive", \pageHooksTest(), mode);
+            addTestCase(mode + ": updates and deletions by search across pages", \updateDeleteMultiPageTest(), mode);
+            addTestCase(mode + ": stop", \stopModeTest(), mode);
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("pages", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
+        service = sprintf("http://127.0.0.1:%d", port);
+
+        string script = get_script_dir() + "/ts-search-pages-catalogue.js";
+        unsetenv("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT");
+        setenv("QORE_TYPESCRIPT_ACTION_SCRIPTS", script);
+        setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
+            + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
+        setenv("PATH", normalize_dir(get_script_dir() + "/../bin") + ":" + getenv("PATH"));
+
+        pool = new JavaScriptProgramPool(DefaultCode + ReadOnlyFile::readTextFile(script), script,
+            sub (V8::JavaScriptProgram pgm) {
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
+        TypeScriptActionInterface::initApp("pages-test", True);
+        TypeScriptActionInterface::initApp("pages-filter-test", True);
+    }
+
+    globalTearDown() {
+        TypeScriptActionInterface::shutdownServer();
+        TypeScriptActionInterface::shutdownInProcessServer();
+        if (server) {
+            server.stop();
+        }
+    }
+
+    startModeTest(string mode) {
+        if (mode == "in-process") {
+            TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 2));
+            assertTrue(exists TypeScriptActionInterface::checkInProcessServer());
+        } else if (mode == "server") {
+            JavaScriptProgramProxy::setStartupTimeout(HangGuard);
+            assertTrue(TypeScriptActionInterface::startServer());
+            assertTrue(TypeScriptActionInterface::checkServer());
+        } else {
+            assertFalse(TypeScriptActionInterface::checkServer());
+            assertFalse(exists TypeScriptActionInterface::checkInProcessServer());
+        }
+    }
+
+    stopModeTest(string mode) {
+        if (mode == "in-process") {
+            TypeScriptActionInterface::shutdownInProcessServer();
+            assertFalse(exists TypeScriptActionInterface::checkInProcessServer());
+        } else if (mode == "server") {
+            TypeScriptActionInterface::shutdownServer();
+            assertFalse(TypeScriptActionInterface::checkServer());
+        } else {
+            assertTrue(True);
+        }
+    }
+
+    private AbstractDataProvider getTable(string app, string table) {
+        hash<auto> opts = {"token": "x"};
+        if (app == "pages-test") {
+            opts.service = service;
+        }
+        TypeScriptAppRestConnection c({
+            "name": app + "-" + table,
+            "url": sprintf("tsrest-%s://conn.example.com", app),
+            "opts": opts,
+        });
+        return c.getDataProvider().getChildProviderPath("tables/" + table);
+    }
+
+    #! Gives a provider a logger of its own whose messages the test reads
+    private static KeepAppender keepLog(AbstractDataProvider prov) {
+        Logger logger("keep", LoggerLevel::getLevelInfo());
+        KeepAppender keep();
+        keep.open();
+        logger.addAppender(keep);
+        prov.setLogger(logger);
+        return keep;
+    }
+
+    #! Returns the warning of a search that a short page given again ended
+    private static string repeatWarning(string table, int records) {
+        return sprintf("WARN @pages-test/tables %y: the search ended at a page of %d record(s) that the app gave again "
+            "unchanged after the page before it; the page given again was dropped.  An app must give an empty answer "
+            "after its last record (see the record-based app development guide)", table, records);
+    }
+
+    private static list<int> seq(int from, int to) {
+        return from > to ? () : (map $1, xrange(from, to + 1));
+    }
+
+    private static list<hash<auto>> readBlocks(AbstractDataProviderBulkRecordInterface i) {
+        list<hash<auto>> blocks = ();
+        while (*hash<auto> b = i.getValue()) {
+            blocks += b;
+        }
+        return blocks;
+    }
+
+    private static list<auto> flattenIds(list<hash<auto>> blocks) {
+        list<auto> ids = ();
+        foreach hash<auto> b in (blocks) {
+            ids += b.id;
+        }
+        return ids;
+    }
+
+    private static *hash<ExceptionInfo> catchError(code c) {
+        try {
+            c();
+        } catch (hash<ExceptionInfo> ex) {
+            return ex;
+        }
+    }
+
+    #! Issue #10000 reproduction: 250 records in pages of 100 with default block size (1000)
+    issue10000Test(string mode) {
+        handler.reset();
+        AbstractDataProvider t = getTable("pages-test", "pages250");
+        # Default searchRecords() (block_size = 1000)
+        list<int> ids = map $1.id, t.searchRecords();
+        assertEq(seq(1, 250), ids, mode + ": searchRecords() returns all 250 records");
+        assertEq((1, 2, 3, 4), handler.getCounts("pages250"), mode + ": 3 pages + 1 empty EOF page");
+
+        # Default searchRecordsBulk() (block_size = 1000)
+        handler.reset();
+        AbstractDataProviderBulkRecordInterface b = t.searchRecordsBulk();
+        assertEq(mode == "server", b instanceof TypeScriptBulkRecordProxyInterface);
+        list<hash<auto>> blocks = readBlocks(b);
+        assertEq(1, blocks.size(), mode + ": collected into 1 block");
+        assertEq(seq(1, 250), blocks[0].id, mode + ": all 250 records in exact order");
+        assertNothing(b.getValue(), mode + ": exhausted after final block");
+
+        # Block sizes spanning multiple short pages
+        foreach int bs in ((150, 250, 251)) {
+            list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(bs));
+            assertEq(seq(1, 250), flattenIds(blks), sprintf("%s: block_size %d", mode, bs));
+            assertEq((250 + bs - 1) / bs, blks.size(), sprintf("%s: block count for %d", mode, bs));
+        }
+    }
+
+    #! A page as large as the block (2500 records in pages of 1000; 250 in pages of 100)
+    pageEqualsBlockTest(string mode) {
+        handler.reset();
+        AbstractDataProvider t2500 = getTable("pages-test", "pages2500");
+        list<hash<auto>> blks = readBlocks(t2500.searchRecordsBulk(1000));
+        assertEq((1000, 1000, 500), (map $1.id.size(), blks), mode + ": 1000, 1000, 500 blocks");
+        assertEq(seq(1, 2500), flattenIds(blks), mode + ": all 2500 records");
+        assertEq((1, 2, 3, 4), handler.getCounts("pages2500"), mode + ": 3 data pages + 1 EOF");
+
+        handler.reset();
+        AbstractDataProvider t250 = getTable("pages-test", "pages250");
+        blks = readBlocks(t250.searchRecordsBulk(100));
+        assertEq((100, 100, 50), (map $1.id.size(), blks), mode + ": 100, 100, 50 blocks");
+        assertEq(seq(1, 250), flattenIds(blks), mode + ": all 250 records");
+        assertEq((1, 2, 3, 4), handler.getCounts("pages250"), mode + ": 3 data pages + 1 EOF");
+    }
+
+    #! A page larger than the block (pages of 100 with block_size 40 and 70)
+    pageLargerThanBlockTest(string mode) {
+        AbstractDataProvider t = getTable("pages-test", "pages250");
+        foreach hash<auto> tc in (({"bs": 40, "sizes": (40, 40, 40, 40, 40, 40, 10)},
+                {"bs": 70, "sizes": (70, 70, 70, 40)})) {
+            handler.reset();
+            list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(tc.bs));
+            assertEq(tc.sizes, (map $1.id.size(), blks), sprintf("%s: block sizes for bs=%d", mode, tc.bs));
+            assertEq(seq(1, 250), flattenIds(blks), sprintf("%s: all 250 records for bs=%d", mode, tc.bs));
+            assertEq((1, 2, 3, 4), handler.getCounts("pages250"),
+                sprintf("%s: buffered leftover avoids re-fetching for bs=%d", mode, tc.bs));
+        }
+    }
+
+    #! Differing columns, missing keys, list values, and scalar constant columns across joined pages
+    differingColumnsTest(string mode) {
+        AbstractDataProvider t = getTable("pages-test", "diffcols");
+        # Join all 3 pages into 1 block (block_size = 10)
+        list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(10));
+        assertEq(1, blks.size(), mode + ": 1 joined block");
+        hash<auto> b = blks[0];
+        assertEq((1, 2, 3, 4, 5), b.id, mode + ": id");
+        assertEq(("a", "b", NOTHING, NOTHING, "e"), b.name, mode + ": name padded");
+        assertEq((1, 1, 2, 2, NOTHING), b.part, mode + ": scalar part expanded and padded");
+        assertEq((NOTHING, NOTHING, "n3", "n4", NOTHING), b.note, mode + ": note padded before and after");
+        assertEq((("t1",), (), ("t3", "t4"), NOTHING, NOTHING), b.tags, mode + ": list-valued tags preserved");
+        assertEq((NOTHING, NOTHING, NOTHING, NOTHING, "const5"), b.extra, mode + ": scalar extra expanded");
+
+        # Also sliced across blocks (block_size = 3 -> blocks of 3 and 2)
+        list<hash<auto>> records = map $1, t.searchRecordsBulk(3).getRecordIterator();
+        assertEq(5, records.size(), mode + ": 5 records when sliced at 3");
+        assertEq((1, 2, 3, 4, 5), (map $1.id, records));
+        assertEq(("a", "b", NOTHING, NOTHING, "e"), (map $1.name, records));
+        assertEq((1, 1, 2, 2, NOTHING), (map $1.part, records));
+        assertEq((NOTHING, NOTHING, "n3", "n4", NOTHING), (map $1.note, records));
+        assertEq((("t1",), (), ("t3", "t4"), NOTHING, NOTHING), (map $1.tags, records));
+        assertEq((NOTHING, NOTHING, NOTHING, NOTHING, "const5"), (map $1.extra, records));
+    }
+
+    #! An empty filtered page in the middle (where_exp filters out all records of page 2)
+    emptyMiddlePageTest(string mode) {
+        TypeScriptActionRecordBasedDataProvider t = cast<TypeScriptActionRecordBasedDataProvider>(
+            getTable("pages-filter-test", "main"));
+        hash<DataProviderExpression> cond = <DataProviderExpression>{
+            "exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "keep"}, True),
+        };
+        list<hash<auto>> pages = (
+            {"id": (1, 2, 3, 4), "keep": (True, True, False, False), "note": ("a", "b", "c", "d")},
+            {"id": (5, 6, 7, 8), "keep": (False, False, False, False), "note": ("e", "f", "g", "h")},
+            {"id": (9, 10, 11, 12), "keep": (True, True, False, False), "note": ("i", "j", "k", "l")},
+        );
+        foreach int bs in ((10, 4, 3, 2)) {
+            int idx = 0;
+            code get_records = *hash<auto> sub (*hash<auto> cctx, int count) {
+                return idx < pages.size() ? pages[idx++] : NOTHING;
+            };
+            TypeScriptBulkRecordInterface i(bs, t, get_records, NOTHING, cond);
+            list<hash<auto>> blks = readBlocks(i);
+            assertEq((1, 2, 9, 10), flattenIds(blks), sprintf("%s: bs=%d skips empty middle page", mode, bs));
+            list<auto> notes = ();
+            map notes += $1.note, blks;
+            assertEq(("a", "b", "i", "j"), notes, sprintf("%s: bs=%d notes aligned", mode, bs));
+        }
+    }
+
+    #! A subclass sees each page as it arrives, before the filter, and can turn the repeat rule off
+    #! (qoretechnologies/qore#10000)
+    pageHooksTest(string mode) {
+        TypeScriptActionRecordBasedDataProvider t = cast<TypeScriptActionRecordBasedDataProvider>(
+            getTable("pages-filter-test", "main"));
+        hash<DataProviderExpression> none = <DataProviderExpression>{
+            "exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "keep"}, True),
+        };
+        # pages that the condition takes none of, and no empty answer: only the hook ends the search
+        int next = 0;
+        code endless = hash<auto> sub (*hash<auto> cctx, int count) {
+            list<int> id = map ++next, xrange(10);
+            return {"id": id, "keep": map False, id};
+        };
+        CountingBulkRecordInterface i(100, t, endless, none, True, 50);
+        assertThrows("PAGE-LIMIT", "50 pages", \readBlocks(), (i,), mode + ": pages that match nothing");
+        assertEq((map 10, xrange(50)), i.arrived, mode + ": each page arrived, also those that match nothing");
+        assertEq(500, next, mode + ": the search ended at the page that the hook refused");
+
+        # the same short page twice, then an empty answer
+        list<hash<auto>> pages = ({"id": (1, 2, 3)}, {"id": (1, 2, 3)});
+        foreach bool repeat_ends in ((True, False)) {
+            int idx = 0;
+            code twice = *hash<auto> sub (*hash<auto> cctx, int count) {
+                return idx < pages.size() ? pages[idx++] : NOTHING;
+            };
+            CountingBulkRecordInterface j(100, t, twice, NOTHING, repeat_ends);
+            string what = sprintf("%s: repeat rule %s", mode, repeat_ends ? "on" : "off");
+            if (!repeat_ends) {
+                # the rule writes a warning only when it drops a page
+                assertEq((1, 2, 3, 1, 2, 3), flattenIds(readBlocks(j)), what + ": no page is dropped");
+            } else {
+                j.keepRepeatedPage();
+                assertEq((1, 2, 3), flattenIds(readBlocks(j)), what + ": the page given again is dropped");
+                assertEq(3, j.takeRepeatedPage(), what + ": the dropped page");
+            }
+            assertEq((3, 3), j.arrived, what + ": both pages arrived");
+        }
+    }
+
+    #! An error on page 2 after page 1 was already collected into the current block
+    errorOnPage2Test(string mode) {
+        handler.reset(2);
+        AbstractDataProvider t = getTable("pages-test", "http-pages");
+        *AbstractDataProviderBulkRecordInterface b;
+        # In server mode, searchRecordsBulk() reads the first block synchronously in the constructor
+        *hash<ExceptionInfo> ex = catchError(sub () {
+            b = t.searchRecordsBulk(1000);
+            b.getValue();
+        });
+        assertTrue(exists ex, mode + ": expected page 2 error");
+        assertRegex("the service answered 500 on page 2", ex.desc, mode + ": page 2 error not lost");
+        assertEq((1, 2), handler.getPageRequests(), mode + ": fetched page 1 then failed on page 2");
+        if (b) {
+            # Even after the service recovers, every further call raises the same error with no new requests
+            handler.reset();
+            for (int n = 0; n < 2; ++n) {
+                *hash<ExceptionInfo> ex2 = catchError(\b.getValue());
+                assertTrue(exists ex2, mode + ": expected latched error");
+                assertEq(ex.err, ex2.err, mode + ": latched error code");
+                assertRegex("the service answered 500 on page 2", ex2.desc, mode + ": latched error desc");
+            }
+            assertEq((), handler.getPageRequests(), mode + ": no further HTTP requests after error");
+        }
+
+        # Error on page 3 after block 1 succeeded with leftover drained into block 2 (block_size = 60, pages of 100)
+        handler.reset(3);
+        AbstractDataProviderBulkRecordInterface b2 = t.searchRecordsBulk(60);
+        assertEq(seq(1, 60), b2.getValue().id, mode + ": block 1 from page 1");
+        assertEq(seq(61, 120), b2.getValue().id, mode + ": block 2 from leftover + page 2");
+        assertEq(seq(121, 180), b2.getValue().id, mode + ": block 3 from page 2 leftover");
+        # Block 4 drains remaining 20 of page 2, then hits page 3 error -> must fail, not return 20 partial rows
+        *hash<ExceptionInfo> ex3 = catchError(\b2.getValue());
+        assertTrue(exists ex3, mode + ": expected page 3 error");
+        assertRegex("the service answered 500 on page 3", ex3.desc, mode + ": page 3 error after leftover");
+        handler.reset();
+        *hash<ExceptionInfo> ex4 = catchError(\b2.getValue());
+        assertTrue(exists ex4, mode + ": expected latched page 3 error");
+        assertEq(ex3.err, ex4.err, mode + ": stays failed after leftover error");
+        assertEq((), handler.getPageRequests(), mode + ": no further request after leftover error");
+    }
+
+    #! Cancellation on page 2 while collecting a block after page 1 succeeded
+    cancelOnPage2Test(string mode) {
+        # Hold page 2; use block_size 150 so block 1 collects page 1 (100) and blocks on page 2
+        handler.reset(NOTHING, 2);
+        AbstractDataProvider t = getTable("pages-test", "http-pages");
+        if (mode == "server") {
+            # Block 1 cancellation (during proxy searchRecordsBulk constructor)
+            Queue result();
+            int tid = background sub () {
+                result.push(catchError(sub () {
+                    AbstractDataProviderBulkRecordInterface b = t.searchRecordsBulk(150);
+                    b.getValue();
+                }));
+            }();
+            {
+                on_exit handler.release();
+                assertEq(2, handler.waitHeld(HangGuard), "server: reached page 2");
+                cancel_thread(tid);
+                *hash<ExceptionInfo> ex = result.get(HangGuard);
+                assertEq("THREAD-CANCELLED", ex.err, "server: cancellation propagated");
+                assertEq((1, 2), handler.getPageRequests(), "server: no page 3 requested");
+            }
+            # Block 2 cancellation: block 1 succeeds (1..100), block 2 collects page 2 (101..200) and holds on page 3;
+            # verify latched SEARCH-ERROR on subsequent getValue() from a non-cancelled thread
+            handler.reset(NOTHING, 3);
+            AbstractDataProviderBulkRecordInterface b2 = t.searchRecordsBulk(100);
+            assertEq(seq(1, 100), b2.getValue().id, "server: block 1 succeeded before block 2 hold");
+            assertEq(seq(101, 200), b2.getValue().id, "server: block 2 succeeded before block 3 hold");
+            Queue result2();
+            int tid2 = background sub () {
+                result2.push(catchError(\b2.getShapedValue()));
+            }();
+            {
+                on_exit handler.release();
+                assertEq(3, handler.waitHeld(HangGuard), "server: reached held page 3");
+                cancel_thread(tid2);
+                *hash<ExceptionInfo> ex2 = result2.get(HangGuard);
+                assertEq("THREAD-CANCELLED", ex2.err, "server: block 3 cancellation propagated");
+                *hash<ExceptionInfo> ex3 = catchError(\b2.getValue());
+                assertEq("SEARCH-ERROR", ex3.err, "server: latched SEARCH-ERROR after cancellation");
+                assertEq((1, 2, 3), handler.getPageRequests(), "server: no page 4 requested after cancellation");
+            }
+            return;
+        }
+        AbstractDataProviderBulkRecordInterface b = t.searchRecordsBulk(150);
+        Queue result();
+        int tid = background sub () {
+            list<auto> errs = (catchError(\b.getShapedValue()),);
+            push errs, catchError(\b.getShapedValue());
+            result.push(errs);
+        }();
+        {
+            on_exit handler.release();
+            assertEq(2, handler.waitHeld(HangGuard), mode + ": reached page 2");
+            cancel_thread(tid);
+            list<auto> errs = result.get(HangGuard);
+            assertEq(("THREAD-CANCELLED", "THREAD-CANCELLED"), (map $1.err, errs), mode + ": cancelled cleanly");
+            assertEq((1, 2), handler.getPageRequests(), mode + ": stopped at held page 2");
+            # Non-cancelled thread sees latched SEARCH-ERROR and triggers no further requests
+            *hash<ExceptionInfo> ex = catchError(\b.getValue());
+            assertEq("SEARCH-ERROR", ex.err, mode + ": latched SEARCH-ERROR after cancellation");
+            assertEq((1, 2), handler.getPageRequests(), mode + ": no further request after cancellation");
+        }
+    }
+
+    #! Limit within a page, at page boundary, spanning pages, and max_records
+    limitTest(string mode) {
+        AbstractDataProvider t = getTable("pages-test", "pages250");
+        # Limit within page 1 (35 < 100): must fetch ONLY page 1
+        foreach int bs in ((1000, 100, 20)) {
+            handler.reset();
+            list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(bs, NOTHING, {"limit": 35}));
+            assertEq(seq(1, 35), flattenIds(blks), sprintf("%s: limit 35 bs=%d", mode, bs));
+            assertEq((1,), handler.getCounts("pages250"), sprintf("%s: limit 35 bs=%d only 1 page", mode, bs));
+        }
+
+        # Limit at exact page 1 boundary (100): only 1 page
+        handler.reset();
+        assertEq(seq(1, 100), flattenIds(readBlocks(t.searchRecordsBulk(1000, NOTHING, {"limit": 100}))),
+            mode + ": limit 100");
+        assertEq((1,), handler.getCounts("pages250"), mode + ": limit 100 only 1 page");
+
+        # Limit mid-page 2 (150): only 2 pages
+        foreach int bs in ((1000, 100, 60)) {
+            handler.reset();
+            list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(bs, NOTHING, {"limit": 150}));
+            assertEq(seq(1, 150), flattenIds(blks), sprintf("%s: limit 150 bs=%d", mode, bs));
+            assertEq((1, 2), handler.getCounts("pages250"), sprintf("%s: limit 150 bs=%d only 2 pages", mode, bs));
+        }
+
+        # Limit above total (300 > 250): returns all 250
+        assertEq(seq(1, 250), flattenIds(readBlocks(t.searchRecordsBulk(1000, NOTHING, {"limit": 300}))),
+            mode + ": limit 300 returns 250");
+
+        # max_records at exact total (250) succeeds; 249 throws MAX-RECORDS-EXCEEDED;
+        # small max_records (10) clamps block_size to 11 even in server mode, fetching only page 1
+        assertEq(seq(1, 250), flattenIds(readBlocks(t.searchRecordsBulk(1000, NOTHING, {"max_records": 250}))),
+            mode + ": max_records 250 succeeds");
+        assertThrows("MAX-RECORDS-EXCEEDED", sub () {
+            readBlocks(t.searchRecordsBulk(1000, NOTHING, {"max_records": 249}));
+        }, NOTHING, mode + ": max_records 249 throws");
+        handler.reset();
+        assertThrows("MAX-RECORDS-EXCEEDED", sub () {
+            readBlocks(t.searchRecordsBulk(1000, NOTHING, {"max_records": 10}));
+        }, NOTHING, mode + ": max_records 10 throws");
+        assertEq((1,), handler.getCounts("pages250"), mode + ": max_records 10 fetches only page 1");
+    }
+
+    #! Apps that end the search themselves after one page with null, {}, or {"id": []}
+    onePageAppsTest(string mode) {
+        foreach string kind in (("null", "hash", "list")) {
+            string tbl = "onepage-" + kind;
+            handler.reset();
+            AbstractDataProvider t = getTable("pages-test", tbl);
+            list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(1000));
+            assertEq(1, blks.size(), sprintf("%s: %s 1 block", mode, tbl));
+            assertEq(seq(1, 40), blks[0].id, sprintf("%s: %s 40 records", mode, tbl));
+            assertEq((1, 2), handler.getCounts(tbl), sprintf("%s: %s 1 data call + 1 EOF call", mode, tbl));
+        }
+    }
+
+    #! An app that returns one short page unchanged on every call ends and drops the repeat
+    repeatedShortPageTest(string mode) {
+        AbstractDataProvider t = getTable("pages-test", "repeat-short");
+        KeepAppender keep = keepLog(t);
+        foreach int bs in ((1000, 80, 60)) {
+            handler.reset();
+            list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(bs));
+            assertEq(1, blks.size(), sprintf("%s: repeat-short bs=%d returns 1 block", mode, bs));
+            assertEq(seq(1, 40), blks[0].id, sprintf("%s: repeat-short bs=%d returns 40 records once", mode, bs));
+            assertEq((1, 2), handler.getCounts("repeat-short"),
+                sprintf("%s: repeat-short bs=%d stops on 2nd identical short page", mode, bs));
+            # one warning for the page that was dropped, with the app, the action and the number of its records only
+            # (qoretechnologies/qore#10000)
+            assertEq((repeatWarning("repeat-short", 40),), keep.take(), sprintf("%s: repeat-short bs=%d warning", mode, bs));
+        }
+
+        # Repeated short page across a block boundary: block_size=50, page 1=1..30 (short), page 2=31..60 (short,
+        # fills block 1 and leaves 51..60 in leftover); block 2 drains 51..60 then page 3 repeats 31..60 -> stops
+        AbstractDataProvider tc = getTable("pages-test", "repeat-short-cross");
+        handler.reset();
+        KeepAppender keep_cross = keepLog(tc);
+        list<hash<auto>> cross_blks = readBlocks(tc.searchRecordsBulk(50));
+        assertEq((repeatWarning("repeat-short-cross", 30),), keep_cross.take(), mode + ": repeat-short-cross warning");
+        assertEq((50, 10), (map $1.id.size(), cross_blks), mode + ": repeat-short-cross block sizes 50, 10");
+        assertEq(seq(1, 60), flattenIds(cross_blks), mode + ": repeat-short-cross returns 1..60 once");
+        assertEq((1, 2, 3), handler.getCounts("repeat-short-cross"),
+            mode + ": repeat-short-cross stops on 3rd call (repeated page 2)");
+
+        # Also with module-side where_exp filter (matching some and matching none)
+        TypeScriptActionRecordBasedDataProvider tf = cast<TypeScriptActionRecordBasedDataProvider>(
+            getTable("pages-filter-test", "main"));
+        hash<DataProviderExpression> keep_true = <DataProviderExpression>{
+            "exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "keep"}, True),
+        };
+        int calls = 0;
+        code repeat_get = *hash<auto> sub (*hash<auto> cctx, int count) {
+            ++calls;
+            return {"id": (1, 2, 3, 4), "keep": (True, False, True, False), "note": ("a", "b", "c", "d")};
+        };
+        assertEq((1, 3), flattenIds(readBlocks(new TypeScriptBulkRecordInterface(100, tf, repeat_get, NOTHING,
+            keep_true))), mode + ": repeat-short with filter returns matching once");
+        assertEq(2, calls, mode + ": repeat-short with filter stops on 2nd call");
+
+        calls = 0;
+        hash<DataProviderExpression> no_match = <DataProviderExpression>{
+            "exp": "==",
+            "args": (<DataProviderFieldReference>{"field": "note"}, "none"),
+        };
+        assertEq((), readBlocks(new TypeScriptBulkRecordInterface(100, tf, repeat_get, NOTHING, no_match)),
+            mode + ": repeat-short with non-matching filter ends cleanly");
+        assertEq(2, calls, mode + ": repeat-short with non-matching filter stops on 2nd call");
+    }
+
+    #! A full page that repeats is NOT compared and does NOT end the search
+    repeatedFullPageTest(string mode) {
+        AbstractDataProvider t = getTable("pages-test", "repeat-full");
+        KeepAppender keep = keepLog(t);
+        # Page size is 50; with block_size 50 (exact full page) and limit 120 -> 50 + 50 + 20 = 120 records
+        handler.reset();
+        list<hash<auto>> blks = readBlocks(t.searchRecordsBulk(50, NOTHING, {"limit": 120}));
+        assertEq((50, 50, 20), (map $1.id.size(), blks), mode + ": full repeating page continues to limit 120");
+        assertEq(seq(1, 50) + seq(1, 50) + seq(1, 20), flattenIds(blks), mode + ": exact repeating sequence");
+        assertEq((1, 2, 3), handler.getCounts("repeat-full"), mode + ": 3 calls for 120 records");
+
+        # With block_size 40 (page 50 > block_size 40, also full) and limit 120 -> 40, 40, 40
+        handler.reset();
+        blks = readBlocks(t.searchRecordsBulk(40, NOTHING, {"limit": 120}));
+        assertEq((40, 40, 40), (map $1.id.size(), blks), mode + ": oversized repeating page continues to limit 120");
+        assertEq(120, flattenIds(blks).size(), mode + ": 120 total records");
+        # full pages are no repeat: nothing is dropped and nothing is written
+        assertEq((), keep.take(), mode + ": no warning");
+    }
+
+    #! Updates and deletions by search across multiple short pages (250 records, pages of 100)
+    updateDeleteMultiPageTest(string mode) {
+        handler.resetMutable();
+        TypeScriptAppRestConnection c({
+            "name": "pages-test-mutable",
+            "url": "tsrest-pages-test://conn.example.com",
+            "opts": {"token": "x", "service": service},
+        });
+        AbstractDataProvider app_dp = c.getDataProvider();
+        AbstractDataProvider t = app_dp.getChildProviderPath("tables/mutable250");
+
+        # Table-level update/delete guardrail remains intact and changes nothing
+        assertThrows("UPDATE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED",
+            \t.updateRecords(), ({"status": "bad"}, {"group": "even"}));
+        assertThrows("DELETE-RECORDS-ERROR", "APP-TABLE-CONDITION-UNSUPPORTED",
+            \t.deleteRecords(), ({"group": "even"},));
+
+        # Search all 250 records with default block size (1000) across 3 pages of 100
+        list<hash<auto>> initial = map $1, t.searchRecords();
+        assertEq(250, initial.size(), mode + ": initial 250 records across 3 pages");
+
+        # Search matching even records across pages 1..3 (125 records -> 2 pages of 100 + 25) and update them
+        list<int> even_ids = map $1.id, t.searchRecords({"group": "even"});
+        assertEq(125, even_ids.size(), mode + ": search found all 125 even records across pages");
+        hash<auto> upd = app_dp.getChildProviderEx("update-items").doRequest({"ids": even_ids, "status": "updated"});
+        assertEq(125, upd.updated, mode + ": updated all 125 even records across 3 pages");
+
+        # Verify via default searchRecords() that page 1, page 2, and page 3 records were all updated
+        list<hash<auto>> after_update = map $1, t.searchRecords();
+        assertEq(250, after_update.size(), mode + ": still 250 records after update");
+        assertEq(125, (map $1.id, after_update, $1.status == "updated").size(), mode + ": 125 updated in search");
+        assertEq("updated", after_update[1].status, mode + ": page 1 even record updated");
+        assertEq("updated", after_update[149].status, mode + ": page 2 even record updated");
+        assertEq("updated", after_update[249].status, mode + ": page 3 even record updated");
+        assertEq("open", after_update[248].status, mode + ": page 3 odd record unchanged");
+
+        # Search matching updated records across pages via searchRecordsBulk() (default block size) and delete them
+        list<int> to_delete = flattenIds(readBlocks(t.searchRecordsBulk(1000, {"group": "even"})));
+        assertEq(125, to_delete.size(), mode + ": bulk search found all 125 even records to delete");
+        hash<auto> del = app_dp.getChildProviderEx("delete-items").doRequest({"ids": to_delete});
+        assertEq(125, del.deleted, mode + ": deleted all 125 even records across 3 pages");
+
+        # Verify via default searchRecords() that all 125 odd records remain across pages 1 and 2
+        list<hash<auto>> after_delete = map $1, t.searchRecords();
+        assertEq(125, after_delete.size(), mode + ": 125 odd records remain after delete");
+        assertEq((map $1 * 2 - 1, xrange(1, 126)), (map $1.id, after_delete), mode + ": exact odd IDs 1..249");
+    }
+}

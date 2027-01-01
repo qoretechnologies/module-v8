@@ -10,6 +10,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getFrontContactCustomFieldDynamicType } from '../helpers/get-custom-fields';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_contact';
 
@@ -18,6 +19,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactAllowedValues,
+    allowed_values_creatable: true,
   },
   name: {
     type: 'string',
@@ -74,7 +76,9 @@ const updateFrontContact = QoreAppCreator.createLocalizedAction<typeof options>(
         throw new FrontError('At least one field must be provided to update');
       }
 
-      await frontClient.patch(apiPath`contacts/${contactId}`, body, { token });
+      await frontClient.patch(apiPath`contacts/${typedId(contactId, 'contactId')}`, body, {
+        token,
+      });
 
       return {
         success: true,

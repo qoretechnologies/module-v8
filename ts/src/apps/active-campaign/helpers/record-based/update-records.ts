@@ -20,6 +20,7 @@ import {
   transformRecordToPayload,
   transformToRecord,
 } from './constants';
+import { apiPath, rawPath } from '../../../../global/helpers/path-id';
 
 /**
  * Update deal custom field values via separate API calls
@@ -117,7 +118,7 @@ export const updateActiveCampaignRecords: TQoreUpdateRecordsFunction = async (co
       const itemId = String(record.id);
 
       await activeCampaignClient.put<Record<string, unknown>>(
-        `${entityConfig.apiPath}/${itemId}`,
+        apiPath`${rawPath(entityConfig.apiPath)}/${itemId}`,
         { [entityConfig.itemKey]: standardPayload },
         { token, baseUrl: instance_url }
       );

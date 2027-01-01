@@ -29,8 +29,8 @@
 %allow-weak-references
 
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
-# sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939)
-%requires(reexport) DataProvider >= 3.40.1
+# sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939); 3.71: WebhookTriggerState
+%requires(reexport) DataProvider >= 3.71
 %requires(reexport) TypeScriptProxy >= 1.2
 # 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
 %requires ConnectionProvider >= 3.10
@@ -46,7 +46,7 @@
 %requires Util
 # 1.5: LoggerWrapper::getLoggerForCaller()
 %requires Logger >= 1.5
-%requires AsyncSocketIo
+%requires AsyncSocketIo >= 3.10
 %requires GoogleDataProvider
 
 %requires json
@@ -57,8 +57,13 @@
 %requires yaml
 %requires uuid
 
+# for the number of CPUs where the process's CPU mask cannot be read; see TenantActionRunner::getCpus()
+%try-module sysconf
+%define NO_SYSCONF
+%endtry
+
 module TypeScriptActionInterface {
-    version = "1.5.3";
+    version = "1.6";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -322,15 +327,20 @@ set_signal_handler(SIGTERM, sub (int sig) {
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
-    The records of a search in an app's table are read in blocks, 1000 records by default. Each block is a call with
-    this limit: the app's own one, or the one for all apps. An app reads as many pages of the service as a block takes,
-    and all requests for these pages share the limit. If the app does not apply the search's condition itself, the
-    module does: it calls the app again until a block has a matching record, and each of these calls has the full
-    limit; with child processes, the parent waits for all of them together no longer than the limit and 90 seconds, or
-    twice the limit and 90 seconds for the first block. When a limit is reached, the search ends with an error,
-    \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records raises an error too:
-    a search never ends as if it had given all records. The blocks that were returned before are complete. A smaller
-    block size makes fewer requests for each block.
+    The records of a search in an app's table are read in blocks, 1000 records by default. Each call to the app's
+    \c get_records function has this limit: the app's own one, or the one for all apps. An app that fills a block
+    itself reads as many pages of the service as a block takes, and all requests for these pages share that call's
+    limit. If an app returns pages smaller than the block size, or if the module applies the search's condition itself,
+    the module calls the app's \c get_records function again until the block is full, the search's \c limit is reached,
+    the app returns an empty page (\c null, \c {}, or an empty first column), or a short page is returned again
+    unchanged (the page given again is dropped, and a warning is written with the provider's logger: as the app is not
+    given an offset, pages that can be the same need a column that tells them apart, or must fill the block); one block
+    can therefore take several calls, each with its own full time limit (and thread cancellation
+    is checked between calls). With child processes, the parent waits for all calls of a block together no longer than
+    the limit and 90 seconds, or twice the limit and 90 seconds for the first block. When a limit is reached, the search
+    ends with an error, \c JAVASCRIPT-ASYNC-ERROR if it is the limit of a call, and every further call for its records
+    raises an error too: a search never ends as if it had given all records. The blocks that were returned before are
+    complete. A smaller block size makes fewer requests for each block.
 
     In a tenant's call, the limits of the call apply as well. A search through a tenant's connection reads all of its
     blocks in one call, so \c io_timeout_secs limits the whole search there, not each block, unless the host sets a
@@ -943,6 +953,66 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_6 TypeScriptActionInterface v1.6
+    - the module requires DataProvider 3.71
+    - a required field whose list of choices has only the first entries of the service also takes a typed ID; its
+      description says how many entries the list has, and warns if the request changes, deletes or sends the item.
+      The form of the ID is checked before any request; the service answers whether the ID exists.  In this version:
+      ActiveCampaign (accounts, campaigns, contacts, deals, forms, lists, tags, tasks and users), Attio (lists, objects
+      and records), Baserow (rows), Canva (designs), ClickUp (tasks), Copper (companies, leads, opportunities, people
+      and tasks), Front (accounts, contacts, contact lists, conversations, inboxes, tags and teammates), Mautic
+      (companies, contacts, campaigns, segments and emails), Odoo (leads, partners, products, purchase orders, sales
+      orders and transfers), Sentry (projects and teams), SurveyMonkey (surveys, collectors, contacts and contact
+      lists), Todoist (projects and tasks), Webflow (items and orders) and Zoho CRM (records)
+    - ActiveCampaign, Attio, Baserow, Canva, ClickUp, Copper, Front, Mautic, Sentry, SurveyMonkey, Todoist, Webflow and
+      Zoho CRM: every ID is one encoded name in the address, also in the actions that read data and in the examples of
+      the triggers
+    - ActiveCampaign: the list of the tags to remove from a contact shows the names of these tags
+    - Baserow: more than 200 records can be created, updated or deleted at once; they are sent in several requests, and
+      an error of a later one says how many records the earlier ones have changed
+    - an app with a search function and without expressions of its own can be searched with a condition: the module
+      applies it to the app's pages with the generic expressions of DataProvider, which the app's tables now have
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a table of an app without search options of its own takes the search options \c limit, \c max_records and
+      \c requires_result, which the module applies, as the tables of other apps do
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a tenant's search, also a tenant's record action (\c search and \c search-single), ends only at an empty answer
+      and no longer at a short page, where records were missing without an error; no page is dropped, and an app that
+      never gives an empty answer is ended by the tenant's limits of records, memory and time
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - each page of a tenant's search counts for the tenant's limits as it arrives: all its records, also those that
+      the module's condition takes none of, and its memory with the biggest block that joining the pages can make; so
+      a page with more records than the limit is refused also for \c search-single and a search with \c limit
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a search that a short page given again ends writes a warning with the provider's logger, also in the process
+      server; see TypeScriptBulkRecordInterface::keepRepeatedPage() and TypeScriptBulkRecordInterface::takeRepeatedPage()
+      (<a href="https://github.com/qoretechnologies/qore/issues/10000">issue 10000</a>)
+    - a tenant's action that fails can give the changed options of its connection to
+      @ref TypeScriptActionInterface::TenantActionRunner::setConnectionUpdateHandler() "the host's handler" with the
+      property \c connection_update of its error; a call with
+      @ref TypeScriptActionInterface::TenantActionRunner::exec() "exec()" has no connection and drops them
+      (<a href="https://github.com/qoretechnologies/qore/issues/10394">issue 10394</a>)
+    - the error of a tenant's action has the text of a promise that was rejected with a string
+      (<a href="https://github.com/qoretechnologies/qore/issues/10394">issue 10394</a>)
+    - if the registration of a webhook fails, also if the service has it all the same, the address of the webhook is
+      removed before the error is raised, so that a second try does not give each event twice
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - the address of a webhook is removed also if the service does not delete the webhook, and a webhook whose
+      registration ends after the stop of its trigger is deleted at the service; a trigger that is started already is
+      not started again, and a copy of its data provider has no webhook
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - a webhook that cannot be deleted at the host is deleted with the next stop of its trigger, and the stop raises the
+      error of the service, if there is one
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - Jira: a trigger whose webhook Jira refuses raises an error with Jira's reasons when it is started
+    - Zendesk: if the second step of the registration for new tickets fails, the webhook of the first one is deleted; if
+      Zendesk refuses this as well, a warning says that the webhook is left there
+    - a call of a tenant over its limit of concurrent calls or programs waits for a free place, by default for up to 30
+      seconds, instead of failing at once; @ref TypeScriptActionInterface::TsTenantLimits "TsTenantLimits" has the new
+      limits \c max_wait, \c max_waiting_calls and \c max_waiting_calls_total, and the args of \c TS-TENANT-LIMIT have
+      \c waited_ms and \c retry; see @ref tenant_waiting_calls
+    - the module requires AsyncSocketIo 3.10
 
     @section TypeScriptActionInterface_v1_5_3 TypeScriptActionInterface v1.5.3
     - version 2.4.2 of the v8 module is needed

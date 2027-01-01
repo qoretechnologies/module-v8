@@ -9,6 +9,7 @@ import { MAUTIC_APP_NAME, MauticError } from '../constants';
 import { mauticClient } from '../client';
 import { getMauticSegmentsAllowedValues, getMauticContactsAllowedValues } from '../helpers';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contact_to_segment';
 
@@ -17,11 +18,13 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getMauticSegmentsAllowedValues,
+    allowed_values_creatable: true,
   },
   contact: {
     type: 'number',
     required: true,
     get_allowed_values: getMauticContactsAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -50,7 +53,7 @@ const addContactToSegment = QoreAppCreator.createLocalizedAction<typeof options>
 
     try {
       await mauticClient.post(
-        apiPath`segments/${segment}/contact/${contact}/add`,
+        apiPath`segments/${typedId(segment, 'segment')}/contact/${typedId(contact, 'contact')}/add`,
         {},
         {
           connectionOptions: { instance_url, username, password },

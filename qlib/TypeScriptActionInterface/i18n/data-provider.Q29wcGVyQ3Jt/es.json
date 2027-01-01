@@ -776,8 +776,8 @@
           "message": "Cliente potencial a obtener"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "Select the lead you want to retrieve from CopperCRM",
-          "message": "Selecciona el cliente potencial que deseas obtener de CopperCRM"
+          "source": "Select the lead you want to retrieve from CopperCRM. The list of choices has at most the first 600 leads; for another one, type its ID",
+          "message": "Selecciona el cliente potencial que deseas obtener de CopperCRM. Las opciones incluyen como máximo los primeros 600 clientes potenciales; para otro, escriba su ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.display_name": {
           "source": "Update lead",
@@ -800,8 +800,8 @@
           "message": "Lead a actualizar"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "Select the lead you want to update",
-          "message": "Seleccione el cliente potencial que desea actualizar"
+          "source": "Select the lead you want to update. The list of choices has at most the first 600 leads; for another one, type its ID. Check it: a wrong ID can hit another lead",
+          "message": "Seleccione el cliente potencial que desea actualizar. Las opciones incluyen como máximo los primeros 600 clientes potenciales; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro cliente potencial"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.option.Zmlyc3RfbmFtZQ.display_name": {
           "source": "First name",
@@ -1228,8 +1228,8 @@
           "message": "Cliente potencial a eliminar"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "Select the lead you want to delete from CopperCRM",
-          "message": "Seleccione el cliente potencial que desea eliminar de CopperCRM"
+          "source": "Select the lead you want to delete from CopperCRM. The list of choices has at most the first 600 leads; for another one, type its ID. Check it: a wrong ID can hit another lead",
+          "message": "Seleccione el cliente potencial que desea eliminar de CopperCRM. Las opciones incluyen como máximo los primeros 600 clientes potenciales; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro cliente potencial"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.display_name": {
           "source": "Search leads",
@@ -2012,8 +2012,8 @@
           "message": "Persona a obtener"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X3BlcnNvbg.option.cGVyc29uX2lk.desc": {
-          "source": "Select the person contact you want to retrieve from CopperCRM",
-          "message": "Selecciona el contacto de persona que deseas obtener de CopperCRM"
+          "source": "Select the person contact you want to retrieve from CopperCRM. The list of choices has at most the first 600 people; for another one, type its ID",
+          "message": "Selecciona el contacto de persona que deseas obtener de CopperCRM. Las opciones incluyen como máximo las primeras 600 personas; para otra, escriba su ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.display_name": {
           "source": "Update person",
@@ -2036,8 +2036,8 @@
           "message": "Persona a actualizar"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.cGVyc29uX2lk.desc": {
-          "source": "Select the person you want to update",
-          "message": "Seleccione la persona que desea actualizar"
+          "source": "Select the person you want to update. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Seleccione la persona que desea actualizar. Las opciones incluyen como máximo las primeras 600 personas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra persona"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -2492,8 +2492,8 @@
           "message": "Persona a eliminar"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX3BlcnNvbg.option.cGVyc29uX2lk.desc": {
-          "source": "Select the person contact you want to delete from CopperCRM",
-          "message": "Seleccione el contacto personal que desea eliminar de CopperCRM"
+          "source": "Select the person contact you want to delete from CopperCRM. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "Seleccione el contacto personal que desea eliminar de CopperCRM. Las opciones incluyen como máximo las primeras 600 personas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra persona"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.display_name": {
           "source": "Search people",
@@ -3068,8 +3068,8 @@
           "message": "Tarea a obtener"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the task you want to retrieve from CopperCRM",
-          "message": "Selecciona la tarea que deseas obtener de CopperCRM"
+          "source": "Select the task you want to retrieve from CopperCRM. The list of choices has at most the first 600 tasks; for another one, type its ID",
+          "message": "Selecciona la tarea que deseas obtener de CopperCRM. Las opciones incluyen como máximo las primeras 600 tareas; para otra, escriba su ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.display_name": {
           "source": "Update task",
@@ -3092,8 +3092,8 @@
           "message": "Tarea a actualizar"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the task you want to update",
-          "message": "Seleccione la tarea que desea actualizar"
+          "source": "Select the task you want to update. The list of choices has at most the first 600 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Seleccione la tarea que desea actualizar. Las opciones incluyen como máximo las primeras 600 tareas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra tarea"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",
@@ -3304,8 +3304,8 @@
           "message": "Tarea a eliminar"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX3Rhc2s.option.dGFza19pZA.desc": {
-          "source": "Select the task you want to delete from CopperCRM",
-          "message": "Seleccione la tarea que desea eliminar de CopperCRM"
+          "source": "Select the task you want to delete from CopperCRM. The list of choices has at most the first 600 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Seleccione la tarea que desea eliminar de CopperCRM. Las opciones incluyen como máximo las primeras 600 tareas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra tarea"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.display_name": {
           "source": "Search tasks",
@@ -4008,8 +4008,8 @@
           "message": "Empresa a obtener"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X2NvbXBhbnk.option.Y29tcGFueV9pZA.desc": {
-          "source": "Select the company you want to retrieve from CopperCRM",
-          "message": "Selecciona la empresa que deseas obtener de CopperCRM"
+          "source": "Select the company you want to retrieve from CopperCRM. The list of choices has at most the first 600 companies; for another one, type its ID",
+          "message": "Selecciona la empresa que deseas obtener de CopperCRM. Las opciones incluyen como máximo las primeras 600 empresas; para otra, escriba su ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.display_name": {
           "source": "Update company",
@@ -4032,8 +4032,8 @@
           "message": "Empresa para actualizar"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.Y29tcGFueV9pZA.desc": {
-          "source": "Select the company you want to update",
-          "message": "Seleccione la empresa que desea actualizar"
+          "source": "Select the company you want to update. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Seleccione la empresa que desea actualizar. Las opciones incluyen como máximo las primeras 600 empresas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra empresa"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.bmFtZQ.display_name": {
           "source": "Company name",
@@ -4392,8 +4392,8 @@
           "message": "Empresa a eliminar"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX2NvbXBhbnk.option.Y29tcGFueV9pZA.desc": {
-          "source": "Select the company you want to delete from CopperCRM",
-          "message": "Selecciona la empresa que deseas eliminar de CopperCRM"
+          "source": "Select the company you want to delete from CopperCRM. The list of choices has at most the first 600 companies; for another one, type its ID. Check it: a wrong ID can hit another company",
+          "message": "Selecciona la empresa que deseas eliminar de CopperCRM. Las opciones incluyen como máximo las primeras 600 empresas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra empresa"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.display_name": {
           "source": "Search companies",
@@ -4764,8 +4764,8 @@
           "message": "Persona de contacto principal"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.cHJpbWFyeV9jb250YWN0X2lk.desc": {
-          "source": "The primary contact person associated with this opportunity",
-          "message": "La persona de contacto principal asociada a esta oportunidad"
+          "source": "The primary contact person associated with this opportunity. The list of choices has at most the first 600 people; for another one, type its ID. Check it: a wrong ID can hit another person",
+          "message": "La persona de contacto principal asociada a esta oportunidad. Las opciones incluyen como máximo las primeras 600 personas; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra persona"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.display_name": {
           "source": "Assignee",
@@ -4988,8 +4988,8 @@
           "message": "Oportunidad a obtener"
         },
         "app.Q29wcGVyQ3Jt.action.Z2V0X29wcG9ydHVuaXR5.option.b3Bwb3J0dW5pdHlfaWQ.desc": {
-          "source": "Select the opportunity you want to retrieve from CopperCRM",
-          "message": "Selecciona la oportunidad que deseas obtener de CopperCRM"
+          "source": "Select the opportunity you want to retrieve from CopperCRM. The list of choices has at most the first 600 opportunities; for another one, type its ID",
+          "message": "Selecciona la oportunidad que deseas obtener de CopperCRM. Las opciones incluyen como máximo las primeras 600 oportunidades; para otra, escriba su ID"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.display_name": {
           "source": "Update opportunity",
@@ -5012,8 +5012,8 @@
           "message": "Oportunidad para actualizar"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.b3Bwb3J0dW5pdHlfaWQ.desc": {
-          "source": "Select the opportunity you want to update",
-          "message": "Seleccione la oportunidad que desea actualizar"
+          "source": "Select the opportunity you want to update. The list of choices has at most the first 600 opportunities; for another one, type its ID. Check it: a wrong ID can hit another opportunity",
+          "message": "Seleccione la oportunidad que desea actualizar. Las opciones incluyen como máximo las primeras 600 oportunidades; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra oportunidad"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.bmFtZQ.display_name": {
           "source": "Opportunity name",
@@ -5260,8 +5260,8 @@
           "message": "Oportunidad a eliminar"
         },
         "app.Q29wcGVyQ3Jt.action.ZGVsZXRlX29wcG9ydHVuaXR5.option.b3Bwb3J0dW5pdHlfaWQ.desc": {
-          "source": "Select the opportunity you want to delete from CopperCRM",
-          "message": "Selecciona la oportunidad que deseas eliminar de CopperCRM"
+          "source": "Select the opportunity you want to delete from CopperCRM. The list of choices has at most the first 600 opportunities; for another one, type its ID. Check it: a wrong ID can hit another opportunity",
+          "message": "Selecciona la oportunidad que deseas eliminar de CopperCRM. Las opciones incluyen como máximo las primeras 600 oportunidades; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra oportunidad"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.display_name": {
           "source": "Search opportunities",

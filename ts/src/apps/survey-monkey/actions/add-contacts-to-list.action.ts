@@ -6,6 +6,7 @@ import { getSurveyMonkeyContactAllowedValues } from '../helpers/get-contact-allo
 import { getSurveyMonkeyContactListAllowedValues } from '../helpers/get-contact-list-allowed-values';
 import { SurveyMonkeyBulkContactResponseType } from '../response-types';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'add_contacts_to_list';
 
@@ -15,12 +16,14 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeyContactListAllowedValues,
+    allowed_values_creatable: true,
   },
   contact_ids: {
     type: { type: 'list', element_type: 'string' },
     required: true,
     preselected: true,
     get_element_allowed_values: getSurveyMonkeyContactAllowedValues,
+    element_allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -40,8 +43,12 @@ const addContactsToSurveyMonkeyList = QoreAppCreator.createLocalizedAction<typeo
 
     try {
       const result = await surveyMonkeyClient.post(
-        apiPath`contact_lists/${contact_list_id}/contacts/bulk`,
-        { contact_ids },
+        apiPath`contact_lists/${typedId(contact_list_id, 'contact_list_id')}/contacts/bulk`,
+        {
+          contact_ids: contact_ids.map((id: string) =>
+            typedId(id, 'contact_ids')
+          ),
+        },
         { token }
       );
 

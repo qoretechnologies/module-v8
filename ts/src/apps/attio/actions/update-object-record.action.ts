@@ -7,6 +7,7 @@ import { getAttioObjectApiSlugAllowedValues } from '../helpers/get-object-allowe
 import { getAttioAttributesAsQoreOptions } from '../helpers/get-object-properties';
 import { getAttioObjectRecordIdAllowedValues } from '../helpers/get-object-record-id-allowed-values';
 import { getAttioResponseType } from '../helpers/get-response-type';
+import { typedId } from '../helpers/typed-id';
 import { apiPath, rawPath } from '../../../global/helpers/path-id';
 
 const options = {
@@ -14,6 +15,7 @@ const options = {
     display_name: 'Object',
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getAttioObjectApiSlugAllowedValues,
     on_change: ['refetch'],
     get_dependent_options: async (context) => {
@@ -44,6 +46,7 @@ const options = {
   record_id: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getAttioObjectRecordIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -70,9 +73,12 @@ const updateAttioObjectRecord = QoreAppCreator.createLocalizedAction<
       ErrorClass: AttioError,
     });
 
+    const checkedObject = typedId(object, 'object');
+    const checkedRecordId = typedId(record_id, 'record_id');
+
     try {
       const response = await axios.patch(
-        apiPath`${rawPath(ATTIO_APP_API_URL)}/v2/objects/${object}/records/${record_id}`,
+        apiPath`${rawPath(ATTIO_APP_API_URL)}/v2/objects/${checkedObject}/records/${checkedRecordId}`,
         {
           data: {
             values: attributes,
@@ -86,7 +92,7 @@ const updateAttioObjectRecord = QoreAppCreator.createLocalizedAction<
         }
       );
 
-      return formatAttioResponse(response?.data, 'objects', object!, token!);
+      return formatAttioResponse(response?.data, 'objects', checkedObject, token!);
     } catch (error) {
       throw new AttioError(`Failed to update object record: ${error}`);
     }

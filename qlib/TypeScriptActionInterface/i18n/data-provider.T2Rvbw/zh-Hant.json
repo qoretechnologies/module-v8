@@ -900,8 +900,8 @@
           "message": "要驗證的調撥"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled.",
-          "message": "要驗證的調撥，例如 \"WH/IN/00001\"。不可為已完成或已取消的調撥。"
+          "source": "The transfer to validate, as \"WH/IN/00001\". It cannot be done or cancelled. The list of choices has at most the 1000 most recent transfers; for another one, type its ID. Check it: a wrong ID can hit another transfer.",
+          "message": "要驗證的調撥，例如 \"WH/IN/00001\"。不可為已完成或已取消的調撥。選項最多包含最近的 1000 筆調撥；如需其他調撥，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他調撥。"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.display_name": {
           "source": "Quantities",
@@ -924,8 +924,8 @@
           "message": "調撥中的產品"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cHJvZHVjdF9pZA.desc": {
-          "source": "A product of the transfer. Each product can be listed once.",
-          "message": "調撥中的產品。每項產品只能列出一次。"
+          "source": "A product of the transfer. Each product can be listed once. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "調撥中的產品。每項產品只能列出一次。選項最多包含前 1000 個產品；如需其他產品，請輸入其 ID。"
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.option.cXVhbnRpdGllcw.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -980,8 +980,8 @@
           "message": "要更新的合作夥伴 ID"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to update in Odoo.",
-          "message": "要在 Odoo 中更新的合作夥伴記錄的唯一識別碼。"
+          "source": "The unique identifier of the partner record to update in Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "要在 Odoo 中更新的合作夥伴記錄的唯一識別碼。選項最多包含前 1000 位合作夥伴；如需其他合作夥伴，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他合作夥伴。"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1404,8 +1404,8 @@
           "message": "要更新的潛在客戶 ID"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to update in Odoo CRM.",
-          "message": "要在 Odoo CRM 中更新的潛在客戶記錄的唯一識別碼。"
+          "source": "The unique identifier of the lead record to update in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "要在 Odoo CRM 中更新的潛在客戶記錄的唯一識別碼。選項最多包含前 1000 位潛在客戶；如需其他潛在客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他潛在客戶。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -3180,8 +3180,8 @@
           "message": "要取得的調撥"
         },
         "app.T2Rvbw.action.Z2V0X3RyYW5zZmVy.option.dHJhbnNmZXJfaWQ.desc": {
-          "source": "The transfer to get, as \"WH/IN/00001\".",
-          "message": "要取得的調撥，例如 \"WH/IN/00001\"。"
+          "source": "The transfer to get, as \"WH/IN/00001\". The list of choices has at most the 1000 most recent transfers; for another one, type its ID.",
+          "message": "要取得的調撥，例如 \"WH/IN/00001\"。選項最多包含最近的 1000 筆調撥；如需其他調撥，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.display_name": {
           "source": "Get stock on hand",
@@ -3276,8 +3276,8 @@
           "message": "要取得的銷售訂單"
         },
         "app.T2Rvbw.action.Z2V0X3NhbGVfb3JkZXI.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The sales order or quotation to get, as \"S00001\".",
-          "message": "要取得的銷售訂單或報價單，例如 \"S00001\"。"
+          "source": "The sales order or quotation to get, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID.",
+          "message": "要取得的銷售訂單或報價單，例如 \"S00001\"。選項最多包含最近的 1000 筆銷售訂單；如需其他銷售訂單，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.display_name": {
           "source": "Get purchase order",
@@ -3300,8 +3300,8 @@
           "message": "要取得的採購訂單"
         },
         "app.T2Rvbw.action.Z2V0X3B1cmNoYXNlX29yZGVy.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The purchase order or request for quotation to get, as \"P00001\".",
-          "message": "要取得的採購訂單或詢價單，例如 \"P00001\"。"
+          "source": "The purchase order or request for quotation to get, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID.",
+          "message": "要取得的採購訂單或詢價單，例如 \"P00001\"。選項最多包含最近的 1000 筆採購訂單；如需其他採購訂單，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.display_name": {
           "source": "Get product",
@@ -3324,8 +3324,8 @@
           "message": "要取得的產品"
         },
         "app.T2Rvbw.action.Z2V0X3Byb2R1Y3Q.option.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to get.",
-          "message": "要取得的產品（變體）。"
+          "source": "The product (variant) to get. The list of choices has at most the first 1000 products; for another one, type its ID.",
+          "message": "要取得的產品（變體）。選項最多包含前 1000 個產品；如需其他產品，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.display_name": {
           "source": "Get partner",
@@ -3348,8 +3348,8 @@
           "message": "要擷取的合作夥伴 ID"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to fetch from Odoo.",
-          "message": "要從 Odoo 擷取的合作夥伴記錄唯一識別碼。"
+          "source": "The unique identifier of the partner record to fetch from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID.",
+          "message": "要從 Odoo 擷取的合作夥伴記錄唯一識別碼。選項最多包含前 1000 位合作夥伴；如需其他合作夥伴，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X3BhcnRuZXI.option.ZmllbGRz.display_name": {
           "source": "Fields to retrieve",
@@ -3396,8 +3396,8 @@
           "message": "要擷取的潛在客戶 ID"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record in Odoo CRM.",
-          "message": "Odoo CRM 中潛在客戶記錄的唯一識別碼。"
+          "source": "The unique identifier of the lead record in Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID.",
+          "message": "Odoo CRM 中潛在客戶記錄的唯一識別碼。選項最多包含前 1000 位潛在客戶；如需其他潛在客戶，請輸入其 ID。"
         },
         "app.T2Rvbw.action.Z2V0X2xlYWQ.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -3432,8 +3432,8 @@
           "message": "要刪除的合作夥伴 ID"
         },
         "app.T2Rvbw.action.ZGVsZXRlX3BhcnRuZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The unique identifier of the partner record to delete from Odoo.",
-          "message": "要從 Odoo 刪除的合作夥伴記錄唯一識別碼。"
+          "source": "The unique identifier of the partner record to delete from Odoo. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "要從 Odoo 刪除的合作夥伴記錄唯一識別碼。選項最多包含前 1000 位合作夥伴；如需其他合作夥伴，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他合作夥伴。"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.display_name": {
           "source": "Delete lead",
@@ -3456,8 +3456,8 @@
           "message": "要刪除的潛在客戶 ID"
         },
         "app.T2Rvbw.action.ZGVsZXRlX2xlYWQ.option.bGVhZF9pZA.desc": {
-          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM.",
-          "message": "要從 Odoo CRM 永久刪除的潛在客戶記錄唯一識別碼。"
+          "source": "The unique identifier of the lead record to permanently delete from Odoo CRM. The list of choices has at most the first 1000 leads; for another one, type its ID. Check it: a wrong ID can hit another lead.",
+          "message": "要從 Odoo CRM 永久刪除的潛在客戶記錄唯一識別碼。選項最多包含前 1000 位潛在客戶；如需其他潛在客戶，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他潛在客戶。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.display_name": {
           "source": "Create sales order",
@@ -3480,8 +3480,8 @@
           "message": "銷售對象客戶"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.cGFydG5lcl9pZA.desc": {
-          "source": "The customer (a partner) to sell the products to.",
-          "message": "要銷售產品給的客戶（合作夥伴）。"
+          "source": "The customer (a partner) to sell the products to. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "要銷售產品給的客戶（合作夥伴）。選項最多包含前 1000 位合作夥伴；如需其他合作夥伴，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他合作夥伴。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3540,8 +3540,8 @@
           "message": "要銷售的產品"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to sell.",
-          "message": "要銷售的產品（變體）。"
+          "source": "The product (variant) to sell. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "要銷售的產品（變體）。選項最多包含前 1000 個產品；如需其他產品，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他產品。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3NhbGVfb3JkZXI.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -3660,8 +3660,8 @@
           "message": "採購對象供應商"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.cGFydG5lcl9pZA.desc": {
-          "source": "The vendor (a partner) to buy the products from.",
-          "message": "要向其採購產品的供應商（合作夥伴）。"
+          "source": "The vendor (a partner) to buy the products from. The list of choices has at most the first 1000 partners; for another one, type its ID. Check it: a wrong ID can hit another partner.",
+          "message": "要向其採購產品的供應商（合作夥伴）。選項最多包含前 1000 位合作夥伴；如需其他合作夥伴，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他合作夥伴。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.display_name": {
           "source": "Lines",
@@ -3720,8 +3720,8 @@
           "message": "要採購的產品"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cHJvZHVjdF9pZA.desc": {
-          "source": "The product (variant) to buy.",
-          "message": "要採購的產品（變體）。"
+          "source": "The product (variant) to buy. The list of choices has at most the first 1000 products; for another one, type its ID. Check it: a wrong ID can hit another product.",
+          "message": "要採購的產品（變體）。選項最多包含前 1000 個產品；如需其他產品，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他產品。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3B1cmNoYXNlX29yZGVy.option.bGluZXM.field.cXVhbnRpdHk.display_name": {
           "source": "Quantity",
@@ -4908,8 +4908,8 @@
           "message": "要確認的報價單"
         },
         "app.T2Rvbw.action.Y29uZmlybV9zYWxlX29yZGVy.option.c2FsZV9vcmRlcl9pZA.desc": {
-          "source": "The quotation to confirm, as \"S00001\".",
-          "message": "要確認的報價單，例如 \"S00001\"。"
+          "source": "The quotation to confirm, as \"S00001\". The list of choices has at most the 1000 most recent sales orders; for another one, type its ID. Check it: a wrong ID can hit another sales order.",
+          "message": "要確認的報價單，例如 \"S00001\"。選項最多包含最近的 1000 筆銷售訂單；如需其他銷售訂單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他銷售訂單。"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.display_name": {
           "source": "Confirm purchase order",
@@ -4932,8 +4932,8 @@
           "message": "要確認的詢價單"
         },
         "app.T2Rvbw.action.Y29uZmlybV9wdXJjaGFzZV9vcmRlcg.option.cHVyY2hhc2Vfb3JkZXJfaWQ.desc": {
-          "source": "The request for quotation to confirm, as \"P00001\".",
-          "message": "要確認的詢價單，例如 \"P00001\"。"
+          "source": "The request for quotation to confirm, as \"P00001\". The list of choices has at most the 1000 most recent purchase orders; for another one, type its ID. Check it: a wrong ID can hit another purchase order.",
+          "message": "要確認的詢價單，例如 \"P00001\"。選項最多包含最近的 1000 筆採購訂單；如需其他採購訂單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他採購訂單。"
         }
       }
     }

@@ -8,7 +8,8 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { frontClient } from '../client';
 import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontContactAllowedValues } from '../helpers/get-contact-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'delete_contact';
 
@@ -17,6 +18,7 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontContactAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -43,7 +45,7 @@ const deleteFrontContact = QoreAppCreator.createLocalizedAction<typeof options>(
     });
 
     try {
-      await frontClient.delete(`contacts/${encodePathId(contactId, 'contactId', FrontError)}`, {
+      await frontClient.delete(apiPath`contacts/${typedId(contactId, 'contactId')}`, {
         token,
       });
 

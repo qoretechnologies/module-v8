@@ -23,12 +23,14 @@ import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-val
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
+import { getOdooId } from '../helpers/supply-chain';
 
 const options = {
   lead_id: {
     required: true,
     type: 'integer',
     get_allowed_values: getOdooLeadIdAllowedValues,
+    allowed_values_creatable: true,
   },
   name: {
     type: 'string',
@@ -246,6 +248,7 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['lead_id'],
       ErrorClass: OdooError,
     });
+    const id = getOdooId(lead_id, 'lead_id');
     const connection = getOdooConnection(context);
 
     try {
@@ -318,7 +321,7 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
       await checkOdooWritableFields(client, 'crm.lead', leadData, {
         email_cc: 'contact_info.email_cc',
       });
-      const success = await client.update('crm.lead', lead_id, leadData);
+      const success = await client.update('crm.lead', id, leadData);
 
       return {
         success,

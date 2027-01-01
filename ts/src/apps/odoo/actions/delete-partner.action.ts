@@ -8,12 +8,14 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ODOO_APP_NAME, OdooError } from '../constants';
 import { createOdooClient, getOdooConnection } from '../helpers/constants';
 import { getOdooPartnerAllowedValues } from '../helpers/get-partner-allowed-values';
+import { getOdooId } from '../helpers/supply-chain';
 
 const options = {
   partner_id: {
     type: 'number',
     required: true,
     get_allowed_values: getOdooPartnerAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -28,12 +30,13 @@ const deletePartner = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['partner_id'],
       ErrorClass: OdooError,
     });
+    const id = getOdooId(partner_id, 'partner_id');
     const connection = getOdooConnection(context);
 
     try {
       const client = await createOdooClient(connection);
 
-      const result = await client.delete('res.partner', partner_id);
+      const result = await client.delete('res.partner', id);
 
       return {
         success: result,

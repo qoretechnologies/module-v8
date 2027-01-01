@@ -504,8 +504,8 @@
           "message": "Seleziona il tipo di oggetto"
         },
         "app.QXR0aW8.action.Y3JlYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace.",
-          "message": "Scegli il tipo di oggetto in cui desideri creare un nuovo record. Può essere un oggetto personalizzato o un oggetto standard nel tuo workspace Attio."
+          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "Scegli il tipo di oggetto in cui desideri creare un nuovo record. Può essere un oggetto personalizzato o un oggetto standard nel tuo workspace Attio. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro oggetto."
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.display_name": {
           "source": "Find object records",
@@ -528,8 +528,8 @@
           "message": "L'oggetto Attio da cercare"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to search in.",
-          "message": "Lo slug API del tipo di oggetto Attio in cui cercare."
+          "source": "The API slug of the Attio object type to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Lo slug API del tipo di oggetto Attio in cui cercare. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -644,8 +644,8 @@
           "message": "L'oggetto Attio da aggiornare"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type containing the record to update.",
-          "message": "Lo slug API del tipo di oggetto Attio contenente il record da aggiornare."
+          "source": "The API slug of the Attio object type containing the record to update. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "Lo slug API del tipo di oggetto Attio contenente il record da aggiornare. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro oggetto."
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -656,8 +656,8 @@
           "message": "ID del record da aggiornare"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "The unique identifier of the record to update.",
-          "message": "L'identificatore univoco del record da aggiornare."
+          "source": "The unique identifier of the record to update. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "L'identificatore univoco del record da aggiornare. Le opzioni comprendono al massimo i primi 500 record; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro record."
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.display_name": {
           "source": "Create list entry",
@@ -680,8 +680,8 @@
           "message": "La lista Attio in cui creare la voce"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list where the new entry will be created.",
-          "message": "Lo slug API della lista Attio in cui verrà creata la nuova voce."
+          "source": "The API slug of the Attio list where the new entry will be created. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Lo slug API della lista Attio in cui verrà creata la nuova voce. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -692,8 +692,8 @@
           "message": "ID del record padre"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this list entry will be linked.",
-          "message": "L'identificatore unico del record padre a cui verrà collegata questa voce di lista."
+          "source": "The unique identifier of the parent record to which this list entry will be linked. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "L'identificatore unico del record padre a cui verrà collegata questa voce di lista. Le opzioni comprendono al massimo i primi 500 record; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro record."
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.display_name": {
           "source": "Find list entries",
@@ -716,8 +716,8 @@
           "message": "L'elenco Attio da cercare"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to search entries in.",
-          "message": "Lo slug API dell'elenco Attio in cui cercare le voci."
+          "source": "The API slug of the Attio list to search entries in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "Lo slug API dell'elenco Attio in cui cercare le voci. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -832,8 +832,8 @@
           "message": "L'elenco Attio contenente la voce"
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list containing the entry to update.",
-          "message": "Lo slug API dell'elenco Attio contenente la voce da aggiornare."
+          "source": "The API slug of the Attio list containing the entry to update. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Lo slug API dell'elenco Attio contenente la voce da aggiornare. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -868,8 +868,8 @@
           "message": "La lista Attio da cui recuperare la voce"
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in.",
-          "message": "Seleziona la lista Attio che contiene la voce che desideri recuperare. È richiesto per identificare in quale lista cercare."
+          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "Seleziona la lista Attio che contiene la voce che desideri recuperare. È richiesto per identificare in quale lista cercare. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -904,8 +904,8 @@
           "message": "L'oggetto Attio da cui recuperare il record"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in.",
-          "message": "Seleziona l'oggetto Attio che contiene il record che desideri recuperare. È richiesto per identificare in quale oggetto cercare."
+          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Seleziona l'oggetto Attio che contiene il record che desideri recuperare. È richiesto per identificare in quale oggetto cercare. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -916,8 +916,8 @@
           "message": "L'ID del record specifico da recuperare"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection.",
-          "message": "Specifica l'identificatore unico del record che desideri recuperare. Questo ID è specifico per l'oggetto selezionato e caricherà i record disponibili in base alla selezione dell'oggetto."
+          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "Specifica l'identificatore unico del record che desideri recuperare. Questo ID è specifico per l'oggetto selezionato e caricherà i record disponibili in base alla selezione dell'oggetto. Le opzioni comprendono al massimo i primi 500 record; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.display_name": {
           "source": "List tasks",
@@ -964,8 +964,8 @@
           "message": "Filtra i compiti per tipo di oggetto collegato"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX29iamVjdA.desc": {
-          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record.",
-          "message": "Filtra i compiti per includere solo quelli collegati a un tipo di oggetto specifico in Attio. Quando selezionato, puoi perfezionare ulteriormente specificando un record particolare."
+          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Filtra i compiti per includere solo quelli collegati a un tipo di oggetto specifico in Attio. Quando selezionato, puoi perfezionare ulteriormente specificando un record particolare. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.display_name": {
           "source": "Linked record ID",
@@ -976,8 +976,8 @@
           "message": "Filtra le attività per record collegato specifico"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.desc": {
-          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object.",
-          "message": "Filtra i compiti per includere solo quelli collegati a un record specifico nell'oggetto collegato selezionato. Questa opzione è disponibile solo dopo aver selezionato un oggetto collegato."
+          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "Filtra i compiti per includere solo quelli collegati a un record specifico nell'oggetto collegato selezionato. Questa opzione è disponibile solo dopo aver selezionato un oggetto collegato. Le opzioni comprendono al massimo i primi 500 record; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.aXNfY29tcGxldGVk.display_name": {
           "source": "Completed",
@@ -1092,8 +1092,8 @@
           "message": "Il tipo di oggetto padre"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object.",
-          "message": "Il tipo dell'oggetto padre a cui è collegata questa nota. È richiesto per filtrare le note in base al loro oggetto padre."
+          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Il tipo dell'oggetto padre a cui è collegata questa nota. È richiesto per filtrare le note in base al loro oggetto padre. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1104,8 +1104,8 @@
           "message": "ID del record padre"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record.",
-          "message": "L'identificatore unico del record padre a cui è collegata questa nota. È richiesto per filtrare le note in base al loro record padre."
+          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "L'identificatore unico del record padre a cui è collegata questa nota. È richiesto per filtrare le note in base al loro record padre. Le opzioni comprendono al massimo i primi 500 record; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.Y3JlYXRlX3Rhc2s.display_name": {
           "source": "Create task",
@@ -1188,8 +1188,8 @@
           "message": "L'oggetto che contiene il record a cui allegare la nota"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with.",
-          "message": "Seleziona l'oggetto Attio che contiene il record a cui desideri allegare questa nota. Questo definisce a quale tipo di oggetto verrà associata la nota."
+          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "Seleziona l'oggetto Attio che contiene il record a cui desideri allegare questa nota. Questo definisce a quale tipo di oggetto verrà associata la nota. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro oggetto."
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1200,8 +1200,8 @@
           "message": "Il record specifico a cui allegare la nota"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected.",
-          "message": "Seleziona il record specifico all'interno dell'oggetto padre a cui allegare questa nota. Le opzioni disponibili dipenderanno dall'oggetto padre selezionato."
+          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Seleziona il record specifico all'interno dell'oggetto padre a cui allegare questa nota. Le opzioni disponibili dipenderanno dall'oggetto padre selezionato. Le opzioni comprendono al massimo i primi 500 record; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro record."
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1268,8 +1268,8 @@
           "message": "L'elenco Attio da monitorare per le nuove voci"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9jcmVhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for new entries.",
-          "message": "Lo slug API dell'elenco Attio da monitorare per le nuove voci."
+          "source": "The API slug of the Attio list to monitor for new entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "Lo slug API dell'elenco Attio da monitorare per le nuove voci. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.display_name": {
           "source": "List entry deleted",
@@ -1292,8 +1292,8 @@
           "message": "L'elenco Attio da monitorare per le voci eliminate"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for deleted entries.",
-          "message": "Lo slug API dell'elenco Attio da monitorare per le voci eliminate."
+          "source": "The API slug of the Attio list to monitor for deleted entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "Lo slug API dell'elenco Attio da monitorare per le voci eliminate. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.display_name": {
           "source": "List entry updated",
@@ -1316,8 +1316,8 @@
           "message": "L'elenco Attio da monitorare per le voci aggiornate"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for updated entries.",
-          "message": "Lo slug API dell'elenco Attio da monitorare per le voci aggiornate."
+          "source": "The API slug of the Attio list to monitor for updated entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "Lo slug API dell'elenco Attio da monitorare per le voci aggiornate. Le opzioni comprendono al massimo i primi 500 elenchi; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.display_name": {
           "source": "New object record created",
@@ -1340,8 +1340,8 @@
           "message": "L'oggetto Attio da monitorare per i nuovi record"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for new records.",
-          "message": "Lo slug API del tipo di oggetto Attio da monitorare per i nuovi record."
+          "source": "The API slug of the Attio object type to monitor for new records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Lo slug API del tipo di oggetto Attio da monitorare per i nuovi record. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.display_name": {
           "source": "Object record deleted",
@@ -1364,8 +1364,8 @@
           "message": "L'oggetto Attio da monitorare per i record eliminati"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for deleted records.",
-          "message": "Lo slug API del tipo di oggetto Attio da monitorare per i record eliminati."
+          "source": "The API slug of the Attio object type to monitor for deleted records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Lo slug API del tipo di oggetto Attio da monitorare per i record eliminati. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.display_name": {
           "source": "Object record updated",
@@ -1388,8 +1388,8 @@
           "message": "L'oggetto Attio da monitorare per i record aggiornati"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for updated records.",
-          "message": "Lo slug API del tipo di oggetto Attio da monitorare per i record aggiornati."
+          "source": "The API slug of the Attio object type to monitor for updated records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "Lo slug API del tipo di oggetto Attio da monitorare per i record aggiornati. Le opzioni comprendono al massimo i primi 500 oggetti; per un altro, digita il suo ID."
         },
         "app.QXR0aW8.action.dGFza19jcmVhdGVk.display_name": {
           "source": "New task created",

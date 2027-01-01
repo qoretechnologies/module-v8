@@ -1148,7 +1148,8 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
             } catch (hash<ExceptionInfo> ex) {
                 refused = ex{"err", "arg"};
             }
-            assertEq({"err": "TS-TENANT-LIMIT", "arg": {"limit": "concurrency", "max": n}}, refused,
+            assertEq({"err": "TS-TENANT-LIMIT", "arg": {"limit": "concurrency", "max": n, "waited_ms": 0,
+                "retry": True}}, refused,
                 sprintf("a call more than the %d that run is refused", n));
             TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_concurrent": n + 1, "max_programs": 1000,
                 "max_unfetched_polls": 1000});
@@ -1233,7 +1234,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 assertTrue(thread_cancelled(), what);
             }
             # the one that runs counts once
-            assertEq(1, runnerMember("running").getValue(){t}, what);
+            assertEq(1, TenantActionRunner::getCallCounts(t).running, what);
             TenantActionRunner::stopEvents(ctx, id);
             waitUntilFree(t);
             checkFree(t, what);
@@ -1379,7 +1380,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
                 rv = poll(t, steps, {"timeout": 300ms});
             } while (rv.err == "TS-TENANT-TIMEOUT" && now_us() < guard);
             assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
-            assertEq({"limit": "programs", "max": 2}, rv.arg);
+            assertEq({"limit": "programs", "max": 2, "waited_ms": 0, "retry": True}, rv.arg);
             string t2 = newTenant();
             id = start(t2, steps);
             Queue q = waitInBackground(t2, id);
@@ -1540,7 +1541,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         assertNothing(source.err, sprintf("%y", source));
         hash<auto> rv = call("start", t, (App, "steps", {"steps": ()}, NOTHING, {}));
         assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
-        assertEq({"limit": "concurrency", "max": 4}, rv.arg);
+        assertEq({"limit": "concurrency", "max": 4, "waited_ms": 0, "retry": True}, rv.arg);
         # another tenant has its own limit
         assertNothing(poll(newTenant(), (("set", {}),)).err);
         # each one that ends makes room for one
@@ -1557,7 +1558,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         assertEq("block-limits", handler.arrived.get(HangGuard));
         hash<auto> second = poll(t2, (("set", {}),));
         assertEq("TS-TENANT-LIMIT", second.err, sprintf("%y", second));
-        assertEq({"limit": "programs", "max": 1}, second.arg, sprintf("%y", second));
+        assertEq({"limit": "programs", "max": 1, "waited_ms": 0, "retry": True}, second.arg, sprintf("%y", second));
         call("stop", t2, (id,));
     }
 
@@ -1774,7 +1775,7 @@ hash<auto> sub deep(string what, hash<auto> ctx) {
         hash<auto> rv = call("start", t, (App, "steps", {"steps": (("set", {}),)}, NOTHING, {}));
         assertEq("TS-TENANT-LIMIT", rv.err, sprintf("%y", rv));
         assertRegex("not fetched", rv.desc);
-        assertEq({"limit": "unfetched_polls", "max": 3}, rv.arg);
+        assertEq({"limit": "unfetched_polls", "max": 3, "waited_ms": 0, "retry": True}, rv.arg);
         # another tenant has its own limit
         assertNothing(poll(newTenant(), (("set", {}),)).err);
         # each one that is fetched makes room for one

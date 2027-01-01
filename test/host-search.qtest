@@ -77,7 +77,7 @@ class HostSearchLauncher {
                         const wanted = where && Number(JSON.stringify(where).match(/[0-9]+/)[0]);
                         let next = 0;
                         return async (c, block_size) => {
-                            if (table(ctx) === 'held-reading') { await hold(); }
+                            if (!next && table(ctx) === 'held-reading') { await hold(); }
                             if (table(ctx) === 'fails-reading') { throw error(); }
                             if (next && table(ctx) === 'ends') { process.kill(process.pid, 'SIGKILL'); }
                             const id = [];

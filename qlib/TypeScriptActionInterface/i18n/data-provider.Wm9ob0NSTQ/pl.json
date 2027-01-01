@@ -588,8 +588,8 @@
           "message": "Filtruj według określonych identyfikatorów rekordów"
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.aWRz.desc": {
-          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records.",
-          "message": "Opcjonalna lista określonych identyfikatorów rekordów do pobrania. Po podaniu zwracane będą tylko rekordy o tych identyfikatorach. Jest to przydatne do pobierania określonego zestawu rekordów zamiast stronicowania wszystkich rekordów."
+          "source": "Optional list of specific record IDs to retrieve. When provided, only records with these IDs will be returned. This is useful for fetching a specific set of records rather than paginating through all records. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Opcjonalna lista określonych identyfikatorów rekordów do pobrania. Po podaniu zwracane będą tylko rekordy o tych identyfikatorach. Jest to przydatne do pobierania określonego zestawu rekordów zamiast stronicowania wszystkich rekordów. Do wyboru jest najwyżej 600 najnowszych rekordów; aby użyć innego, wpisz jego ID."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF9yZWNvcmRz.option.c29ydA.display_name": {
           "source": "Sort configuration",
@@ -744,8 +744,8 @@
           "message": "Unikalny identyfikator rekordu do zaktualizowania"
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module.",
-          "message": "Wprowadź lub wybierz unikalny identyfikator rekordu, który chcesz zaktualizować. Identyfikatory rekordów można pobrać za pomocą Get Records API lub z powiadomień webhook. Rekord musi istnieć w określonym module."
+          "source": "Enter or select the unique record ID of the record you want to update. Record IDs can be retrieved using the Get Records API or from webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Wprowadź lub wybierz unikalny identyfikator rekordu, który chcesz zaktualizować. Identyfikatory rekordów można pobrać za pomocą Get Records API lub z powiadomień webhook. Rekord musi istnieć w określonym module. Do wyboru jest najwyżej 600 najnowszych rekordów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego rekordu."
         },
         "app.Wm9ob0NSTQ.action.dXBkYXRlX3JlY29yZA.option.cHJvcGVydGllcw.display_name": {
           "source": "Updated properties",
@@ -792,8 +792,8 @@
           "message": "Unikalny identyfikator rekordu do usunięcia"
         },
         "app.Wm9ob0NSTQ.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error.",
-          "message": "Wprowadź lub wybierz unikalny identyfikator rekordu (ID), który chcesz usunąć. Identyfikatory rekordów można pobrać za pomocą interfejsu API Get Records. Usunięcie rekordu, który został już usunięty, spowoduje błąd."
+          "source": "Enter or select the unique record ID of the record you want to delete. Record IDs can be retrieved using the Get Records API. Deleting a record that has already been deleted will result in an error. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Wprowadź lub wybierz unikalny identyfikator rekordu (ID), który chcesz usunąć. Identyfikatory rekordów można pobrać za pomocą interfejsu API Get Records. Usunięcie rekordu, który został już usunięty, spowoduje błąd. Do wyboru jest najwyżej 600 najnowszych rekordów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego rekordu."
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.display_name": {
           "source": "Get record",
@@ -828,8 +828,8 @@
           "message": "Unikalny identyfikator rekordu do pobrania"
         },
         "app.Wm9ob0NSTQ.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module.",
-          "message": "Wprowadź lub wybierz unikalny identyfikator rekordu, który chcesz pobrać. Identyfikatory rekordów można uzyskać z Get Records API, wyników wyszukiwania lub powiadomień webhook. Rekord musi istnieć w określonym module."
+          "source": "Enter or select the unique record ID of the record you want to fetch. Record IDs can be obtained from the Get Records API, search results, or webhook notifications. The record must exist in the specified module. The list of choices has at most the 600 most recent records; for another one, type its ID.",
+          "message": "Wprowadź lub wybierz unikalny identyfikator rekordu, który chcesz pobrać. Identyfikatory rekordów można uzyskać z Get Records API, wyników wyszukiwania lub powiadomień webhook. Rekord musi istnieć w określonym module. Do wyboru jest najwyżej 600 najnowszych rekordów; aby użyć innego, wpisz jego ID."
         },
         "app.Wm9ob0NSTQ.action.bGlzdF91c2Vycw.display_name": {
           "source": "List users",
@@ -1076,8 +1076,8 @@
           "message": "Identyfikatory rekordów do otagowania"
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.cmVjb3Jkcw.desc": {
-          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs.",
-          "message": "Lista unikalnych identyfikatorów rekordów, do których chcesz dodać tagi. Możesz określić maksymalnie 500 identyfikatorów rekordów na jedno wywołanie API. Użyj Get Records API lub API wyszukiwania, aby pobrać prawidłowe identyfikatory rekordów."
+          "source": "List of unique record IDs to which you want to add tags. You can specify a maximum of 500 record IDs per API call. Use the Get Records API or search API to retrieve valid record IDs. The list of choices has at most the 600 most recent records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "Lista unikalnych identyfikatorów rekordów, do których chcesz dodać tagi. Możesz określić maksymalnie 500 identyfikatorów rekordów na jedno wywołanie API. Użyj Get Records API lub API wyszukiwania, aby pobrać prawidłowe identyfikatory rekordów. Do wyboru jest najwyżej 600 najnowszych rekordów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego rekordu."
         },
         "app.Wm9ob0NSTQ.action.YWRkX3RhZ3NfdG9fcmVjb3Jkcw.option.b3Zlcl93cml0ZQ.display_name": {
           "source": "Overwrite existing tags",

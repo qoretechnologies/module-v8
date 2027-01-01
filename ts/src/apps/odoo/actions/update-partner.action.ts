@@ -29,6 +29,7 @@ const options = {
     type: 'integer',
     required: true,
     get_allowed_values: getOdooPartnerAllowedValues,
+    allowed_values_creatable: true,
   },
   name: {
     type: 'string',

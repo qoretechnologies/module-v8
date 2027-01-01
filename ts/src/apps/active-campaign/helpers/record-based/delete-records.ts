@@ -18,6 +18,7 @@ import {
   TActiveCampaignRecordType,
   transformToRecord,
 } from './constants';
+import { apiPath, rawPath } from '../../../../global/helpers/path-id';
 
 /**
  * Delete records matching WHERE conditions for the specified entity type.
@@ -88,7 +89,7 @@ export const deleteActiveCampaignRecords: TQoreDeleteRecordsFunction = async (co
       const itemId = String(record.id);
 
       await activeCampaignClient.delete(
-        `${entityConfig.apiPath}/${itemId}`,
+        apiPath`${rawPath(entityConfig.apiPath)}/${itemId}`,
         { token, baseUrl: instance_url }
       );
 

@@ -1,5 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SENTRY_APP_NAME, SentryError } from '../constants';
 import { sentryApiClient } from '../helpers/constants';
 
@@ -53,7 +54,7 @@ const listOrganizationIssues = QoreAppCreator.createLocalizedAction<typeof optio
           previous?: { url: string; cursor: string; results: string };
         };
       }>({
-        path: `/api/0/organizations/${organization}/issues/`,
+        path: apiPath`/api/0/organizations/${organization}/issues/`,
         method: 'GET',
         params: {
           ...(query && { query }),

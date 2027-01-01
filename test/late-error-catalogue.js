@@ -93,7 +93,27 @@ exports.actionsCatalogue = {
         })));
         // leaves work whose error is due when the call ends
         api.registerAction(action("own", async (o) => { leave(o.label); due = true; return {"label": o.label}; }));
-        // the number of errors thrown
-        api.registerAction(action("thrown", async () => { await event(); return {thrown}; }));
+        // the call itself waits for work whose error nothing catches; its own limit is much longer than the test waits
+        const waiting = {
+            "throw-timer": (o) => { setTimeout(() => fail(o.label), 0); },
+            "throw-event": (o) => {
+                const emitter = new (require("events"))();
+                emitter.on("data", () => fail(o.label));
+                setImmediate(() => emitter.emit("data"));
+            },
+        };
+        Object.keys(waiting).forEach((name) => api.registerAction(action(name,
+            (o) => new Promise(() => waiting[name](o)), {"io_timeout_secs": 600})));
+        // reports in one named pipe of the directory that it runs, and ends when something comes from the other one
+        api.registerAction(action("held", async (o) => {
+            const fs = require("fs").promises;
+            await fs.writeFile(o.label + "/began", "x");
+            const go = await fs.open(o.label + "/go");
+            await go.read(Buffer.alloc(1), 0, 1);
+            await go.close();
+            return {"label": o.label};
+        }));
+        // the number of errors thrown, and the process that threw them
+        api.registerAction(action("thrown", async () => { await event(); return {thrown, "pid": process.pid}; }));
     },
 };

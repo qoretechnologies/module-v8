@@ -6,6 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import {
   getCopperCrmCustomFieldDynamicResponseTypeFunction,
@@ -14,6 +15,7 @@ import {
 } from '../helpers/get-custom-fields';
 import { getCopperCrmOpportunityAllowedValues } from '../helpers/get-opportunity-allowed-values';
 import { CopperCrmOpportunityResponseType } from '../response-types/opportunity';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_opportunity';
 
@@ -22,6 +24,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmOpportunityAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -48,7 +51,7 @@ const GetOpportunity = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TGetOpportunityResponse>({
-        path: `opportunities/${opportunity_id}`,
+        path: apiPath`opportunities/${typedId(opportunity_id, 'opportunity_id')}`,
         method: 'GET',
         token,
       });

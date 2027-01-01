@@ -3,6 +3,7 @@ import {
   TCustomConnOptions,
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { apiPath } from '../../../global/helpers/path-id';
 import { AttioError } from '../constants';
 import { fetchAttioAllowedValues } from './client';
 import { getAttioTokenRequired } from './constants';
@@ -41,7 +42,7 @@ export const getAttioObjectRecordIdAllowedValues: TQoreGetAllowedValuesFunction<
     }
 
     return await fetchAttioAllowedValues<TAttioObjectRecord>({
-      path: `objects/${object}/records/query`,
+      path: apiPath`objects/${object}/records/query`,
       token,
       method: 'POST',
       mapItemToAllowedValue: mapAttioObjectRecordToAllowedValue,

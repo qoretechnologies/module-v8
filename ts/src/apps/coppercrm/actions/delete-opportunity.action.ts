@@ -1,9 +1,10 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
 import { COPPER_CRM_APP_NAME, CopperCrmError } from '../constants';
+import { apiPath } from '../../../global/helpers/path-id';
 import { copperCrmApiClient } from '../helpers/constants';
 import { getCopperCrmOpportunityAllowedValues } from '../helpers/get-opportunity-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'delete_opportunity';
 
@@ -12,6 +13,7 @@ const options = {
     type: 'number',
     required: true,
     get_allowed_values: getCopperCrmOpportunityAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -35,7 +37,7 @@ const DeleteOpportunity = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await copperCrmApiClient<TDeleteOpportunityResponse>({
-        path: `opportunities/${encodePathId(opportunity_id, 'opportunity_id', CopperCrmError)}`,
+        path: apiPath`opportunities/${typedId(opportunity_id, 'opportunity_id')}`,
         method: 'DELETE',
         token,
       });

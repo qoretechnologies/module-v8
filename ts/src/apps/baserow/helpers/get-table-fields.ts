@@ -5,6 +5,7 @@ import {
   TQoreType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { baserowClient } from '../client';
 import { BaserowError } from '../constants';
 
@@ -76,10 +77,13 @@ export const getBaserowTableFields = async (options: {
   try {
     const { tableId, token, url } = options;
 
-    const response = await baserowClient.get<TBaserowField[]>(`database/fields/table/${tableId}`, {
-      token,
-      connectionOptions: { url },
-    });
+    const response = await baserowClient.get<TBaserowField[]>(
+      apiPath`database/fields/table/${tableId}`,
+      {
+        token,
+        connectionOptions: { url },
+      }
+    );
 
     return response;
   } catch (error) {

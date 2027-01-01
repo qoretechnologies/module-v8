@@ -528,8 +528,8 @@
           "message": "Tâche cible"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "The ClickUp task to add the comment to",
-          "message": "La tâche ClickUp à laquelle ajouter le commentaire"
+          "source": "The ClickUp task to add the comment to. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "La tâche ClickUp à laquelle ajouter le commentaire. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2tfY29tbWVudA.option.Y29tbWVudF90ZXh0.display_name": {
           "source": "Comment text",
@@ -1164,8 +1164,8 @@
           "message": "Tâche parente"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Parent task to create this as a subtask",
-          "message": "Tâche parente pour créer celle-ci en tant que sous-tâche"
+          "source": "Parent task to create this as a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Tâche parente pour créer celle-ci en tant que sous-tâche. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -1188,8 +1188,8 @@
           "message": "Tâche liée"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create a link relationship with",
-          "message": "Tâche avec laquelle créer une relation de lien"
+          "source": "Task to create a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Tâche avec laquelle créer une relation de lien. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -1320,8 +1320,8 @@
           "message": "Tâche à supprimer"
         },
         "app.Q2xpY2tVcA.action.ZGVsZXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to be deleted",
-          "message": "La tâche ClickUp à supprimer"
+          "source": "The ClickUp task to be deleted. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "La tâche ClickUp à supprimer. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.display_name": {
           "source": "Get document",
@@ -1536,8 +1536,8 @@
           "message": "Tâche cible"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to retrieve",
-          "message": "La tâche ClickUp à récupérer"
+          "source": "The ClickUp task to retrieve. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "La tâche ClickUp à récupérer. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X3Rhc2s.option.aW5jbHVkZV9tYXJrZG93bl9kZXNjcmlwdGlvbg.display_name": {
           "source": "Include markdown description",
@@ -2376,8 +2376,8 @@
           "message": "Tâche cible"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.dGFzaw.desc": {
-          "source": "The ClickUp task to update",
-          "message": "La tâche ClickUp à mettre à jour"
+          "source": "The ClickUp task to update. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "La tâche ClickUp à mettre à jour. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bmFtZQ.display_name": {
           "source": "Task name",
@@ -2520,8 +2520,8 @@
           "message": "Tâche parente"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.cGFyZW50.desc": {
-          "source": "Updated parent task to make this a subtask",
-          "message": "Tâche parente mise à jour pour en faire une sous-tâche"
+          "source": "Updated parent task to make this a subtask. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Tâche parente mise à jour pour en faire une sous-tâche. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bWFya2Rvd25fY29udGVudA.display_name": {
           "source": "Markdown content",
@@ -2544,8 +2544,8 @@
           "message": "Tâche liée"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.bGlua3NfdG8.desc": {
-          "source": "Task to create or update a link relationship with",
-          "message": "Tâche avec laquelle créer ou mettre à jour une relation de lien"
+          "source": "Task to create or update a link relationship with. The list of choices has at most the first 500 tasks; for another one, type its ID. Check it: a wrong ID can hit another task",
+          "message": "Tâche avec laquelle créer ou mettre à jour une relation de lien. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre tâche"
         },
         "app.Q2xpY2tVcA.action.dXBkYXRlX3Rhc2s.option.Y2hlY2tfcmVxdWlyZWRfY3VzdG9tX2ZpZWxkcw.display_name": {
           "source": "Check required custom fields",
@@ -2724,8 +2724,8 @@
           "message": "Filtrer par tâche spécifique"
         },
         "app.Q2xpY2tVcA.action.bmV3X3Rhc2tfY29tbWVudA.option.dGFzaw.desc": {
-          "source": "Optional: Only trigger for comments on this specific task",
-          "message": "Optionnel : déclencher uniquement pour les commentaires sur cette tâche spécifique"
+          "source": "Optional: Only trigger for comments on this specific task. The list of choices has at most the first 500 tasks; for another one, type its ID",
+          "message": "Optionnel : déclencher uniquement pour les commentaires sur cette tâche spécifique. La liste propose au maximum les 500 premières tâches ; pour une autre, saisissez son ID"
         },
         "app.Q2xpY2tVcA.action.dGFza191cGRhdGVk.display_name": {
           "source": "Task updated",

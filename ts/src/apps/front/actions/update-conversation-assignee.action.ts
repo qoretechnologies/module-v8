@@ -10,6 +10,7 @@ import { FRONT_APP_NAME, FrontError } from '../constants';
 import { getFrontConversationAllowedValues } from '../helpers/get-conversation-allowed-values';
 import { getFrontTeammateAllowedValues } from '../helpers/get-teammate-allowed-values';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'update_conversation_assignee';
 
@@ -18,10 +19,12 @@ const options = {
     type: 'string',
     required: true,
     get_allowed_values: getFrontConversationAllowedValues,
+    allowed_values_creatable: true,
   },
   assigneeId: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getFrontTeammateAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -53,10 +56,14 @@ const updateFrontConversationAssignee = QoreAppCreator.createLocalizedAction<typ
 
     try {
       const body: Record<string, any> = {
-        assignee_id: assigneeId || null,
+        assignee_id: assigneeId ? typedId(assigneeId, 'assigneeId') : null,
       };
 
-      await frontClient.put(apiPath`conversations/${conversationId}/assignee`, body, { token });
+      await frontClient.put(
+        apiPath`conversations/${typedId(conversationId, 'conversationId')}/assignee`,
+        body,
+        { token }
+      );
 
       return {
         success: true,

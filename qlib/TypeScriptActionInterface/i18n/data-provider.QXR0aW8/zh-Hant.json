@@ -504,8 +504,8 @@
           "message": "選擇物件類型"
         },
         "app.QXR0aW8.action.Y3JlYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace.",
-          "message": "選擇您要在其中建立新紀錄的物件類型。這可以是 Attio 工作區中的自訂物件或標準物件。"
+          "source": "Choose the object type in which you want to create a new record. This can be a custom object or a standard object in your Attio workspace. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "選擇您要在其中建立新紀錄的物件類型。這可以是 Attio 工作區中的自訂物件或標準物件。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他物件。"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.display_name": {
           "source": "Find object records",
@@ -528,8 +528,8 @@
           "message": "要搜尋的 Attio 物件"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to search in.",
-          "message": "要在其中搜尋的 Attio 物件類型 API slug。"
+          "source": "The API slug of the Attio object type to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "要在其中搜尋的 Attio 物件類型 API slug。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.ZmluZF9vYmplY3RfcmVjb3Jkcw.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -644,8 +644,8 @@
           "message": "要更新的 Attio 物件"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type containing the record to update.",
-          "message": "包含要更新之記錄的 Attio 物件類型的 API 代稱 (slug)。"
+          "source": "The API slug of the Attio object type containing the record to update. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "包含要更新之記錄的 Attio 物件類型的 API 代稱 (slug)。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他物件。"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -656,8 +656,8 @@
           "message": "要更新的記錄 ID"
         },
         "app.QXR0aW8.action.dXBkYXRlX29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "The unique identifier of the record to update.",
-          "message": "要更新之記錄的唯一識別碼。"
+          "source": "The unique identifier of the record to update. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "要更新之記錄的唯一識別碼。選項最多包含前 500 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.display_name": {
           "source": "Create list entry",
@@ -680,8 +680,8 @@
           "message": "要在其中建立條目的 Attio 清單"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list where the new entry will be created.",
-          "message": "將要在其中建立新條目的 Attio 清單的 API 代稱（slug）。"
+          "source": "The API slug of the Attio list where the new entry will be created. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "將要在其中建立新條目的 Attio 清單的 API 代稱（slug）。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -692,8 +692,8 @@
           "message": "父紀錄的 ID"
         },
         "app.QXR0aW8.action.Y3JlYXRlX2xpc3RfZW50cnk.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this list entry will be linked.",
-          "message": "此清單條目將連結到的父紀錄的唯一識別碼。"
+          "source": "The unique identifier of the parent record to which this list entry will be linked. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "此清單條目將連結到的父紀錄的唯一識別碼。選項最多包含前 500 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.display_name": {
           "source": "Find list entries",
@@ -716,8 +716,8 @@
           "message": "要搜尋的 Attio 清單"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to search entries in.",
-          "message": "要在其中搜尋項目的 Attio 清單 API slug。"
+          "source": "The API slug of the Attio list to search entries in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "要在其中搜尋項目的 Attio 清單 API slug。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QXR0aW8.action.ZmluZF9saXN0X2VudHJpZXM.option.bGltaXQ.display_name": {
           "source": "Limit",
@@ -832,8 +832,8 @@
           "message": "包含該條目的 Attio 清單"
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list containing the entry to update.",
-          "message": "包含要更新之條目的 Attio 清單 API 代稱 (slug)。"
+          "source": "The API slug of the Attio list containing the entry to update. The list of choices has at most the first 500 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "包含要更新之條目的 Attio 清單 API 代稱 (slug)。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QXR0aW8.action.dXBkYXRlX2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -868,8 +868,8 @@
           "message": "擷取條目的 Attio 清單"
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.bGlzdA.desc": {
-          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in.",
-          "message": "選擇包含您欲擷取條目的 Attio 清單。此為識別要在哪個清單中搜尋所必需。"
+          "source": "Select the Attio list that contains the entry you want to retrieve. This is required to identify which list to search in. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "選擇包含您欲擷取條目的 Attio 清單。此為識別要在哪個清單中搜尋所必需。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Z2V0X2xpc3RfZW50cnk.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry ID",
@@ -904,8 +904,8 @@
           "message": "擷取紀錄的 Attio 物件"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.b2JqZWN0.desc": {
-          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in.",
-          "message": "選擇包含您欲擷取紀錄的 Attio 物件。此為識別要在哪個物件中搜尋所必需。"
+          "source": "Select the Attio object that contains the record you want to retrieve. This is required to identify which object to search in. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "選擇包含您欲擷取紀錄的 Attio 物件。此為識別要在哪個物件中搜尋所必需。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.display_name": {
           "source": "Record ID",
@@ -916,8 +916,8 @@
           "message": "要擷取的特定紀錄 ID"
         },
         "app.QXR0aW8.action.Z2V0X29iamVjdF9yZWNvcmQ.option.cmVjb3JkX2lk.desc": {
-          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection.",
-          "message": "指定您欲擷取紀錄的唯一識別碼。此 ID 專屬於您選取的物件，並會根據您的物件選擇載入可用紀錄。"
+          "source": "Specify the unique identifier of the record you want to retrieve. This ID is specific to the object you've selected and will load available records based on your object selection. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "指定您欲擷取紀錄的唯一識別碼。此 ID 專屬於您選取的物件，並會根據您的物件選擇載入可用紀錄。選項最多包含前 500 筆記錄；如需其他記錄，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.display_name": {
           "source": "List tasks",
@@ -964,8 +964,8 @@
           "message": "依連結的物件類型篩選任務"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX29iamVjdA.desc": {
-          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record.",
-          "message": "篩選任務，僅包含連結到 Attio 中特定物件類型的任務。選取後，您可以透過指定特定紀錄進行進一步細化。"
+          "source": "Filter tasks to only include those linked to a specific object type in Attio. When selected, you can further refine by specifying a particular record. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "篩選任務，僅包含連結到 Attio 中特定物件類型的任務。選取後，您可以透過指定特定紀錄進行進一步細化。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.display_name": {
           "source": "Linked record ID",
@@ -976,8 +976,8 @@
           "message": "按特定的連結記錄篩選任務"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.bGlua2VkX3JlY29yZF9pZA.desc": {
-          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object.",
-          "message": "篩選任務，僅包含連結到所選連結物件中特定紀錄的任務。此選項僅在選取連結物件後可用。"
+          "source": "Filter tasks to only include those linked to a specific record in the selected linked object. This option is only available after selecting a linked object. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "篩選任務，僅包含連結到所選連結物件中特定紀錄的任務。此選項僅在選取連結物件後可用。選項最多包含前 500 筆記錄；如需其他記錄，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Z2V0X3Rhc2tz.option.aXNfY29tcGxldGVk.display_name": {
           "source": "Completed",
@@ -1092,8 +1092,8 @@
           "message": "父物件類型"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object.",
-          "message": "此筆記連結到的父物件類型。依父物件篩選筆記時需要此項。"
+          "source": "The type of the parent object that this note is linked to. This is required to filter notes by their parent object. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "此筆記連結到的父物件類型。依父物件篩選筆記時需要此項。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1104,8 +1104,8 @@
           "message": "父紀錄的 ID"
         },
         "app.QXR0aW8.action.Z2V0X25vdGVz.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record.",
-          "message": "此筆記連結到的父紀錄的唯一識別碼。依父紀錄篩選筆記時需要此項。"
+          "source": "The unique identifier of the parent record to which this note is linked. This is required to filter notes by their parent record. The list of choices has at most the first 500 records; for another one, type its ID.",
+          "message": "此筆記連結到的父紀錄的唯一識別碼。依父紀錄篩選筆記時需要此項。選項最多包含前 500 筆記錄；如需其他記錄，請輸入其 ID。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX3Rhc2s.display_name": {
           "source": "Create task",
@@ -1188,8 +1188,8 @@
           "message": "包含要附加備忘錄之記錄的物件"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X29iamVjdA.desc": {
-          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with.",
-          "message": "選擇包含您要將此備忘錄附加到的記錄之 Attio 物件。這定義了備忘錄將關聯的物件類型。"
+          "source": "Select the Attio object that contains the record you want to attach this note to. This defines which object type the note will be associated with. The list of choices has at most the first 500 objects; for another one, type its ID. Check it: a wrong ID can hit another object.",
+          "message": "選擇包含您要將此備忘錄附加到的記錄之 Attio 物件。這定義了備忘錄將關聯的物件類型。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他物件。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.display_name": {
           "source": "Parent record ID",
@@ -1200,8 +1200,8 @@
           "message": "要附加備忘錄的特定記錄"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.cGFyZW50X3JlY29yZF9pZA.desc": {
-          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected.",
-          "message": "選擇父物件中應附加此備忘錄的特定記錄。可用選項將基於您選擇的父物件。"
+          "source": "Select the specific record within the parent object that this note should be attached to. Available options will be based on the parent object you selected. The list of choices has at most the first 500 records; for another one, type its ID. Check it: a wrong ID can hit another record.",
+          "message": "選擇父物件中應附加此備忘錄的特定記錄。可用選項將基於您選擇的父物件。選項最多包含前 500 筆記錄；如需其他記錄，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他記錄。"
         },
         "app.QXR0aW8.action.Y3JlYXRlX25vdGU.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1268,8 +1268,8 @@
           "message": "要監控新項目的 Attio 清單"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9jcmVhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for new entries.",
-          "message": "要監控新項目的 Attio 清單 API slug。"
+          "source": "The API slug of the Attio list to monitor for new entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "要監控新項目的 Attio 清單 API slug。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.display_name": {
           "source": "List entry deleted",
@@ -1292,8 +1292,8 @@
           "message": "要監控已刪除項目的 Attio 清單"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV9kZWxldGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for deleted entries.",
-          "message": "要監控已刪除項目的 Attio 清單 API slug。"
+          "source": "The API slug of the Attio list to monitor for deleted entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "要監控已刪除項目的 Attio 清單 API slug。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.display_name": {
           "source": "List entry updated",
@@ -1316,8 +1316,8 @@
           "message": "要監控更新項目的 Attio 清單"
         },
         "app.QXR0aW8.action.bGlzdF9lbnRyeV91cGRhdGVk.option.bGlzdA.desc": {
-          "source": "The API slug of the Attio list to monitor for updated entries.",
-          "message": "要監控更新項目的 Attio 清單 API slug。"
+          "source": "The API slug of the Attio list to monitor for updated entries. The list of choices has at most the first 500 lists; for another one, type its ID.",
+          "message": "要監控更新項目的 Attio 清單 API slug。選項最多包含前 500 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.display_name": {
           "source": "New object record created",
@@ -1340,8 +1340,8 @@
           "message": "要監控新記錄的 Attio 物件"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9jcmVhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for new records.",
-          "message": "要監控新記錄的 Attio 物件類型 API slug。"
+          "source": "The API slug of the Attio object type to monitor for new records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "要監控新記錄的 Attio 物件類型 API slug。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.display_name": {
           "source": "Object record deleted",
@@ -1364,8 +1364,8 @@
           "message": "要監控已刪除記錄的 Attio 物件"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF9kZWxldGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for deleted records.",
-          "message": "要監控已刪除記錄的 Attio 物件類型 API slug。"
+          "source": "The API slug of the Attio object type to monitor for deleted records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "要監控已刪除記錄的 Attio 物件類型 API slug。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.display_name": {
           "source": "Object record updated",
@@ -1388,8 +1388,8 @@
           "message": "要監控更新記錄的 Attio 物件"
         },
         "app.QXR0aW8.action.b2JqZWN0X3JlY29yZF91cGRhdGVk.option.b2JqZWN0.desc": {
-          "source": "The API slug of the Attio object type to monitor for updated records.",
-          "message": "要監控更新記錄的 Attio 物件類型 API slug。"
+          "source": "The API slug of the Attio object type to monitor for updated records. The list of choices has at most the first 500 objects; for another one, type its ID.",
+          "message": "要監控更新記錄的 Attio 物件類型 API slug。選項最多包含前 500 個物件；如需其他物件，請輸入其 ID。"
         },
         "app.QXR0aW8.action.dGFza19jcmVhdGVk.display_name": {
           "source": "New task created",

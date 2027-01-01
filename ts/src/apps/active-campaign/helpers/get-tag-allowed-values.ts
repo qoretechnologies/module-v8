@@ -2,6 +2,8 @@ import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnolog
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { ACTIVE_CAMPAIGN_CONN_OPTIONS, ActiveCampaignError } from '../constants';
 import { activeCampaignClient } from './constants';
+import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from './typed-id';
 type ActiveCampaignItem = {
   id: string;
   tag: string;
@@ -23,7 +25,8 @@ const mapActiveCampaignContactTagToAllowedValue =
   (item: { tag: string; id: string }): IQoreAllowedValue<string> => {
     return {
       value: item.id,
-      display_name: allTags.find((tag) => tag.value === item.id)?.display_name || item.tag,
+      // the ID is the one of the assignment to the contact, which has the ID of the tag
+      display_name: allTags.find((tag) => tag.value === item.tag)?.display_name || item.tag,
     };
   };
 
@@ -59,10 +62,12 @@ export const getActiveCampaignContactTagAllowedValues: TQoreGetAllowedValuesFunc
   const allTags = await getActiveCampaignTagAllowedValues(context);
 
   return await activeCampaignClient.fetchAllowedValues<ActiveCampaignItem>({
-    path: `contacts/${contact}/contactTags`,
+    path: apiPath`contacts/${typedId(contact, 'contact')}/contactTags`,
     token,
     baseUrl: instance_url,
     itemsPath: 'contactTags',
+    // the service gives all tags of the contact in one answer
+    maxResults: Number.MAX_SAFE_INTEGER,
     mapItemToAllowedValue: mapActiveCampaignContactTagToAllowedValue(allTags),
   });
 };

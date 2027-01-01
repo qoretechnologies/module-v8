@@ -13,7 +13,9 @@ import { extractZohoCrmErrorMessage } from '../helpers/extract-error';
 import { getZohoCRMModuleFieldAllowedValues } from '../helpers/get-field-allowed-values';
 import { getZohoCRMModuleApiNameAllowedValues } from '../helpers/get-module-allowed-values';
 import { getZohoCrmModuleFieldsResponseType } from '../helpers/get-module-fields';
+import { apiPath } from '../../../global/helpers/path-id';
 import { getZohoCrmRecordIdAllowedValues } from '../helpers/get-record-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'list_records';
 
@@ -51,6 +53,7 @@ const options = {
     },
     depends_on: ['module'],
     required: false,
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getZohoCrmRecordIdAllowedValues,
   },
   sort: {
@@ -111,10 +114,13 @@ const ListRecords = QoreAppCreator.createLocalizedAction<typeof options>({
     const sort_order = obj?.sort?.order || 'desc';
     const sort_by = obj?.sort?.sort_by || 'id';
     const fields = (obj?.fields || ['id']).join(',');
+    const ids = obj?.ids?.length
+      ? obj.ids.map((id: string) => typedId(id, 'ids')).join(',')
+      : undefined;
 
     try {
       const response = await zohoCrmApiClient<TListRecordsResponse>({
-        path: `${module}`,
+        path: apiPath`${typedId(module, 'module')}`,
         method: 'GET',
         token,
         url,
@@ -123,6 +129,7 @@ const ListRecords = QoreAppCreator.createLocalizedAction<typeof options>({
           sort_order,
           sort_by,
           fields,
+          ...(ids && { ids }),
           ...(obj?.page_token && { page_token: obj.page_token }),
         },
       });

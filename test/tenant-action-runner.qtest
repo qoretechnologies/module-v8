@@ -20,6 +20,39 @@
 
 %exec-class TenantActionRunnerTest
 
+#! The time limit of the call that gets its app's error in time and ends after its limit, in milliseconds
+const LateTimeout = 5000;
+
+#! Captures the messages of the host and the sandboxed caller in the same log
+class CaptureLogAppender inherits LoggerAppenderWithLayout {
+    private {
+        Mutex m();
+        list<string> messages = ();
+    }
+
+    constructor() : LoggerAppenderWithLayout("capture", new LoggerLayoutPattern("%m")) {
+        SandboxManager::shareObject(self);
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            SandboxManager::updateSharedObject(self, sub () {
+                AutoLock al(m);
+                push messages, params;
+            });
+            # holds the call after the app's error until its time is over
+            if (params.toString() =~ /update-late.*error making async/) {
+                usleep(LateTimeout * 1000);
+            }
+        }
+    }
+
+    list<string> getMessages() {
+        AutoLock al(m);
+        return messages;
+    }
+}
+
 #! Cancels the thread that logs a message with a text, once
 class CancelAppender inherits LoggerAppenderWithLayout {
     public {
@@ -121,6 +154,9 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
             case \"allowed\": return {\"result\": (map $1.value, prov.getChildProviderEx(\"info\").getReferenceData(\"choice\"))};
             case \"option\": return {\"result\": keys prov.getChildProviderEx(\"info\").getRequestTypeWithOptions({\"key\": \"A\"}).getFields()};
             case \"type\": return {\"result\": keys prov.getChildProviderEx(\"info\").getRequestTypeWithOptions({\"key\": \"A\"}).getFields().dyn.getType().getFields()};
+            case \"update-search\":
+            case \"update-block\":
+                return {\"result\": (map $1, prov.getChildProviderPath(\"tables/items\").searchRecords())};
             case \"record\": {
                 AbstractDataProvider t = prov.getChildProviderPath(\"tables/items\");
                 t.createRecord({\"id\": 7, \"name\": \"n\"});
@@ -145,11 +181,17 @@ auto sub kind(TypeScriptActionInterface::TypeScriptAppRestConnection conn, strin
                 TypeScriptActionInterface::TypeScriptAppRestConnection own({\"name\": conn.name, \"url\": conn.url, \"opts\": {\"marker\": \"refuse\"}});
                 return {\"result\": own.getRealOptions().marker};
             }
-            case \"refresh\": return {\"result\": prov.getChildProviderEx(\"refresh\").doRequest()};
+            case \"refresh\":
+            case \"update-throw\":
+            case \"update-reject\":
+            case \"update-store\":
+            case \"update-invalid\":
+            case \"update-timeout\":
+            case \"update-late\": return {\"result\": prov.getChildProviderEx(kind).doRequest()};
             case \"pool\": return {\"result\": TypeScriptActionInterface::TypeScriptActionInterface::checkInProcessServer().get()};
         }
     } catch (hash<ExceptionInfo> ex) {
-        return {\"err\": ex.err, \"desc\": ex.desc};
+        return {\"err\": ex.err, \"desc\": ex.desc, \"arg\": ex.arg};
     }
 }
 ";
@@ -279,6 +321,7 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         addTestCase("a connection that a sandboxed caller creates gets the options of its app's post-auth function",
             \createConnectionTest());
         addTestCase("a connection update goes to the host's handler", \connectionUpdateTest());
+        addTestCase("the update of a failed call", \failedUpdateTest());
         addTestCase("a trusted caller's provider runs as trusted code", \trustedCallerTest());
         addTestCase("a trusted caller's call for a tenant's connection runs in the tenant's program",
             \trustedTenantConnectionTest());
@@ -358,11 +401,15 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
                 return;
             }
             return {"tenant": "conn-" + conn.name, "connection": conn.name,
+                "timeout": {"update-timeout": 500, "update-late": LateTimeout}{conn.name},
                 "conn_opts": conn.getRealOptions() + {"url": "https://tenant.example.com"}};
         });
         TenantActionRunner::setConnectionUpdateHandler(sub (AbstractConnection conn, hash<auto> update) {
             AutoLock al(meter_lock);
             conn_updates += {"conn": conn.name, "update": update};
+            if (conn.name == "update-store") {
+                throw "STORE-ERROR", "invented-store", update;
+            }
         });
 
         server = new HttpServer(<HttpServerOptionInfo>{});
@@ -1189,6 +1236,75 @@ auto sub read(AbstractDataProvider prov, string kind, string key, *hash<auto> op
         assertEq({"ok": True}, rv.result, sprintf("%y", rv));
         AutoLock al(meter_lock);
         assertEq(({"conn": "u", "update": {"token": "new-restricted"}},), (select conn_updates, $1.conn == "u"));
+    }
+
+    failedUpdateTest() {
+        CaptureLogAppender app();
+        app.open();
+        Logger logger("updates", LoggerLevel::LevelDebug);
+        logger.addAppender(app);
+        SandboxManager::shareObject(logger);
+        *LoggerInterface prev = DataProvider::getGlobalLogger();
+        DataProvider::setGlobalLogger(logger);
+        on_exit DataProvider::setGlobalLogger(prev);
+
+        foreach string kind in ("update-throw", "update-reject", "update-store", "update-invalid", "update-timeout",
+            "update-late") {
+            hash<auto> rv = connTenant(kind).callFunction("kind", conn(kind), kind);
+            assertFalse(sprintf("%y", rv).contains("invented-"), kind);
+            assertFalse(sprintf("%y", rv).contains("connection_update"), kind);
+            AutoLock al(meter_lock);
+            list<auto> updates = map $1.update, conn_updates, $1.conn == kind;
+            if (kind == "update-timeout") {
+                assertEq("TS-TENANT-TIMEOUT", rv.err);
+                assertEq(0, updates.size());
+                continue;
+            }
+            if (kind == "update-late") {
+                # the app has renewed its options before the limit ended the call
+                assertEq("TS-TENANT-TIMEOUT", rv.err);
+                assertEq(({"region": "invented-region"},), updates);
+                continue;
+            }
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err, kind);
+            assertEq(sprintf("refresh failed (context: API function for app %y action %y)", "tenant-conn", kind),
+                rv.desc, kind);
+            assertEq({"created": ({"id": 42},), "not_created": (2,)}, rv.arg, kind);
+            assertEq(kind == "update-invalid" ? () : ({"region": "invented-region"},), updates, kind);
+        }
+        foreach string kind in ("update-search", "update-block") {
+            hash<auto> rv = connTenant(kind).callFunction("kind", conn(kind, kind), kind);
+            assertEq("TS-TENANT-ACTION-ERROR", rv.err, kind);
+            assertTrue(rv.desc.contains(kind), kind);
+            assertFalse(sprintf("%y", rv).contains("invented-"), kind);
+            AutoLock al(meter_lock);
+            assertEq(({"region": "invented-search"},), (map $1.update, conn_updates, $1.conn == kind), kind);
+        }
+        # A connection name alone does not give exec() a connection to update.
+        Program p = tenant("a");
+        hash<auto> rv = run(p, "a", "update-throw", NOTHING, {"connection": "update-throw"}, "tenant-conn");
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertEq("refresh failed", rv.desc);
+        assertFalse(sprintf("%y", rv).contains("invented-"));
+        rv = run(p, "a", "search", {"table": "items"}, {"conn_opts": {"probe": "update-search"}}, "tenant-records");
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertFalse(sprintf("%y", rv).contains("invented-"));
+        rv = run(p, "a", "reject-text");
+        assertEq("TS-TENANT-ACTION-ERROR", rv.err);
+        assertTrue(rv.desc.contains("plain rejection"), rv.desc);
+        list<string> msgs = app.getMessages();
+        assertFalse(msgs.join("").contains("invented-"));
+        list<string> failures = select msgs, $1.contains("could not store connection update");
+        assertEq(1, failures.size());
+        assertTrue(failures[0].contains(make_json(("region",))));
+        assertFalse(failures[0].contains("STORE-ERROR"));
+        list<string> dropped = select msgs, $1.contains("dropped connection update");
+        assertEq(2, dropped.size());
+        foreach string msg in (dropped) {
+            assertTrue(msg.contains("region"));
+        }
+        list<string> sync = select msgs, $1.contains("error making async JavaScript request: JAVASCRIPT-EXCEPTION");
+        assertTrue(sync.size() > 0);
     }
 
     trustedCallerTest() {

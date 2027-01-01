@@ -1,9 +1,11 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { apiPath } from '../../../global/helpers/path-id';
 import { SURVEY_MONKEY_APP_NAME, SurveyMonkeyError } from '../constants';
 import { surveyMonkeyClient } from '../helpers/constants';
 import { getSurveyMonkeySurveyAllowedValues } from '../helpers/get-survey-allowed-values';
 import { SurveyMonkeyResponseCountsResponseType } from '../response-types';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_response_counts';
 
@@ -13,6 +15,7 @@ const options = {
     required: true,
     preselected: true,
     get_allowed_values: getSurveyMonkeySurveyAllowedValues,
+    allowed_values_creatable: true,
   },
 } satisfies TQoreOptions;
 
@@ -36,7 +39,7 @@ const getSurveyMonkeyResponseCounts = QoreAppCreator.createLocalizedAction<typeo
         per_page: number;
         page: number;
         data: any[];
-      }>(`surveys/${survey_id}/responses`, { token, params: { per_page: 1 } });
+      }>(apiPath`surveys/${typedId(survey_id, 'survey_id')}/responses`, { token, params: { per_page: 1 } });
 
       return {
         survey_id,

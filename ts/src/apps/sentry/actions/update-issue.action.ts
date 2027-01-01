@@ -5,6 +5,7 @@ import { sentryApiClient } from '../helpers/constants';
 import { getSentryIssueAllowedValues } from '../helpers/get-issue-allowed-values';
 import { getSentryProjectAllowedValues } from '../helpers/get-project-allowed-values';
 import { getSentryTeamAllowedValues } from '../helpers/get-team-allowed-values';
+import { typedId } from '../helpers/typed-id';
 import { apiPath } from '../../../global/helpers/path-id';
 
 const action = 'update_issue';
@@ -14,6 +15,7 @@ const options = {
     type: 'string',
     preselected: true,
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getSentryProjectAllowedValues,
   },
   issueId: {
@@ -69,12 +71,15 @@ const updateIssue = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: SentryError,
     });
 
+    const checkedIssueId = typedId(issueId, 'issueId');
     const { status, assignedTo, hasSeen, isBookmarked, isSubscribed, isPublic } = obj || {};
 
     const body: Record<string, any> = {};
 
     if (status !== undefined) body.status = status;
-    if (assignedTo !== undefined) body.assignedTo = assignedTo;
+    if (assignedTo !== undefined) {
+      body.assignedTo = assignedTo === '' ? '' : typedId(assignedTo, 'assignedTo');
+    }
     if (hasSeen !== undefined) body.hasSeen = hasSeen;
     if (isBookmarked !== undefined) body.isBookmarked = isBookmarked;
     if (isSubscribed !== undefined) body.isSubscribed = isSubscribed;
@@ -86,7 +91,7 @@ const updateIssue = QoreAppCreator.createLocalizedAction<typeof options>({
 
     try {
       const response = await sentryApiClient<Record<string, any>>({
-        path: apiPath`/api/0/issues/${issueId}/`,
+        path: apiPath`/api/0/issues/${checkedIssueId}/`,
         method: 'PUT',
         body,
         token,
