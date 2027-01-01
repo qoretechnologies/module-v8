@@ -587,7 +587,9 @@ only while it starts, and the thread that waits for the result of a call with a 
 was called is `JAVASCRIPT-CALL-BUSY`, as the action can have begun. A call that has its result does not enter the
 program again: the waiting thread converts the values in the promise's callbacks, while it has the program, keeps
 the first one and gives it to the caller when `v.wait()` has returned, when it has left the gate (the result comes
-when the turn of the loop in which it came has ended). The pass of the loop after the call waits at most 1 ms for the
+when the turn of the loop in which it came has ended; a time limit does not interrupt that turn). A callback that runs
+in another thread, such as one of another call that runs the loop while this call's waiting thread is queued at the
+gate, gives the result at once. The pass of the loop after the call waits at most 1 ms for the
 gate and is skipped if another thread has it. The node of a waiting thread is unlinked on every way out of
 `enterGate()`, also by an exception (`GateWaitGuard`).
 

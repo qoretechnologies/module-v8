@@ -951,6 +951,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # has returned and it has left the program, so that the pass after the call finds the program free unless
             # another thread uses it
             *hash<auto> first;
+            # the thread that waits for the I/O, once it has started; a callback that runs in another thread, such as
+            # one of another call that runs the loop, gives the result at once, as the waiting thread can get the
+            # program only much later
+            *int waiter;
             # the values are converted here, in the thread that waits for the result while it has the program: the
             # caller does not enter the program again for them, and does not wait for another thread that gets the
             # program next, such as one of an event function (qoretechnologies/qore#10082); an error of a conversion
@@ -990,6 +994,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                         "ex": ex,
                     });
                 }
+                if (gettid() != waiter) {
+                    q.push(first);
+                }
             };
             # best-effort non-blocking pump to drain any I/O that is already complete; the actual wait for
             # completion is driven by the background v.wait() call below.  This must not block: spinOnce() does a
@@ -1025,6 +1032,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                         *JavaScriptEntryLimit wait_limit = api.unlimited
                             ? NOTHING
                             : TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
+                        waiter = gettid();
                         v.wait();
                     } catch (hash<ExceptionInfo> ex) {
                         # a call that has its result keeps it; the error of the wait is the result only without one
