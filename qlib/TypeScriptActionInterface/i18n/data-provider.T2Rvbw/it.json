@@ -624,8 +624,8 @@
           "message": "Filtra per venditore assegnato"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "Attiva solo per i lead assegnati al venditore specificato. Lascia vuoto per monitorare tutti gli utenti."
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "Attiva solo per i lead assegnati al venditore specificato. Lascia vuoto per monitorare tutti gli utenti. Le opzioni comprendono al massimo i primi 1000 utenti; per un altro, digita il suo ID."
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -828,8 +828,8 @@
           "message": "Filtra per venditore assegnato"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "Attiva solo per i lead assegnati al venditore specificato. Lascia vuoto per monitorare tutti gli utenti."
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "Attiva solo per i lead assegnati al venditore specificato. Lascia vuoto per monitorare tutti gli utenti. Le opzioni comprendono al massimo i primi 1000 utenti; per un altro, digita il suo ID."
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -1264,8 +1264,8 @@
           "message": "Utente responsabile di questo partner"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "Utente Odoo responsabile della gestione di questo partner."
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Utente Odoo responsabile della gestione di questo partner. Le opzioni comprendono al massimo i primi 1000 utenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro utente."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -1696,8 +1696,8 @@
           "message": "Rappresentante vendite assegnato"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The salesperson assigned to this lead.",
-          "message": "Il venditore assegnato a questo lead."
+          "source": "The salesperson assigned to this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Il venditore assegnato a questo lead. Le opzioni comprendono al massimo i primi 1000 utenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro utente."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",
@@ -4240,8 +4240,8 @@
           "message": "Utente responsabile di questo partner"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "Utente Odoo responsabile della gestione di questo partner."
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Utente Odoo responsabile della gestione di questo partner. Le opzioni comprendono al massimo i primi 1000 utenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro utente."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -4660,8 +4660,8 @@
           "message": "ID del venditore assegnato"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The ID of the user who is assigned as the salesperson for this lead.",
-          "message": "ID dell'utente assegnato come venditore per questo lead."
+          "source": "The ID of the user who is assigned as the salesperson for this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "ID dell'utente assegnato come venditore per questo lead. Le opzioni comprendono al massimo i primi 1000 utenti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro utente."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",

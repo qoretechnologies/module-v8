@@ -1212,6 +1212,7 @@ rest_modifiers: {
       Airtable (bases and records), Asana (projects and tasks), ClickUp (documents and chat channels), Contentful
       (spaces, environments, content types, entries and assets), HubSpot (lists), Patreon (campaigns, members and
       posts), SendGrid (templates) and YouTube (channels, playlists and videos)
+    - so do the users of CopperCRM and Odoo
     - the choices of Airtable (bases), Asana (projects and tasks), Patreon (campaigns, members and posts) and SendGrid
       (templates) have up to 1000 entries; before, they had only the first page of the service
     - Airtable: "list bases" starts at the given offset; before, the offset was ignored

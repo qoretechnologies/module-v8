@@ -62,6 +62,7 @@ const options: TQoreOptions = {
         type: 'number',
       },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmUserAllowedValues,
   },
   contact_type_ids: {
@@ -174,7 +175,7 @@ const SearchPeople = QoreAppCreator.createLocalizedAction<typeof options>({
         path: `people/search`,
         method: 'POST',
         token,
-        ...(obj && { body: withTypedIds(obj, ['ids', 'company_ids']) }),
+        ...(obj && { body: withTypedIds(obj, ['ids', 'assignee_ids', 'company_ids']) }),
       });
 
       const results = response.results || [];

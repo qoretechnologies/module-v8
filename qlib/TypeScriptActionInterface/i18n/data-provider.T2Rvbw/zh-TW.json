@@ -624,8 +624,8 @@
           "message": "依指派的銷售人員篩選"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "僅針對指派給指定銷售人員的線索觸發。留空以監控所有使用者。"
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "僅針對指派給指定銷售人員的線索觸發。留空以監控所有使用者。選項最多包含前 1000 位使用者；如需其他使用者，請輸入其 ID。"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -828,8 +828,8 @@
           "message": "依指派的銷售人員篩選"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "僅針對指派給指定銷售人員的線索觸發。留空以監控所有使用者。"
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "僅針對指派給指定銷售人員的線索觸發。留空以監控所有使用者。選項最多包含前 1000 位使用者；如需其他使用者，請輸入其 ID。"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -1264,8 +1264,8 @@
           "message": "負責此合作夥伴的使用者"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "負責管理此合作夥伴的 Odoo 使用者。"
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "負責管理此合作夥伴的 Odoo 使用者。選項最多包含前 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -1696,8 +1696,8 @@
           "message": "指派銷售人員"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The salesperson assigned to this lead.",
-          "message": "指派給此潛在客戶的業務員。"
+          "source": "The salesperson assigned to this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "指派給此潛在客戶的業務員。選項最多包含前 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",
@@ -4240,8 +4240,8 @@
           "message": "負責此合作夥伴的使用者"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "負責管理此合作夥伴的 Odoo 使用者。"
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "負責管理此合作夥伴的 Odoo 使用者。選項最多包含前 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -4660,8 +4660,8 @@
           "message": "指派銷售人員的 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The ID of the user who is assigned as the salesperson for this lead.",
-          "message": "指派為此潛在客戶銷售人員之使用者的 ID。"
+          "source": "The ID of the user who is assigned as the salesperson for this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "指派為此潛在客戶銷售人員之使用者的 ID。選項最多包含前 1000 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者。"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",

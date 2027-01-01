@@ -69,6 +69,7 @@ const options: TQoreOptions = {
   },
   assignee_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmUserAllowedValues,
   },
   company_id: {
@@ -223,7 +224,7 @@ const UpdatePerson = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const baseFields = withTypedIds<Record<string, any>>(
       omit(obj, ['custom_fields', 'person_id']),
-      ['company_id']
+      ['assignee_id', 'company_id']
     );
 
     const body = {

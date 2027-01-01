@@ -130,7 +130,7 @@ const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
 };
 const APP_VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   AmazonSQS: { opts: { max_messages: 10, wait_time_seconds: 1 } },
-  Odoo: { opts: { partner_id: 7 } },
+  Odoo: { opts: { partner_id: 7, user_id: 8, tag_ids: [9] } },
   Quickbooks: { conn_opts: { instance_type: 'quickbooks' } },
   Shopify: { conn_opts: { shop: 'fixture.myshopify.com' } },
   Twilio: { conn_opts: { username: 'ACfixture', account_sid: 'ACfixture' } },

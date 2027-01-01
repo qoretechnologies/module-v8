@@ -408,8 +408,8 @@
           "message": "指派給此潛在客戶的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2xlYWQ.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The CopperCRM user who will be assigned to manage this lead",
-          "message": "獲指派管理此潛在客戶的 CopperCRM 使用者"
+          "source": "The CopperCRM user who will be assigned to manage this lead. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "獲指派管理此潛在客戶的 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2xlYWQ.option.Y29tcGFueV9uYW1l.display_name": {
           "source": "Company name",
@@ -860,8 +860,8 @@
           "message": "已更新的被指派人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The new CopperCRM user to assign to this lead",
-          "message": "要指派給此潛在客戶的新 CopperCRM 使用者"
+          "source": "The new CopperCRM user to assign to this lead. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "要指派給此潛在客戶的新 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2xlYWQ.option.Y29tcGFueV9uYW1l.display_name": {
           "source": "Company name",
@@ -1356,8 +1356,8 @@
           "message": "指派的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Filter leads by assigned users",
-          "message": "按獲指派的使用者篩選潛在客戶"
+          "source": "Filter leads by assigned users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "按獲指派的使用者篩選潛在客戶。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2xlYWRz.option.c3RhdHVzX2lkcw.display_name": {
           "source": "Statuses",
@@ -1700,8 +1700,8 @@
           "message": "指派給此人的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The CopperCRM user who will be assigned to manage this contact",
-          "message": "將指派負責管理此聯絡人的 CopperCRM 使用者"
+          "source": "The CopperCRM user who will be assigned to manage this contact. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "將指派負責管理此聯絡人的 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.display_name": {
           "source": "Company",
@@ -2180,8 +2180,8 @@
           "message": "已更新的被指派人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The new CopperCRM user to assign to this contact",
-          "message": "指派給此聯絡人的新 CopperCRM 使用者"
+          "source": "The new CopperCRM user to assign to this contact. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "指派給此聯絡人的新 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3BlcnNvbg.option.Y29tcGFueV9pZA.display_name": {
           "source": "Company",
@@ -2624,8 +2624,8 @@
           "message": "指派的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Filter people by assigned users",
-          "message": "按獲指派的使用者篩選人員"
+          "source": "Filter people by assigned users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "按獲指派的使用者篩選人員。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Blb3BsZQ.option.Y29udGFjdF90eXBlX2lkcw.display_name": {
           "source": "Contact types",
@@ -2936,8 +2936,8 @@
           "message": "指派給此任務的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3Rhc2s.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The CopperCRM user who will be assigned to complete this task",
-          "message": "將指派完成此任務的 CopperCRM 使用者"
+          "source": "The CopperCRM user who will be assigned to complete this task. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "將指派完成此任務的 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX3Rhc2s.option.ZHVlX2RhdGU.display_name": {
           "source": "Due date",
@@ -3172,8 +3172,8 @@
           "message": "已更新的被指派人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The new CopperCRM user to assign to this task",
-          "message": "指派給此任務的新 CopperCRM 使用者"
+          "source": "The new CopperCRM user to assign to this task. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "指派給此任務的新 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX3Rhc2s.option.ZHVlX2RhdGU.display_name": {
           "source": "Due date",
@@ -3436,8 +3436,8 @@
           "message": "指派的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Filter tasks by assigned users",
-          "message": "按被指派的使用者篩選任務"
+          "source": "Filter tasks by assigned users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "按被指派的使用者篩選任務。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX3Rhc2tz.option.c3RhdHVzZXM.display_name": {
           "source": "Statuses",
@@ -3744,8 +3744,8 @@
           "message": "指派給此公司的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The CopperCRM user who will be assigned to manage this company",
-          "message": "獲指派管理此公司的 CopperCRM 使用者"
+          "source": "The CopperCRM user who will be assigned to manage this company. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "獲指派管理此公司的 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX2NvbXBhbnk.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -4128,8 +4128,8 @@
           "message": "已更新的被指派人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The new CopperCRM user to assign to this company",
-          "message": "要指派給此公司的新 CopperCRM 使用者"
+          "source": "The new CopperCRM user to assign to this company. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "要指派給此公司的新 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX2NvbXBhbnk.option.Y29udGFjdF90eXBlX2lk.display_name": {
           "source": "Contact type",
@@ -4528,8 +4528,8 @@
           "message": "指派的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Filter companies by assigned users",
-          "message": "按獲指派的使用者篩選公司"
+          "source": "Filter companies by assigned users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "按獲指派的使用者篩選公司。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX2NvbXBhbmllcw.option.Y29udGFjdF90eXBlX2lkcw.display_name": {
           "source": "Contact types",
@@ -4776,8 +4776,8 @@
           "message": "指派給此機會的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The CopperCRM user who will be assigned to manage this opportunity",
-          "message": "獲指派管理此機會的 CopperCRM 使用者"
+          "source": "The CopperCRM user who will be assigned to manage this opportunity. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "獲指派管理此機會的 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.Y3JlYXRlX29wcG9ydHVuaXR5.option.Y2xvc2VfZGF0ZQ.display_name": {
           "source": "Close date",
@@ -5048,8 +5048,8 @@
           "message": "已更新的被指派人"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWQ.desc": {
-          "source": "The new CopperCRM user to assign to this opportunity",
-          "message": "要指派給此商機的新 CopperCRM 使用者"
+          "source": "The new CopperCRM user to assign to this opportunity. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user",
+          "message": "要指派給此商機的新 CopperCRM 使用者。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他使用者"
         },
         "app.Q29wcGVyQ3Jt.action.dXBkYXRlX29wcG9ydHVuaXR5.option.Y2xvc2VfZGF0ZQ.display_name": {
           "source": "Close date",
@@ -5416,8 +5416,8 @@
           "message": "指派的使用者"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Filter opportunities by assigned users",
-          "message": "按指派的使用者篩選商機"
+          "source": "Filter opportunities by assigned users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "按指派的使用者篩選商機。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.c2VhcmNoX29wcG9ydHVuaXRpZXM.option.Y29tcGFueV9pZHM.display_name": {
           "source": "Companies",
@@ -5872,8 +5872,8 @@
           "message": "依指派對象篩選"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Only trigger for leads assigned to these users",
-          "message": "僅針對指派給這些使用者的潛在客戶觸發"
+          "source": "Only trigger for leads assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "僅針對指派給這些使用者的潛在客戶觸發。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2xlYWQ.option.c3RhdHVzX2lkcw.display_name": {
           "source": "Statuses",
@@ -6192,8 +6192,8 @@
           "message": "依指派對象篩選"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Only trigger for people assigned to these users",
-          "message": "僅針對指派給這些使用者的個人觸發"
+          "source": "Only trigger for people assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "僅針對指派給這些使用者的個人觸發。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3BlcnNvbg.option.Y29udGFjdF90eXBlX2lkcw.display_name": {
           "source": "Contact types",
@@ -6424,8 +6424,8 @@
           "message": "依指派對象篩選"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Only trigger for opportunities assigned to these users",
-          "message": "僅針對指派給這些使用者的商機觸發"
+          "source": "Only trigger for opportunities assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "僅針對指派給這些使用者的商機觸發。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X29wcG9ydHVuaXR5.option.Y29tcGFueV9pZHM.display_name": {
           "source": "Companies",
@@ -6760,8 +6760,8 @@
           "message": "依指派對象篩選"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Only trigger for companies assigned to these users",
-          "message": "僅針對分配給這些使用者的公司觸發"
+          "source": "Only trigger for companies assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "僅針對分配給這些使用者的公司觸發。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X2NvbXBhbnk.option.Y29udGFjdF90eXBlX2lkcw.display_name": {
           "source": "Contact types",
@@ -7004,8 +7004,8 @@
           "message": "依指派對象篩選"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.YXNzaWduZWVfaWRz.desc": {
-          "source": "Only trigger for tasks assigned to these users",
-          "message": "僅針對指派給這些使用者的任務觸發"
+          "source": "Only trigger for tasks assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID",
+          "message": "僅針對指派給這些使用者的任務觸發。選項最多包含前 600 位使用者；如需其他使用者，請輸入其 ID"
         },
         "app.Q29wcGVyQ3Jt.action.bmV3X3Rhc2s.option.c3RhdHVzZXM.display_name": {
           "source": "Statuses",

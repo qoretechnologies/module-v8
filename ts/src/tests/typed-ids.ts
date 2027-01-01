@@ -180,12 +180,14 @@ const ODOO_RECORD = {
   picked: false,
 };
 const ODOO_FIELDS = Object.fromEntries(
-  [...Object.keys(ODOO_RECORD), 'active', 'is_company', 'parent_id', 'partner_id', 'user_id'].map(
-    (name) => [
-      name,
-      name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
-    ]
-  )
+  [
+    ...Object.keys(ODOO_RECORD),
+    ...['active', 'is_company', 'parent_id', 'partner_id', 'user_id', 'team_id', 'stage_id'],
+    ...['priority', 'probability', 'date_deadline'],
+  ].map((name) => [
+    name,
+    name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
+  ])
 );
 
 const CONTENTFUL_LOCALES = { items: [{ code: 'en-US', default: true }], total: 1 };
@@ -1450,10 +1452,22 @@ const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
       says: 'The list of choices has at most the first 1000 environments; for another one, type its ID',
     },
   },
+  coppercrm: {
+    getCopperCrmUserAllowedValues: {
+      limit: 600,
+      says: 'The list of choices has at most the first 600 users; for another one, type its ID',
+    },
+  },
   front: {
     getFrontInboxAllowedValues: {
       limit: 500,
       says: 'The list of choices has at most the first 500 inboxes; for another one, type its ID',
+    },
+  },
+  odoo: {
+    getOdooUserIdAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 users; for another one, type its ID',
     },
   },
   youtube: {
@@ -1485,12 +1499,18 @@ const EMPTY_REFUSED = new Set([
 
 /** What an update sends for an empty value that takes the item off */
 const EMPTY_SENT: Record<string, string> = {
+  'coppercrm/update_company/assignee_id': '"assignee_id":null',
   'coppercrm/update_company/primary_contact_id': '"primary_contact_id":null',
+  'coppercrm/update_lead/assignee_id': '"assignee_id":null',
+  'coppercrm/update_opportunity/assignee_id': '"assignee_id":null',
   'coppercrm/update_opportunity/company_id': '"company_id":null',
   'coppercrm/update_opportunity/primary_contact_id': '"primary_contact_id":null',
+  'coppercrm/update_person/assignee_id': '"assignee_id":null',
   'coppercrm/update_person/company_id': '"company_id":null',
+  'coppercrm/update_task/assignee_id': '"assignee_id":null',
   'front/update_conversation_assignee/assigneeId': '"assignee_id":null',
   'odoo/update_partner/relationship_info.parent_id': '"parent_id":false',
+  'odoo/update_partner/relationship_info.user_id': '"user_id":false',
   'sentry/update_issue/assignedTo': '"assignedTo":""',
 };
 

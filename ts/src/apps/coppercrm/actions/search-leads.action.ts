@@ -65,6 +65,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmUserAllowedValues,
   },
   status_ids: {
@@ -159,7 +160,7 @@ const SearchLeads = QoreAppCreator.createLocalizedAction<typeof options>({
         path: `leads/search`,
         method: 'POST',
         token,
-        ...(obj && { body: withTypedIds(obj, ['ids']) }),
+        ...(obj && { body: withTypedIds(obj, ['ids', 'assignee_ids']) }),
       });
 
       const formattedLeads = await mapCopperCrmRecordsCustomFieldsResponseArray({

@@ -170,7 +170,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Assigned user',
                 shortDesc: 'User responsible for this partner',
-                longDesc: 'Odoo user responsible for managing this partner.',
+                longDesc:
+                  'Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
             },
           },
@@ -374,7 +375,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Assigned user',
                 shortDesc: 'User responsible for this partner',
-                longDesc: 'Odoo user responsible for managing this partner.',
+                longDesc:
+                  'Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
             },
           },
@@ -591,7 +593,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Salesperson',
                 shortDesc: 'ID of the assigned salesperson',
-                longDesc: 'The ID of the user who is assigned as the salesperson for this lead.',
+                longDesc:
+                  'The ID of the user who is assigned as the salesperson for this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
               team_id: {
                 displayName: 'Sales team',
@@ -1158,7 +1161,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Salesperson',
                 shortDesc: 'Assigned salesperson',
-                longDesc: 'The salesperson assigned to this lead.',
+                longDesc:
+                  'The salesperson assigned to this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
               team_id: {
                 displayName: 'Sales team',
@@ -1971,7 +1975,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Salesperson',
           shortDesc: 'Filter by assigned salesperson',
           longDesc:
-            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.',
+            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.',
         },
         stage_id: {
           displayName: 'Stage',
@@ -2016,7 +2020,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Salesperson',
           shortDesc: 'Filter by assigned salesperson',
           longDesc:
-            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.',
+            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.',
         },
         stage_id: {
           displayName: 'Stage',

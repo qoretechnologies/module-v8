@@ -89,6 +89,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmUserAllowedValues,
   },
   company_ids: {
@@ -243,6 +244,7 @@ const SearchOpportunities = QoreAppCreator.createLocalizedAction<typeof options>
     try {
       const formattedObj = withTypedIds<Record<string, any>>({ ...obj }, [
         'ids',
+        'assignee_ids',
         'company_ids',
         'primary_contact_ids',
       ]);

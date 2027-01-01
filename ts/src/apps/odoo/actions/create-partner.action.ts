@@ -126,6 +126,7 @@ const options = {
         },
         user_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooUserIdAllowedValues,
         },
       },
@@ -199,6 +200,7 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       obj?.relationship_info?.parent_id,
       'relationship_info.parent_id'
     );
+    const userId = getOptionalOdooId(obj?.relationship_info?.user_id, 'relationship_info.user_id');
     const connection = getOdooConnection(context);
 
     try {
@@ -243,9 +245,8 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (obj?.relationship_info) {
-        const { user_id } = obj.relationship_info;
         if (parentId) partnerData.parent_id = parentId;
-        if (user_id) partnerData.user_id = user_id;
+        if (userId) partnerData.user_id = userId;
       }
 
       if (partnerData.title !== undefined) {

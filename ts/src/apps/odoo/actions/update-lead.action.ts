@@ -105,6 +105,7 @@ const options = {
       fields: {
         user_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooUserIdAllowedValues,
         },
         team_id: {
@@ -251,6 +252,7 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
     });
     const id = getOdooId(lead_id, 'lead_id');
     const partnerId = getOptionalOdooId(obj?.partner_id, 'partner_id');
+    const userId = getOptionalOdooId(obj?.sales_info?.user_id, 'sales_info.user_id');
     const connection = getOdooConnection(context);
 
     try {
@@ -292,8 +294,8 @@ const updateLead = QoreAppCreator.createLocalizedAction<typeof options>({
       }
 
       if (obj?.sales_info) {
-        const { user_id, team_id, stage_id, priority, probability, date_deadline } = obj.sales_info;
-        if (user_id) leadData.user_id = user_id;
+        const { team_id, stage_id, priority, probability, date_deadline } = obj.sales_info;
+        if (userId) leadData.user_id = userId;
         if (team_id) leadData.team_id = team_id;
         if (stage_id) leadData.stage_id = stage_id;
         if (priority) leadData.priority = priority;

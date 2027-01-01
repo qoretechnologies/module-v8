@@ -624,8 +624,8 @@
           "message": "할당된 영업 담당자별 필터링"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요."
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -828,8 +828,8 @@
           "message": "할당된 영업 담당자별 필터링"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요."
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -1264,8 +1264,8 @@
           "message": "이 파트너에 대한 책임 있는 사용자"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "이 파트너를 관리하는 Odoo 사용자."
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 파트너를 관리하는 Odoo 사용자. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -1696,8 +1696,8 @@
           "message": "할당된 영업사원"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The salesperson assigned to this lead.",
-          "message": "이 리드에 할당된 영업사원."
+          "source": "The salesperson assigned to this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 리드에 할당된 영업사원. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",
@@ -4240,8 +4240,8 @@
           "message": "이 파트너에 대한 책임 있는 사용자"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "이 파트너를 관리하는 Odoo 사용자."
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 파트너를 관리하는 Odoo 사용자. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -4660,8 +4660,8 @@
           "message": "할당된 영업 담당자의 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The ID of the user who is assigned as the salesperson for this lead.",
-          "message": "이 리드의 영업 담당자로 지정된 사용자의 ID입니다."
+          "source": "The ID of the user who is assigned as the salesperson for this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 리드의 영업 담당자로 지정된 사용자의 ID입니다. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",
