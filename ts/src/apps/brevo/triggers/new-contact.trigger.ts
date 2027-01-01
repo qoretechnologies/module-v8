@@ -5,6 +5,7 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { BREVO_APP_NAME, BrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoListAllowedValues } from '../helpers/get-list-allowed-values';
+import { optionalNumbers } from '../helpers/typed-id';
 
 const BrevoNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
   app: BREVO_APP_NAME,
@@ -17,6 +18,7 @@ const BrevoNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
         element_type: 'number',
       },
       required: false,
+      element_allowed_values_creatable: true,
       get_element_allowed_values: getBrevoListAllowedValues,
     },
   },
@@ -27,7 +29,7 @@ const BrevoNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: BrevoError,
     });
 
-    const listIds = context?.opts?.listIds;
+    const listIds = optionalNumbers(context?.opts?.listIds, 'listIds');
 
     const getItems = () => {
       return fetchLatestContacts(token, listIds);
@@ -49,7 +51,7 @@ const BrevoNewContactTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: BrevoError,
     });
 
-    const listIds = context?.opts?.listIds;
+    const listIds = optionalNumbers(context?.opts?.listIds, 'listIds');
     const contacts = await fetchLatestContacts(token, listIds);
 
     return contacts?.length > 0 ? contacts[0] : null;

@@ -384,8 +384,8 @@
           "message": "要將聯絡人加入的清單"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to automatically add the contact to upon creation.",
-          "message": "建立聯絡人時要自動將其加入的清單 ID 陣列。"
+          "source": "Array of list IDs to automatically add the contact to upon creation. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "建立聯絡人時要自動將其加入的清單 ID 陣列。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -444,8 +444,8 @@
           "message": "要刪除的聯絡人"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "要永久刪除的聯絡人唯一識別碼。可以是電子郵件地址、聯絡人 ID、電話號碼、外部 ID、WhatsApp ID 或市話號碼。"
+          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要永久刪除的聯絡人唯一識別碼。可以是電子郵件地址、聯絡人 ID、電話號碼、外部 ID、WhatsApp ID 或市話號碼。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -468,8 +468,8 @@
           "message": "聯絡人識別碼（電子郵件、ID、電話等）"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number.",
-          "message": "聯絡人的唯一識別碼。可以是電子郵件地址、聯絡人 ID、電話號碼 (SMS)、外部 ID、WhatsApp ID 或市話號碼。"
+          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "聯絡人的唯一識別碼。可以是電子郵件地址、聯絡人 ID、電話號碼 (SMS)、外部 ID、WhatsApp ID 或市話號碼。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -536,8 +536,8 @@
           "message": "依清單成員資格篩選聯絡人"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned.",
-          "message": "用於篩選聯絡人的清單 ID 陣列。僅返回屬於這些清單的聯絡人。"
+          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "用於篩選聯絡人的清單 ID 陣列。僅返回屬於這些清單的聯絡人。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -596,8 +596,8 @@
           "message": "要更新的聯絡人"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "要更新之聯絡人的唯一識別碼。可以是電子郵件地址、聯絡人 ID、電話號碼、外部 ID、WhatsApp ID 或市話號碼。"
+          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要更新之聯絡人的唯一識別碼。可以是電子郵件地址、聯絡人 ID、電話號碼、外部 ID、WhatsApp ID 或市話號碼。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "New email address",
@@ -632,8 +632,8 @@
           "message": "要將聯絡人加入的清單"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to add the contact to.",
-          "message": "要將聯絡人加入的清單 ID 陣列。"
+          "source": "Array of list IDs to add the contact to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "要將聯絡人加入的清單 ID 陣列。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.display_name": {
           "source": "Remove from lists",
@@ -644,8 +644,8 @@
           "message": "要自其移除聯絡人的清單"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.desc": {
-          "source": "Array of list IDs to remove the contact from.",
-          "message": "要將聯絡人自其移除的清單 ID 陣列。"
+          "source": "Array of list IDs to remove the contact from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "要將聯絡人自其移除的清單 ID 陣列。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -760,8 +760,8 @@
           "message": "目標清單"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to add contacts to.",
-          "message": "要將聯絡人新增至其中的清單唯一識別碼。"
+          "source": "Unique identifier of the list to add contacts to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "要將聯絡人新增至其中的清單唯一識別碼。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -784,8 +784,8 @@
           "message": "要新增的聯絡人 ID"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.aWRz.desc": {
-          "source": "Array of contact IDs to add to the list.",
-          "message": "要新增至清單的聯絡人 ID 陣列。"
+          "source": "Array of contact IDs to add to the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要新增至清單的聯絡人 ID 陣列。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create list",
@@ -820,8 +820,8 @@
           "message": "要在其中建立清單的資料夾"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.option.Zm9sZGVySWQ.desc": {
-          "source": "Folder where the list will be created. Required for list organization.",
-          "message": "將在其中建立清單的資料夾。清單組織管理必填。"
+          "source": "Folder where the list will be created. Required for list organization. The list of choices has at most the first 1000 folders; for another one, type its ID. Check it: a wrong ID can hit another folder.",
+          "message": "將在其中建立清單的資料夾。清單組織管理必填。選項最多包含前 1000 個資料夾；如需其他資料夾，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他資料夾。"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.display_name": {
           "source": "Delete list",
@@ -844,8 +844,8 @@
           "message": "要刪除的清單"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to delete permanently.",
-          "message": "要永久刪除的聯絡人清單唯一識別碼。"
+          "source": "Unique identifier of the contact list to delete permanently. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "要永久刪除的聯絡人清單唯一識別碼。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -868,8 +868,8 @@
           "message": "要取得的清單"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to retrieve details for.",
-          "message": "要取得詳細資訊的聯絡人清單唯一識別碼。"
+          "source": "Unique identifier of the contact list to retrieve details for. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "要取得詳細資訊的聯絡人清單唯一識別碼。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9saXN0cw.display_name": {
           "source": "List all lists",
@@ -948,8 +948,8 @@
           "message": "來源清單"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to remove contacts from.",
-          "message": "要從中移除聯絡人的清單唯一識別碼。"
+          "source": "Unique identifier of the list to remove contacts from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "要從中移除聯絡人的清單唯一識別碼。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -972,8 +972,8 @@
           "message": "要移除的聯絡人 ID"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.aWRz.desc": {
-          "source": "Array of contact IDs to remove from the list.",
-          "message": "要從清單中移除的聯絡人 ID 陣列。"
+          "source": "Array of contact IDs to remove from the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要從清單中移除的聯絡人 ID 陣列。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.YWxs.display_name": {
           "source": "Remove all",
@@ -1008,8 +1008,8 @@
           "message": "要更新的清單"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to update.",
-          "message": "要更新之聯絡人清單的唯一識別碼。"
+          "source": "Unique identifier of the contact list to update. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "要更新之聯絡人清單的唯一識別碼。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他清單。"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bmFtZQ.display_name": {
           "source": "New name",
@@ -1092,8 +1092,8 @@
           "message": "將聯絡人連結至公司"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company.",
-          "message": "要與此公司關聯的聯絡人 ID 陣列。"
+          "source": "Array of contact IDs to associate with this company. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要與此公司關聯的聯絡人 ID 陣列。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1232,8 +1232,8 @@
           "message": "連結至聯絡人的公司"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific contact.",
-          "message": "篩選與特定聯絡人相關聯的公司。"
+          "source": "Filter companies that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "篩選與特定聯絡人相關聯的公司。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1340,8 +1340,8 @@
           "message": "更新聯絡人關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
-          "message": "要與此公司關聯的聯絡人 ID 陣列。新增連結；現有連結會保留。"
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要與此公司關聯的聯絡人 ID 陣列。新增連結；現有連結會保留。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1400,8 +1400,8 @@
           "message": "將聯絡人連結至交易"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal.",
-          "message": "要與此交易關聯的聯絡人 ID 陣列。"
+          "source": "Array of contact IDs to associate with this deal. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要與此交易關聯的聯絡人 ID 陣列。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1528,8 +1528,8 @@
           "message": "連結至聯絡人的交易"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter deals that are associated with a specific contact.",
-          "message": "篩選與特定聯絡人關聯的交易。"
+          "source": "Filter deals that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "篩選與特定聯絡人關聯的交易。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by company",
@@ -1612,8 +1612,8 @@
           "message": "更新聯絡人關聯"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
-          "message": "要與此交易關聯的聯絡人 ID 陣列。新增連結；現有連結會保留。"
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "要與此交易關聯的聯絡人 ID 陣列。新增連結；現有連結會保留。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他聯絡人。"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1648,8 +1648,8 @@
           "message": "僅針對連結至聯絡人的公司觸發"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact.",
-          "message": "選填篩選器，僅在建立與指定聯絡人連結的公司時觸發。"
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "選填篩選器，僅在建立與指定聯絡人連結的公司時觸發。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1696,8 +1696,8 @@
           "message": "僅針對特定清單觸發"
         },
         "app.QnJldm8.action.bmV3X2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts.",
-          "message": "選填篩選器，僅在指定的清單中建立聯絡人時觸發。如果留空，則會針對所有新聯絡人觸發。"
+          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "選填篩選器，僅在指定的清單中建立聯絡人時觸發。如果留空，則會針對所有新聯絡人觸發。選項最多包含前 1000 個清單；如需其他清單，請輸入其 ID。"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -1720,8 +1720,8 @@
           "message": "僅針對連結至聯絡人的交易觸發"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts.",
-          "message": "選填篩選器，僅在建立與指定聯絡人連結的交易時觸發。"
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "選填篩選器，僅在建立與指定聯絡人連結的交易時觸發。選項最多包含前 1000 位聯絡人；如需其他聯絡人，請輸入其 ID。"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by companies",

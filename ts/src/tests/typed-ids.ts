@@ -504,8 +504,15 @@ const SERVICES: Record<string, IService> = {
     typed: ({ path: [name] }) => nameId(`${name}/typed-1`),
   },
   brevo: {
-    page: ({ searchParams }) => {
+    page: ({ pathname, searchParams }) => {
       const limit = Number(searchParams.get('limit') ?? 1000);
+      const kind = /\/contacts\/(lists|folders)$/.exec(pathname)?.[1];
+      if (kind) {
+        return { [kind]: page(Number(searchParams.get('offset')), limit), count: 5000 };
+      }
+      if (pathname.endsWith('/contacts')) {
+        return { contacts: page(0, limit).map((item) => ({ ...item, attributes: {} })) };
+      }
       return {
         items: page(0, limit).map((item) => ({
           id: `b${item.id}`,
@@ -514,6 +521,7 @@ const SERVICES: Record<string, IService> = {
       };
     },
     answer: () => ({ id: '1', items: [{ id: '1', attributes: {} }], count: 1 }),
+    opts: { emails: ['u@example.com'] },
   },
   'business-central': {
     page: ({ searchParams }) => ({
@@ -1450,6 +1458,12 @@ const OPTIONAL_DONE = [
 });
 /** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
 const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
+  brevo: {
+    getBrevoContactAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 contacts; for another one, type its ID',
+    },
+  },
   contentful: {
     getContentfulEnvironmentAllowedValues: {
       limit: 1000,

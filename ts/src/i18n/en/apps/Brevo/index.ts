@@ -37,7 +37,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Contact identifier',
           shortDesc: 'Contact identifier (email, ID, phone, etc.)',
           longDesc:
-            'Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number.',
+            'Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID.',
         },
       },
     },
@@ -61,7 +61,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listIds: {
           displayName: 'List IDs',
           shortDesc: 'Lists to add contact to',
-          longDesc: 'Array of list IDs to automatically add the contact to upon creation.',
+          longDesc:
+            'Array of list IDs to automatically add the contact to upon creation. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         emailBlacklisted: {
           displayName: 'Email blacklisted',
@@ -92,7 +93,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Contact identifier',
           shortDesc: 'Contact to update',
           longDesc:
-            'Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.',
+            'Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
         email: {
           displayName: 'New email address',
@@ -107,12 +108,14 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listIds: {
           displayName: 'Add to lists',
           shortDesc: 'Lists to add contact to',
-          longDesc: 'Array of list IDs to add the contact to.',
+          longDesc:
+            'Array of list IDs to add the contact to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         unlinkListIds: {
           displayName: 'Remove from lists',
           shortDesc: 'Lists to remove contact from',
-          longDesc: 'Array of list IDs to remove the contact from.',
+          longDesc:
+            'Array of list IDs to remove the contact from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         emailBlacklisted: {
           displayName: 'Email blacklisted',
@@ -158,7 +161,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Filter by lists',
           shortDesc: 'Filter contacts by list membership',
           longDesc:
-            'Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned.',
+            'Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned. The list of choices has at most the first 1000 lists; for another one, type its ID.',
         },
         filter: {
           displayName: 'Attribute filter',
@@ -192,7 +195,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listId: {
           displayName: 'List ID',
           shortDesc: 'List to retrieve',
-          longDesc: 'Unique identifier of the contact list to retrieve details for.',
+          longDesc:
+            'Unique identifier of the contact list to retrieve details for. The list of choices has at most the first 1000 lists; for another one, type its ID.',
         },
       },
     },
@@ -211,7 +215,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         folderId: {
           displayName: 'Folder',
           shortDesc: 'Folder to create list in',
-          longDesc: 'Folder where the list will be created. Required for list organization.',
+          longDesc:
+            'Folder where the list will be created. Required for list organization. The list of choices has at most the first 1000 folders; for another one, type its ID. Check it: a wrong ID can hit another folder.',
         },
       },
     },
@@ -224,7 +229,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listId: {
           displayName: 'List ID',
           shortDesc: 'List to update',
-          longDesc: 'Unique identifier of the contact list to update.',
+          longDesc:
+            'Unique identifier of the contact list to update. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         name: {
           displayName: 'New name',
@@ -248,7 +254,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listId: {
           displayName: 'List ID',
           shortDesc: 'List to delete',
-          longDesc: 'Unique identifier of the contact list to delete permanently.',
+          longDesc:
+            'Unique identifier of the contact list to delete permanently. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
       },
     },
@@ -310,7 +317,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listId: {
           displayName: 'List ID',
           shortDesc: 'Target list',
-          longDesc: 'Unique identifier of the list to add contacts to.',
+          longDesc:
+            'Unique identifier of the list to add contacts to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         emails: {
           displayName: 'Email addresses',
@@ -320,7 +328,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         ids: {
           displayName: 'Contact IDs',
           shortDesc: 'Contact IDs to add',
-          longDesc: 'Array of contact IDs to add to the list.',
+          longDesc:
+            'Array of contact IDs to add to the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
       },
     },
@@ -334,7 +343,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         listId: {
           displayName: 'List ID',
           shortDesc: 'Source list',
-          longDesc: 'Unique identifier of the list to remove contacts from.',
+          longDesc:
+            'Unique identifier of the list to remove contacts from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.',
         },
         emails: {
           displayName: 'Email addresses',
@@ -344,7 +354,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         ids: {
           displayName: 'Contact IDs',
           shortDesc: 'Contact IDs to remove',
-          longDesc: 'Array of contact IDs to remove from the list.',
+          longDesc:
+            'Array of contact IDs to remove from the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
         all: {
           displayName: 'Remove all',
@@ -399,7 +410,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedContactsIds: {
           displayName: 'Associated contacts',
           shortDesc: 'Link contacts to company',
-          longDesc: 'Array of contact IDs to associate with this company.',
+          longDesc:
+            'Array of contact IDs to associate with this company. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
         linkedDeals: {
           displayName: 'Associated deals',
@@ -437,7 +449,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Associated contacts',
           shortDesc: 'Update contact associations',
           longDesc:
-            'Array of contact IDs to associate with this company. Adds links; existing ones stay.',
+            'Array of contact IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
         linkedDeals: {
           displayName: 'Associated deals',
@@ -477,7 +489,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedContactsId: {
           displayName: 'Filter by contact',
           shortDesc: 'Companies linked to contact',
-          longDesc: 'Filter companies that are associated with a specific contact.',
+          longDesc:
+            'Filter companies that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.',
         },
         linkedDealsId: {
           displayName: 'Filter by deal',
@@ -543,7 +556,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedContactsIds: {
           displayName: 'Associated contacts',
           shortDesc: 'Link contacts to deal',
-          longDesc: 'Array of contact IDs to associate with this deal.',
+          longDesc:
+            'Array of contact IDs to associate with this deal. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
         linkedCompaniesIds: {
           displayName: 'Associated companies',
@@ -581,7 +595,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Associated contacts',
           shortDesc: 'Update contact associations',
           longDesc:
-            'Array of contact IDs to associate with this deal. Adds links; existing ones stay.',
+            'Array of contact IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
         linkedCompaniesIds: {
           displayName: 'Associated companies',
@@ -616,7 +630,8 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
         linkedContactsId: {
           displayName: 'Filter by contact',
           shortDesc: 'Deals linked to contact',
-          longDesc: 'Filter deals that are associated with a specific contact.',
+          longDesc:
+            'Filter deals that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.',
         },
         linkedCompaniesId: {
           displayName: 'Filter by company',
@@ -642,7 +657,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Contact identifier',
           shortDesc: 'Contact to delete',
           longDesc:
-            'Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.',
+            'Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.',
         },
       },
     },
@@ -690,7 +705,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Filter by lists',
           shortDesc: 'Only trigger for specific lists',
           longDesc:
-            'Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts.',
+            'Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts. The list of choices has at most the first 1000 lists; for another one, type its ID.',
         },
       },
     },
@@ -705,7 +720,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Filter by contact',
           shortDesc: 'Only trigger for companies linked to contact',
           longDesc:
-            'Optional filter to only trigger when companies are created that are linked to the specified contact.',
+            'Optional filter to only trigger when companies are created that are linked to the specified contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.',
         },
         linkedDealsId: {
           displayName: 'Filter by deal',
@@ -726,7 +741,7 @@ Your Brevo API key starting with \`xkeysib-\`. This key authenticates all API re
           displayName: 'Filter by contacts',
           shortDesc: 'Only trigger for deals linked to contacts',
           longDesc:
-            'Optional filter to only trigger when deals are created that are linked to the specified contacts.',
+            'Optional filter to only trigger when deals are created that are linked to the specified contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID.',
         },
         linkedCompaniesId: {
           displayName: 'Filter by companies',

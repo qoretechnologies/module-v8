@@ -5,6 +5,7 @@ import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAttributeOptionsTypeWithAllowedValues } from '../helpers/get-contact-attributes-allowed-values';
 import { getBrevoListAllowedValues } from '../helpers/get-list-allowed-values';
+import { optionalNumbers } from '../helpers/typed-id';
 
 const action = 'create_contact';
 
@@ -22,6 +23,7 @@ const options = {
       type: 'list',
       element_type: 'number',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoListAllowedValues,
     required: false,
   },
@@ -62,6 +64,7 @@ const createContact = QoreAppCreator.createLocalizedAction<typeof options>({
       smsBlacklisted = false,
     } = obj || {};
 
+    const checkedListIds = optionalNumbers(listIds, 'listIds');
     const client = createBrevoClient(token);
 
     const data: CreateContact = {
@@ -70,7 +73,7 @@ const createContact = QoreAppCreator.createLocalizedAction<typeof options>({
       emailBlacklisted,
       ...(attributes && Object.keys(attributes).length && { attributes }),
       ...(extId && { extId }),
-      ...(listIds?.length && { listIds }),
+      ...(checkedListIds?.length && { listIds: checkedListIds }),
     };
 
     try {

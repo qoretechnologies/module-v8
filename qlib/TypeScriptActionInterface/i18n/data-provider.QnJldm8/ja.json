@@ -384,8 +384,8 @@
           "message": "連絡先を追加するリスト"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to automatically add the contact to upon creation.",
-          "message": "作成時に連絡先を自動的に追加するリストIDの配列。"
+          "source": "Array of list IDs to automatically add the contact to upon creation. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "作成時に連絡先を自動的に追加するリストIDの配列。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -444,8 +444,8 @@
           "message": "削除する連絡先"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "永久に削除する連絡先の一意の識別子。メールアドレス、連絡先ID、電話番号、外部ID、WhatsApp ID、または固定電話番号を使用できます。"
+          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "永久に削除する連絡先の一意の識別子。メールアドレス、連絡先ID、電話番号、外部ID、WhatsApp ID、または固定電話番号を使用できます。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -468,8 +468,8 @@
           "message": "連絡先識別子（メール、ID、電話番号など）"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number.",
-          "message": "連絡先の一意の識別子。メールアドレス、連絡先ID、電話番号（SMS）、外部ID、WhatsApp ID、または固定電話番号を使用できます。"
+          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "連絡先の一意の識別子。メールアドレス、連絡先ID、電話番号（SMS）、外部ID、WhatsApp ID、または固定電話番号を使用できます。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -536,8 +536,8 @@
           "message": "リストのメンバーシップで連絡先をフィルター"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned.",
-          "message": "連絡先をフィルタリングするためのリストIDの配列。これらのリストに属する連絡先のみが返されます。"
+          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "連絡先をフィルタリングするためのリストIDの配列。これらのリストに属する連絡先のみが返されます。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -596,8 +596,8 @@
           "message": "更新する連絡先"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "更新する連絡先の一意の識別子。メールアドレス、連絡先ID、電話番号、外部ID、WhatsApp ID、または固定電話番号を指定できます。"
+          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "更新する連絡先の一意の識別子。メールアドレス、連絡先ID、電話番号、外部ID、WhatsApp ID、または固定電話番号を指定できます。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "New email address",
@@ -632,8 +632,8 @@
           "message": "連絡先を追加するリスト"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to add the contact to.",
-          "message": "連絡先を追加するリストIDの配列。"
+          "source": "Array of list IDs to add the contact to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "連絡先を追加するリストIDの配列。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.display_name": {
           "source": "Remove from lists",
@@ -644,8 +644,8 @@
           "message": "連絡先を削除するリスト"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.desc": {
-          "source": "Array of list IDs to remove the contact from.",
-          "message": "連絡先を削除するリストIDの配列。"
+          "source": "Array of list IDs to remove the contact from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "連絡先を削除するリストIDの配列。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -760,8 +760,8 @@
           "message": "対象リスト"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to add contacts to.",
-          "message": "連絡先を追加するリストの一意の識別子。"
+          "source": "Unique identifier of the list to add contacts to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "連絡先を追加するリストの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -784,8 +784,8 @@
           "message": "追加する連絡先ID"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.aWRz.desc": {
-          "source": "Array of contact IDs to add to the list.",
-          "message": "リストに追加する連絡先IDの配列。"
+          "source": "Array of contact IDs to add to the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "リストに追加する連絡先IDの配列。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create list",
@@ -820,8 +820,8 @@
           "message": "リストを作成するフォルダ"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.option.Zm9sZGVySWQ.desc": {
-          "source": "Folder where the list will be created. Required for list organization.",
-          "message": "リストが作成されるフォルダ。リストの整理に必須です。"
+          "source": "Folder where the list will be created. Required for list organization. The list of choices has at most the first 1000 folders; for another one, type its ID. Check it: a wrong ID can hit another folder.",
+          "message": "リストが作成されるフォルダ。リストの整理に必須です。選択肢に表示されるのは最初の 1000 件までのフォルダです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のフォルダに影響することがあります。"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.display_name": {
           "source": "Delete list",
@@ -844,8 +844,8 @@
           "message": "削除するリスト"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to delete permanently.",
-          "message": "永久に削除する連絡先リストの一意の識別子。"
+          "source": "Unique identifier of the contact list to delete permanently. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "永久に削除する連絡先リストの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -868,8 +868,8 @@
           "message": "取得するリスト"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to retrieve details for.",
-          "message": "詳細を取得する連絡先リストの一意の識別子。"
+          "source": "Unique identifier of the contact list to retrieve details for. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "詳細を取得する連絡先リストの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bGlzdF9saXN0cw.display_name": {
           "source": "List all lists",
@@ -948,8 +948,8 @@
           "message": "ソースリスト"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to remove contacts from.",
-          "message": "連絡先を削除するリストの固有識別子。"
+          "source": "Unique identifier of the list to remove contacts from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "連絡先を削除するリストの固有識別子。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -972,8 +972,8 @@
           "message": "削除する連絡先 ID"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.aWRz.desc": {
-          "source": "Array of contact IDs to remove from the list.",
-          "message": "リストから削除する連絡先 ID の配列。"
+          "source": "Array of contact IDs to remove from the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "リストから削除する連絡先 ID の配列。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.YWxs.display_name": {
           "source": "Remove all",
@@ -1008,8 +1008,8 @@
           "message": "更新するリスト"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to update.",
-          "message": "更新する連絡先リストの一意の識別子。"
+          "source": "Unique identifier of the contact list to update. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "更新する連絡先リストの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のリストに影響することがあります。"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bmFtZQ.display_name": {
           "source": "New name",
@@ -1092,8 +1092,8 @@
           "message": "連絡先を会社にリンク"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company.",
-          "message": "この会社に関連付ける連絡先IDの配列。"
+          "source": "Array of contact IDs to associate with this company. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "この会社に関連付ける連絡先IDの配列。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1232,8 +1232,8 @@
           "message": "連絡先にリンクされている会社"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific contact.",
-          "message": "特定の連絡先に関連付けられている会社をフィルタリングします。"
+          "source": "Filter companies that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "特定の連絡先に関連付けられている会社をフィルタリングします。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1340,8 +1340,8 @@
           "message": "連絡先の関連付けを更新"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
-          "message": "この会社に関連付ける連絡先IDの配列。リンクを追加します。既存のリンクはそのまま残ります。"
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "この会社に関連付ける連絡先IDの配列。リンクを追加します。既存のリンクはそのまま残ります。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1400,8 +1400,8 @@
           "message": "連絡先を取引にリンク"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal.",
-          "message": "この取引に関連付ける連絡先IDの配列。"
+          "source": "Array of contact IDs to associate with this deal. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "この取引に関連付ける連絡先IDの配列。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1528,8 +1528,8 @@
           "message": "連絡先にリンクされた取引"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter deals that are associated with a specific contact.",
-          "message": "特定の連絡先に関連付けられている取引をフィルタリングします。"
+          "source": "Filter deals that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "特定の連絡先に関連付けられている取引をフィルタリングします。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by company",
@@ -1612,8 +1612,8 @@
           "message": "連絡先の関連付けを更新"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
-          "message": "この案件に関連付ける連絡先IDの配列。リンクを追加します。既存のリンクはそのまま残ります。"
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "この案件に関連付ける連絡先IDの配列。リンクを追加します。既存のリンクはそのまま残ります。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のコンタクトに影響することがあります。"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1648,8 +1648,8 @@
           "message": "連絡先にリンクされた会社のみトリガー"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact.",
-          "message": "指定した連絡先にリンクされている会社が作成された場合にのみトリガーするオプションのフィルター。"
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "指定した連絡先にリンクされている会社が作成された場合にのみトリガーするオプションのフィルター。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1696,8 +1696,8 @@
           "message": "特定のリストのみトリガー"
         },
         "app.QnJldm8.action.bmV3X2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts.",
-          "message": "指定したリストに連絡先が作成された場合にのみトリガーするオプションのフィルター。空の場合、すべての新しい連絡先でトリガーします。"
+          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "指定したリストに連絡先が作成された場合にのみトリガーするオプションのフィルター。空の場合、すべての新しい連絡先でトリガーします。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -1720,8 +1720,8 @@
           "message": "連絡先にリンクされた取引のみトリガー"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts.",
-          "message": "指定した連絡先にリンクされている取引が作成された場合にのみトリガーするオプションのフィルター。"
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "指定した連絡先にリンクされている取引が作成された場合にのみトリガーするオプションのフィルター。選択肢に表示されるのは最初の 1000 件までのコンタクトです。それ以外は ID を入力してください。"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by companies",

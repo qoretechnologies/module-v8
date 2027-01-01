@@ -384,8 +384,8 @@
           "message": "연락처를 추가할 목록"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to automatically add the contact to upon creation.",
-          "message": "생성 시 연락처를 자동으로 추가할 목록 ID의 배열입니다."
+          "source": "Array of list IDs to automatically add the contact to upon creation. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "생성 시 연락처를 자동으로 추가할 목록 ID의 배열입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -444,8 +444,8 @@
           "message": "삭제할 연락처"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "영구적으로 삭제할 연락처의 고유 식별자입니다. 이메일 주소, 연락처 ID, 전화번호, 외부 ID, WhatsApp ID 또는 유선 전화번호일 수 있습니다."
+          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "영구적으로 삭제할 연락처의 고유 식별자입니다. 이메일 주소, 연락처 ID, 전화번호, 외부 ID, WhatsApp ID 또는 유선 전화번호일 수 있습니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -468,8 +468,8 @@
           "message": "연락처 식별자(이메일, ID, 전화번호 등)"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number.",
-          "message": "연락처의 고유 식별자입니다. 이메일 주소, 연락처 ID, 전화번호(SMS), 외부 ID, WhatsApp ID 또는 유선 전화번호일 수 있습니다."
+          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "연락처의 고유 식별자입니다. 이메일 주소, 연락처 ID, 전화번호(SMS), 외부 ID, WhatsApp ID 또는 유선 전화번호일 수 있습니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요."
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -536,8 +536,8 @@
           "message": "목록 멤버십별 연락처 필터링"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned.",
-          "message": "연락처를 필터링할 목록 ID 배열입니다. 이 목록에 속한 연락처만 반환됩니다."
+          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "연락처를 필터링할 목록 ID 배열입니다. 이 목록에 속한 연락처만 반환됩니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -596,8 +596,8 @@
           "message": "업데이트할 연락처"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "업데이트할 연락처의 고유 식별자입니다. 이메일 주소, 연락처 ID, 전화번호, 외부 ID, WhatsApp ID 또는 유선 전화번호일 수 있습니다."
+          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "업데이트할 연락처의 고유 식별자입니다. 이메일 주소, 연락처 ID, 전화번호, 외부 ID, WhatsApp ID 또는 유선 전화번호일 수 있습니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "New email address",
@@ -632,8 +632,8 @@
           "message": "연락처를 추가할 목록"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to add the contact to.",
-          "message": "연락처를 추가할 목록 ID 배열입니다."
+          "source": "Array of list IDs to add the contact to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "연락처를 추가할 목록 ID 배열입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.display_name": {
           "source": "Remove from lists",
@@ -644,8 +644,8 @@
           "message": "연락처를 제거할 목록"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.desc": {
-          "source": "Array of list IDs to remove the contact from.",
-          "message": "연락처를 제거할 목록 ID 배열입니다."
+          "source": "Array of list IDs to remove the contact from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "연락처를 제거할 목록 ID 배열입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -760,8 +760,8 @@
           "message": "대상 목록"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to add contacts to.",
-          "message": "연락처를 추가할 목록의 고유 식별자입니다."
+          "source": "Unique identifier of the list to add contacts to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "연락처를 추가할 목록의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -784,8 +784,8 @@
           "message": "추가할 연락처 ID"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.aWRz.desc": {
-          "source": "Array of contact IDs to add to the list.",
-          "message": "목록에 추가할 연락처 ID의 배열입니다."
+          "source": "Array of contact IDs to add to the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "목록에 추가할 연락처 ID의 배열입니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create list",
@@ -820,8 +820,8 @@
           "message": "목록을 생성할 폴더"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.option.Zm9sZGVySWQ.desc": {
-          "source": "Folder where the list will be created. Required for list organization.",
-          "message": "목록이 생성될 폴더입니다. 목록 정리에 필요합니다."
+          "source": "Folder where the list will be created. Required for list organization. The list of choices has at most the first 1000 folders; for another one, type its ID. Check it: a wrong ID can hit another folder.",
+          "message": "목록이 생성될 폴더입니다. 목록 정리에 필요합니다. 선택 항목에는 처음 1000개까지의 폴더만 표시됩니다. 다른 폴더는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 폴더에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.display_name": {
           "source": "Delete list",
@@ -844,8 +844,8 @@
           "message": "삭제할 목록"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to delete permanently.",
-          "message": "영구적으로 삭제할 연락처 목록의 고유 식별자입니다."
+          "source": "Unique identifier of the contact list to delete permanently. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "영구적으로 삭제할 연락처 목록의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -868,8 +868,8 @@
           "message": "조회할 목록"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to retrieve details for.",
-          "message": "세부 정보를 조회할 연락처 목록의 고유 식별자입니다."
+          "source": "Unique identifier of the contact list to retrieve details for. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "세부 정보를 조회할 연락처 목록의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QnJldm8.action.bGlzdF9saXN0cw.display_name": {
           "source": "List all lists",
@@ -948,8 +948,8 @@
           "message": "소스 목록"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to remove contacts from.",
-          "message": "연락처를 제거할 목록의 고유 식별자입니다."
+          "source": "Unique identifier of the list to remove contacts from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "연락처를 제거할 목록의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -972,8 +972,8 @@
           "message": "제거할 연락처 ID"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.aWRz.desc": {
-          "source": "Array of contact IDs to remove from the list.",
-          "message": "목록에서 제거할 연락처 ID 배열입니다."
+          "source": "Array of contact IDs to remove from the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "목록에서 제거할 연락처 ID 배열입니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.YWxs.display_name": {
           "source": "Remove all",
@@ -1008,8 +1008,8 @@
           "message": "업데이트할 목록"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to update.",
-          "message": "업데이트할 연락처 목록의 고유 식별자입니다."
+          "source": "Unique identifier of the contact list to update. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "업데이트할 연락처 목록의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 목록에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bmFtZQ.display_name": {
           "source": "New name",
@@ -1092,8 +1092,8 @@
           "message": "회사에 연락처 연결"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company.",
-          "message": "이 회사와 연결할 연락처 ID의 배열입니다."
+          "source": "Array of contact IDs to associate with this company. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "이 회사와 연결할 연락처 ID의 배열입니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1232,8 +1232,8 @@
           "message": "연락처에 연결된 회사"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific contact.",
-          "message": "특정 연락처와 연결된 회사를 필터링합니다."
+          "source": "Filter companies that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "특정 연락처와 연결된 회사를 필터링합니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1340,8 +1340,8 @@
           "message": "연락처 연결 관계 업데이트"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
-          "message": "이 회사와 연결할 연락처 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "이 회사와 연결할 연락처 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1400,8 +1400,8 @@
           "message": "딜에 연락처 연결"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal.",
-          "message": "이 딜과 연결할 연락처 ID의 배열입니다."
+          "source": "Array of contact IDs to associate with this deal. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "이 딜과 연결할 연락처 ID의 배열입니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1528,8 +1528,8 @@
           "message": "연락처에 연결된 거래"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter deals that are associated with a specific contact.",
-          "message": "특정 연락처와 연결된 거래를 필터링합니다."
+          "source": "Filter deals that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "특정 연락처와 연결된 거래를 필터링합니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by company",
@@ -1612,8 +1612,8 @@
           "message": "연락처 연결 관계 업데이트"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
-          "message": "이 거래와 연결할 연락처 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "이 거래와 연결할 연락처 ID 배열입니다. 연결을 추가하며 기존 연결은 그대로 유지됩니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 연락처에 영향을 줄 수 있습니다."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1648,8 +1648,8 @@
           "message": "연락처에 연결된 회사에 대해서만 트리거"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact.",
-          "message": "지정된 연락처에 연결된 회사가 생성될 때만 트리거하는 선택적 필터입니다."
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "지정된 연락처에 연결된 회사가 생성될 때만 트리거하는 선택적 필터입니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1696,8 +1696,8 @@
           "message": "특정 목록에 대해서만 트리거"
         },
         "app.QnJldm8.action.bmV3X2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts.",
-          "message": "지정된 목록에 연락처가 생성될 때만 트리거하는 선택적 필터입니다. 비어 있으면 모든 새 연락처에 대해 트리거됩니다."
+          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "지정된 목록에 연락처가 생성될 때만 트리거하는 선택적 필터입니다. 비어 있으면 모든 새 연락처에 대해 트리거됩니다. 선택 항목에는 처음 1000개까지의 목록만 표시됩니다. 다른 목록은 ID를 입력하세요."
         },
         "app.QnJldm8.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -1720,8 +1720,8 @@
           "message": "연락처에 연결된 거래에 대해서만 트리거"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts.",
-          "message": "지정된 연락처에 연결된 거래가 생성될 때만 트리거하는 선택적 필터입니다."
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "지정된 연락처에 연결된 거래가 생성될 때만 트리거하는 선택적 필터입니다. 선택 항목에는 처음 1000개까지의 연락처만 표시됩니다. 다른 연락처는 ID를 입력하세요."
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by companies",

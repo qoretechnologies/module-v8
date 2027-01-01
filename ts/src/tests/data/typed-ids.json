@@ -125,6 +125,10 @@
       }
     },
     "brevo": {
+      "(identifier)": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contacts; for another one, type its ID"
+      },
       "getBrevoCompanyAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the first 1000 companies; for another one, type its ID"
@@ -132,6 +136,14 @@
       "getBrevoDealAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the first 1000 deals; for another one, type its ID"
+      },
+      "getBrevoFolderAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 folders; for another one, type its ID"
+      },
+      "getBrevoListAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 lists; for another one, type its ID"
       }
     },
     "business-central": {
@@ -642,9 +654,7 @@
     "asana/task_subtask_added/project": "it only chooses the list of the tasks; the request has the task",
     "asana/task_tag_added/project": "it only chooses the list of the tasks; the request has the task"
   },
-  "first_page": {
-    "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"]
-  },
+  "first_page": {},
   "one_answer": {
     "active-campaign": ["getActiveCampaignContactTagAllowedValues"],
     "baserow": ["getBaserowTableAllowedValues", "getBaserowTableFieldNamesAllowedValues"],
@@ -654,11 +664,7 @@
   "others": {
     "airtable": ["getAirtableTableFieldsAllowedValues", "getAirtableTableIdAllowedValues"],
     "bamboohr": ["getCompanyFileCategoriesAllowedValues", "getEmployeeFileCategoriesAllowedValues"],
-    "brevo": [
-      "(identifier)",
-      "getBrevoCompanyAttributesAllowedValues",
-      "getBrevoContactAttributesAllowedValues"
-    ],
+    "brevo": ["getBrevoCompanyAttributesAllowedValues", "getBrevoContactAttributesAllowedValues"],
     "clickup": [
       "getClickUpFolderIdAllowedValues",
       "getClickUpListIdAllowedValues",
@@ -759,7 +765,6 @@
     "zohocrm": ["getZohoCRMTagsAllowedValues"]
   },
   "optional_open": {
-    "brevo": ["getBrevoContactAllowedValues", "getBrevoListAllowedValues"],
     "helpscout": [
       "getHelpScoutOrganizationAllowedValues",
       "getHelpScoutTagAllowedValues",
