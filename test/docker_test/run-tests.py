@@ -80,7 +80,8 @@ NO_CATALOGUE = frozenset((
     "test/tenant-converter-access.qtest", "test/tenant-host-scope.qtest",
     "test/tenant-override-options.qtest", "test/tenant-plain-data-args.qtest", "test/tenant-redirects.qtest",
     "test/tenant-request-callers.qtest", "test/tenant-response-limit.qtest", "test/tenant-response-stream.qtest",
-    "test/tenant-socket-requests.qtest", "test/ts-proxy-thread-control.qtest",
+    "test/tenant-socket-requests.qtest", "test/ts-event-checkpoint-proxy.qtest",
+    "test/ts-proxy-thread-control.qtest", "test/ts-proxy-unanswered.qtest",
     "test/typescript-secret-url-path.qtest", "test/value-list-owner.qtest",
 ))
 CATALOGUE_VARIABLES = ("QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT", "QORE_TYPESCRIPT_ACTION_SCRIPTS",

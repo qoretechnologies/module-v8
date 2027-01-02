@@ -66,6 +66,7 @@ class HookService inherits AbstractHttpRequestHandler {
             AutoLock al(m);
             push requests, request;
             if (refused{request}) {
+                # a search has no ID in its path: its error has the address of the newest webhook, the one looked for
                 *string url = hdr.method != "POST"
                     ? hooks{cx.raw_path.split("/").last()} ?? hooks.lastValue()
                     : parse_json(binary_to_string(binary(body), "UTF-8")).url;

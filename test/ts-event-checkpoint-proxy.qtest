@@ -4,7 +4,6 @@
 # SPDX-License-Identifier: MIT
 # test-platform: macos - event functions in ts-proxy child processes, their event listener threads and sockets
 
-%modern
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires ConnectionProvider
