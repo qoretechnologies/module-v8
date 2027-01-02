@@ -170,4 +170,41 @@ describe('Notion: creating several records', () => {
     expect(error.created).toHaveLength(BATCH_SIZE * 2 - 1);
     expect(error.not_created).toEqual([BATCH_SIZE * 2 + 1]);
   });
+
+  it.each(['', '   '])(
+    'gives a page with a blank ID (%j) as possibly created',
+    async (blankId) => {
+      const stored = new StoredRecords();
+      const { error } = await run(
+        {
+          reply: (method, url, body) => {
+            if (url.includes('/pages') && getName(body) === 'n1') {
+              return {
+                status: 200,
+                body: {
+                  object: 'page',
+                  id: blankId,
+                  created_time: '2027-01-02T10:00:00.000Z',
+                  last_edited_time: '2027-01-02T10:00:00.000Z',
+                  properties: {
+                    Name: {
+                      id: 'title',
+                      type: 'title',
+                      title: [{ plain_text: 'n1', text: { content: 'n1' } }],
+                    },
+                  },
+                },
+              };
+            }
+            return getReply(stored)(method, url, body);
+          },
+        },
+        getNames(2)
+      );
+      expect(error.name).toBe('NotionError');
+      expect(error.message).toContain('record 1: the answer does not give the ID of the record');
+      expect(error.created).toEqual([{ record: 2, id: '1' }]);
+      expect(error.not_created).toEqual([]);
+    }
+  );
 });

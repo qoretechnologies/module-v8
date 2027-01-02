@@ -190,6 +190,25 @@ describe('monday.com: creating several items', () => {
     expect((error as any).not_created).toEqual([1]);
     expect(error!.message).toContain('record 1: The name bad1 is not valid');
   });
+
+  it.each(['', '   '])(
+    'gives an item with a blank ID (%j) as possibly created',
+    async (blankId) => {
+      const { error } = await run(getNames(2), (stored) => ({
+        reply: (method, url, body) => {
+          const reply = getReply(stored)(method, url, body);
+          if (reply) {
+            (reply.body.data as Record<string, any>).createItem0.id = blankId;
+          }
+          return reply;
+        },
+      }));
+      expect(error.name).toBe('MondayError');
+      expect(error.message).toContain('record 1: the answer does not give the ID of the item');
+      expect(error.created).toEqual([{ record: 2, id: '2' }]);
+      expect(error.not_created).toEqual([]);
+    }
+  );
 });
 
 describe('monday.com: server errors', () => {

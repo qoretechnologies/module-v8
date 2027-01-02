@@ -8,7 +8,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { ZendeskError } from '../../constants';
 import { fetchZendeskPaginatedRecords, sendZendeskWrite } from '../constants';
 import { getZendeskFieldToIdToNameMap } from '../get-object-custom-fields';
@@ -210,7 +210,7 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
       }
       const record = data?.custom_object_record;
       const id = record?.id;
-      if (typeof id === 'string' || typeof id === 'number') {
+      if (isUsableCreatedId(id)) {
         creation.created(i + 1, id);
         createdRecords[i] = record;
       } else if (data !== undefined) {
@@ -239,7 +239,7 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
       const job: Partial<TZendeskCreateResponse> | undefined = data?.job_status;
       let results: Awaited<ReturnType<typeof pollZendeskJob>>['results'];
       try {
-        if (typeof job?.id !== 'string' && typeof job?.id !== 'number') {
+        if (!isUsableCreatedId(job?.id)) {
           throw new Error('the answer does not give the job that creates the records');
         }
         ({ results } = await pollZendeskJob({ token, url, jobId: String(job.id) }));
@@ -266,7 +266,7 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
           const text = getZendeskErrorText(result) ?? 'refused';
           isDuplicate ||= isDuplicateError({ message: text });
           creation.refused(place, text);
-        } else if (typeof id === 'string' || typeof id === 'number') {
+        } else if (isUsableCreatedId(id)) {
           creation.created(place, id);
           ids[place - 1] = id;
         } else {

@@ -10,7 +10,7 @@ import { extractPipedriveError, PipedriveError } from '../../constants';
 import { sendPipedriveWrite } from '../client';
 import { pipedriveRecordBody, pipedriveTablePath } from './constants';
 import { omit } from 'lodash';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 
 /**
  * Creates records one after the other
@@ -58,7 +58,7 @@ export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
       }
       const record = data?.data;
       const id = record?.id;
-      if (typeof id === 'string' || typeof id === 'number') {
+      if (isUsableCreatedId(id)) {
         creation.created(i + 1, id);
         created[i] = record;
       } else {

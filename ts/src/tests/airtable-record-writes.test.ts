@@ -250,4 +250,22 @@ describe('Airtable: creating several records', () => {
       'may have been created, look them up before creating them again: 2'
     );
   });
+
+  it('gives an entry with a blank ID as possibly created while preserving confirmed IDs', async () => {
+    const { error, writes } = await run(getNames(2), () => ({
+      reply: () => ({
+        status: 200,
+        body: {
+          records: [
+            { id: 'rec1', createdTime: '2026-01-02T10:00:00.000Z', fields: { Name: 'n1' } },
+            { id: '   ', createdTime: '2026-01-02T10:00:00.000Z', fields: { Name: 'n2' } },
+          ],
+        },
+      }),
+    }));
+    expect(writes).toHaveLength(1);
+    expect(error.created).toEqual([{ record: 1, id: 'rec1' }]);
+    expect(error.not_created).toEqual([]);
+    expect(error.message).toContain('record 2: the answer does not give the ID of the record');
+  });
 });

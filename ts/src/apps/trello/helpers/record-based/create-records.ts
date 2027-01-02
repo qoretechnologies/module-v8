@@ -12,7 +12,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { trelloClient } from '../../client';
 import {
   getCustomFieldsForBoard,
@@ -100,7 +100,7 @@ export const createTrelloRecords: TQoreCreateRecordsFunction = async (ctx, recor
           break;
         }
         const createdCard = data as TrelloCard;
-        if (typeof createdCard?.id !== 'string' || !createdCard.id.trim()) {
+        if (typeof createdCard?.id !== 'string' || !isUsableCreatedId(createdCard.id)) {
           creation.notConfirmed(place, 'the answer does not give the ID of the card');
           break;
         }

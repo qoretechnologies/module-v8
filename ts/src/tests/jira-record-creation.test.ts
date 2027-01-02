@@ -162,4 +162,49 @@ describe('Jira: creating several issues', () => {
     ]);
     expect(error.not_created).toEqual([]);
   });
+
+  it.each([
+    ['an empty ID', '', 'PRJ-1'],
+    ['a blank ID', '   ', 'PRJ-1'],
+    ['an empty key', '1', ''],
+    ['a blank key', '1', '   '],
+  ])(
+    'gives no issue as created and reads no issue when the answer has %s',
+    async (_label, id, key) => {
+      const { error, reads } = await run(['n1', 'bad2'], () => ({
+        reply: () => ({
+          status: 201,
+          body: {
+            issues: [{ id, key, self: '' }],
+            errors: [
+              {
+                status: 400,
+                elementErrors: { errorMessages: ['invalid'], errors: {} },
+                failedElementNumber: 1,
+              },
+            ],
+          },
+        }),
+      }));
+      expect(error.name).toBe('JiraRecordError');
+      expect(error.message).toContain('record 1: the answer does not have a result for each issue');
+      expect(error.created).toEqual([]);
+      expect(error.not_created).toEqual([]);
+      expect(reads.filter((read) => read.includes('/issue/'))).toEqual([]);
+    }
+  );
+
+  it('does not read /issue/ when a single issue answer has an empty key', async () => {
+    const { error, reads } = await run(['n1'], () => ({
+      reply: () => ({
+        status: 201,
+        body: { issues: [{ id: '1', key: '', self: '' }], errors: [] },
+      }),
+    }));
+    expect(error.name).toBe('JiraRecordError');
+    expect(error.message).toContain('record 1: the answer does not have a result for each issue');
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([]);
+    expect(reads.filter((read) => read.includes('/issue/'))).toEqual([]);
+  });
 });

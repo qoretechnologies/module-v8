@@ -200,26 +200,32 @@ describe('Mailchimp: creating several records', () => {
     }
   );
 
-  it('marks a record whose 200 answer omits the ID as possibly created and stops', async () => {
-    const stored = new StoredRecords();
-    const { error, writes } = await run(
-      {
-        reply: (method, url, body) =>
-          getEmail(body) === 'n2'
-            ? { status: 200, body: { email_address: 'n2', status: 'subscribed' } }
-            : getReply(stored)(method, url, body),
-      },
-      getNames(3)
-    );
-    expect(writes).toHaveLength(2);
-    expect(error.name).toBe('MailchimpError');
-    expect(error.message).toContain('record 2: the answer does not give the ID of the record');
-    expect(error.message).toContain(
-      'may have been created, look them up before creating them again: 2'
-    );
-    expect(error.created).toEqual([{ record: 1, id: '1' }]);
-    expect(error.not_created).toEqual([3]);
-  });
+  it.each([
+    ['omits the ID', { email_address: 'n2', status: 'subscribed' }],
+    ['has a blank ID', { id: '   ', email_address: 'n2', status: 'subscribed' }],
+  ])(
+    'marks a record whose 200 answer %s as possibly created and stops',
+    async (_label, badBody) => {
+      const stored = new StoredRecords();
+      const { error, writes } = await run(
+        {
+          reply: (method, url, body) =>
+            getEmail(body) === 'n2'
+              ? { status: 200, body: badBody }
+              : getReply(stored)(method, url, body),
+        },
+        getNames(3)
+      );
+      expect(writes).toHaveLength(2);
+      expect(error.name).toBe('MailchimpError');
+      expect(error.message).toContain('record 2: the answer does not give the ID of the record');
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 2'
+      );
+      expect(error.created).toEqual([{ record: 1, id: '1' }]);
+      expect(error.not_created).toEqual([3]);
+    }
+  );
 
   it('gives every member as created if a record cannot be made of an answer', async () => {
     const stored = new StoredRecords();

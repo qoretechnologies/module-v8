@@ -9,6 +9,11 @@ const MAX_LISTED = 20;
 /** The ID of a created record, as the service gives it */
 export type TCreatedId = string | number;
 
+/** Whether a value is a usable ID of a created record: a finite number or a nonblank string */
+export const isUsableCreatedId = (id: unknown): id is TCreatedId =>
+  (typeof id === 'number' && Number.isFinite(id)) ||
+  (typeof id === 'string' && id.trim().length > 0);
+
 /** A created record: its place in the given records, from 1, and its ID */
 export interface ICreatedRecord {
   record: number;

@@ -223,6 +223,10 @@ describe('Attio: creating several records', () => {
       'an answer whose record has no record_id',
       { data: { id: { workspace_id: 'ws1' }, values: {} } },
     ],
+    [
+      'an answer whose record has a blank record_id',
+      { data: { id: { workspace_id: 'ws1', record_id: '   ' }, values: {} } },
+    ],
   ])(
     'gives a record whose 200 reply is %s as possibly created, and sends no more',
     async (_label, badBody) => {

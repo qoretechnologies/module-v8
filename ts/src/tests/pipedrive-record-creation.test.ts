@@ -101,4 +101,21 @@ describe('Pipedrive: creating several records', () => {
     expect(error.message).toContain('record 1: the answer does not give the ID of the record');
     expect(error.not_created).toEqual([]);
   });
+
+  it.each(['', '   '])(
+    'gives a record whose answer has a blank ID (%j) as possibly created',
+    async (blankId) => {
+      const { error, writes } = await run(getNames(2), () => ({
+        reply: () => ({
+          status: 201,
+          body: { success: true, data: { id: blankId, name: 'n1' } },
+        }),
+      }));
+      expect(writes).toHaveLength(1);
+      expect(error.name).toBe('PipedriveError');
+      expect(error.message).toContain('record 1: the answer does not give the ID of the record');
+      expect(error.created).toEqual([]);
+      expect(error.not_created).toEqual([2]);
+    }
+  );
 });

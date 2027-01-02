@@ -12,7 +12,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
 import { QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../constants';
@@ -188,7 +188,7 @@ export const createQuickbooksRecords: TQoreCreateRecordsFunction = async (
       const entity = item[entityType];
       if (entity && typeof entity === 'object' && !Array.isArray(entity)) {
         const id = (entity as Record<string, unknown>).Id;
-        if ((typeof id === 'string' && id.length > 0) || typeof id === 'number') {
+        if (isUsableCreatedId(id)) {
           creation.created(place, id);
           createdRecords[place - 1] = entity as Record<string, unknown>;
         } else {

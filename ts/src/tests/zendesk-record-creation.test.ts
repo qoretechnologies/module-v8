@@ -179,6 +179,34 @@ describe('Zendesk: creating several users', () => {
       { record: 2, id: 2 },
     ]);
   });
+
+  it.each(['', '   '])(
+    'marks a job result with a blank ID (%j) as possibly created',
+    async (blankId) => {
+      const { error } = await run(getNames(2), 'users', () => ({
+        reply: () => ({ status: 200, body: { job_status: { id: 'job-blank', status: 'queued' } } }),
+        answer: (_method, url) =>
+          url.includes('job_statuses')
+            ? {
+                job_status: {
+                  id: 'job-blank',
+                  status: 'completed',
+                  results: [
+                    { index: 0, id: blankId, success: true },
+                    { index: 1, id: 2, success: true },
+                  ],
+                },
+              }
+            : {},
+      }));
+      expect(error.name).toBe('ZendeskError');
+      expect(error.created).toEqual([{ record: 2, id: 2 }]);
+      expect(error.not_created).toEqual([]);
+      expect(error.message).toContain(
+        'record 1: the result of the job does not give the ID of the record'
+      );
+    }
+  );
 });
 
 describe('Zendesk: creating several records of a custom object', () => {
@@ -198,6 +226,29 @@ describe('Zendesk: creating several records of a custom object', () => {
     expect(error.created).toEqual([]);
     expect(error.not_created).toEqual([]);
   });
+
+  it.each(['', '   '])(
+    'marks a custom-object answer with a blank ID (%j) as possibly created',
+    async (blankId) => {
+      const { error } = await run(getNames(2), 'things', (zendesk) => ({
+        reply: (method, url, body) => {
+          if (url.includes('/custom_objects/things/records') && JSON.parse(body).custom_object_record?.name === 'n1') {
+            return {
+              status: 201,
+              body: {
+                custom_object_record: { id: blankId, name: 'n1', custom_object_fields: {} },
+              },
+            };
+          }
+          return zendesk.reply(method, url, body);
+        },
+      }));
+      expect(error.name).toBe('ZendeskError');
+      expect(error.created).toEqual([{ record: 2, id: '1' }]);
+      expect(error.not_created).toEqual([]);
+      expect(error.message).toContain('record 1: the answer does not give the ID of the record');
+    }
+  );
 });
 
 describe('Zendesk: server errors and the fields of the table', () => {

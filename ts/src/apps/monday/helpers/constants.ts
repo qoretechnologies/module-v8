@@ -1,4 +1,4 @@
-import { RecordCreation } from '../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../global/helpers/record-creation';
 import { MondayError } from '../constants';
 import { sendMondayWrite } from './client';
 import { getMondayBoardFields } from './get-board-fields';
@@ -206,7 +206,7 @@ export const batchCreateMondayItems = async (
       const alias = `createItem${i + index}`;
       const item = data[alias];
       const own = errors.filter((error) => Array.isArray(error?.path) && error.path[0] === alias);
-      if (item && (typeof item.id === 'string' || typeof item.id === 'number')) {
+      if (item && isUsableCreatedId(item.id)) {
         creation.created(place, item.id);
         results[place - 1] = item;
       } else if (own.length && !own.some(isMondayServerError)) {

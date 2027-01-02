@@ -6,7 +6,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { NotionError } from '../../constants';
 import {
   createNotionClient,
@@ -103,7 +103,7 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
         return;
       }
       const page = outcome.value as PageObjectResponse;
-      if (typeof page?.id !== 'string') {
+      if (typeof page?.id !== 'string' || !isUsableCreatedId(page.id)) {
         creation.notConfirmed(record, 'the answer does not give the ID of the record');
         return;
       }

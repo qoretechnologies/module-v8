@@ -8,7 +8,7 @@
  */
 
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { sendWrite } from '../../../../global/helpers/send-write';
 import {
   getQoreContextRequiredValues,
@@ -246,7 +246,7 @@ export const createClickUpRecords: TQoreCreateRecordsFunction = async (
         break;
       }
       const task: TTask = answer.data;
-      if (typeof task?.id !== 'string' || !task.id.trim() || task.id.length > 1000) {
+      if (typeof task?.id !== 'string' || !isUsableCreatedId(task.id) || task.id.length > 1000) {
         creation.notConfirmed(place, 'the answer does not give a task ID');
         break;
       }

@@ -14,7 +14,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { activeCampaignClient } from '../constants';
 import {
   ActiveCampaignRecordError,
@@ -109,12 +109,7 @@ export const createActiveCampaignRecords: TQoreCreateRecordsFunction = async (
       const createdItem = data?.[entityConfig.itemKey] as Record<string, unknown>;
 
       const id = createdItem?.id;
-      if (
-        !(
-          (typeof id === 'string' && id.trim()) ||
-          (typeof id === 'number' && Number.isSafeInteger(id))
-        )
-      ) {
+      if (!isUsableCreatedId(id) || (typeof id === 'number' && !Number.isSafeInteger(id))) {
         creation.notConfirmed(place, 'the answer does not give the ID of the record');
         break;
       }

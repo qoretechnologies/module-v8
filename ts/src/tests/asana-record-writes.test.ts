@@ -192,6 +192,7 @@ describe('Asana: creating several records', () => {
   it.each([
     ['an answer with no data object', {}],
     ['an answer whose task has no gid', { data: { name: 'n2' } }],
+    ['an answer whose task has a blank gid', { data: { gid: '   ', name: 'n2' } }],
   ])(
     'gives a record whose 201 reply is %s as possibly created, and sends no more',
     async (_label, badBody) => {

@@ -7,7 +7,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { ZOHOCRM_DUPLICATE_ERROR_CODE, ZohoCrmError } from '../../constants';
 import { sendZohoCrmWrite } from '../constants';
 import { getEntryText } from '../extract-error';
@@ -94,7 +94,7 @@ export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, 
     entries.forEach((entry, i) => {
       const record = start + i + 1;
       const id = entry?.details?.id;
-      if (isZohoCrmStatus(entry, 'success') && (typeof id === 'string' || typeof id === 'number')) {
+      if (isZohoCrmStatus(entry, 'success') && isUsableCreatedId(id)) {
         creation.created(record, id);
         details[record - 1] = entry.details;
       } else if (isZohoCrmRefusedEntry(entry)) {

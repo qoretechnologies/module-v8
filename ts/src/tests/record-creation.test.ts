@@ -1,7 +1,11 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
-import { getRecordPlaces, RecordCreation } from '../global/helpers/record-creation';
+import {
+  getRecordPlaces,
+  isUsableCreatedId,
+  RecordCreation,
+} from '../global/helpers/record-creation';
 
 class AppError extends Error {
   constructor(
@@ -167,4 +171,17 @@ describe('getRecordPlaces', () => {
   ])('%j', (places, text) => {
     expect(getRecordPlaces(places)).toBe(text);
   });
+});
+
+describe('isUsableCreatedId', () => {
+  it.each([0, 1, 42, 'a', '1', ' rec-1 '])('accepts %p', (id) => {
+    expect(isUsableCreatedId(id)).toBe(true);
+  });
+
+  it.each(['', ' ', '  \t\n ', NaN, Infinity, -Infinity, null, undefined, true, false, {}, []])(
+    'rejects %p',
+    (id) => {
+      expect(isUsableCreatedId(id)).toBe(false);
+    }
+  );
 });

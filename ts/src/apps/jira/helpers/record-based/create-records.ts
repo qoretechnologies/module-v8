@@ -13,7 +13,7 @@ import {
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
 import { apiPath } from '../../../../global/helpers/path-id';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { sendWrite } from '../../../../global/helpers/send-write';
 import {
   buildJiraAuthHeader,
@@ -139,7 +139,13 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
     if (
       refused.size !== errors.length ||
       issues.length !== others.length ||
-      !issues.every((issue) => typeof issue?.id === 'string' && typeof issue?.key === 'string')
+      !issues.every(
+        (issue) =>
+          typeof issue?.id === 'string' &&
+          isUsableCreatedId(issue.id) &&
+          typeof issue?.key === 'string' &&
+          issue.key.trim().length > 0
+      )
     ) {
       batch.forEach((_, i) =>
         creation.notConfirmed(start + i + 1, 'the answer does not have a result for each issue')

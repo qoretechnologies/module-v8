@@ -13,7 +13,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { createShopifyClient } from '../constants';
 import {
   extractNumericId,
@@ -97,7 +97,7 @@ export const createShopifyRecords: TQoreCreateRecordsFunction = async (ctx, reco
         });
         const result = response.data?.productCreate;
         const product = result?.product as TShopifyProduct | undefined;
-        if (typeof product?.id === 'string' && product.id.trim()) {
+        if (typeof product?.id === 'string' && isUsableCreatedId(product.id)) {
           creation.created(place, extractNumericId(product.id));
           stage = 'created';
           if (response.errors || result.userErrors?.length) {

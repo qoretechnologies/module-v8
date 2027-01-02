@@ -12,7 +12,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { sendWrite } from '../../../../global/helpers/send-write';
 import {
   getListIdByName,
@@ -111,7 +111,7 @@ export const createMailchimpRecords: TQoreCreateRecordsFunction = async (ctx, re
       }
 
       const id = data && typeof data === 'object' && !Array.isArray(data) ? data.id : undefined;
-      if ((typeof id !== 'string' || !id) && typeof id !== 'number') {
+      if (!isUsableCreatedId(id)) {
         creation.notConfirmed(place, 'the answer does not give the ID of the record');
         break;
       }

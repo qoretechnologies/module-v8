@@ -458,6 +458,30 @@ describe('Zoho CRM: creating several records', () => {
     expect(error.created).toEqual([{ record: 1, id: '1' }]);
     expect(error.not_created).toEqual([]);
   });
+
+  it.each(['', '   '])(
+    'gives a record whose entry has a blank ID (%j) as possibly created',
+    async (blankId) => {
+      const { error } = await runCreation(
+        {
+          reply: () => ({
+            status: 201,
+            body: {
+              data: [
+                { status: 'success', details: { id: '1' } },
+                { status: 'success', details: { id: blankId } },
+              ],
+            },
+          }),
+        },
+        () => createZohoCrmRecords(context, { Last_Name: getNames(2) }, opts)
+      );
+      expect(error.name).toBe('ZohoCrmError');
+      expect(error.message).toContain('record 2: the answer does not give the ID of the record');
+      expect(error.created).toEqual([{ record: 1, id: '1' }]);
+      expect(error.not_created).toEqual([]);
+    }
+  );
 });
 
 /** The places as the error gives them */

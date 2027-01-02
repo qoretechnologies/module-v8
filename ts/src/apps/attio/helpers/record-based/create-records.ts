@@ -10,7 +10,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { ATTIO_APP_API_URL, AttioError, extractAttioErrorMessage } from '../../constants';
 import { apiPath } from '../../../../global/helpers/path-id';
 import { sendWrite } from '../../../../global/helpers/send-write';
@@ -95,7 +95,7 @@ export const createAttioRecords: TQoreCreateRecordsFunction = async (context, re
       target === 'lists'
         ? (response as unknown as { id?: { entry_id?: unknown } })?.id?.entry_id
         : response?.id?.record_id;
-    if (!response || typeof id !== 'string' || !id) {
+    if (!response || typeof id !== 'string' || !isUsableCreatedId(id)) {
       creation.notConfirmed(place, 'the answer does not give the ID of the record');
       break;
     }

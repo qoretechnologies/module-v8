@@ -7,7 +7,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { AirtableError } from '../../constants';
 import { apiPath } from '../../../../global/helpers/path-id';
 import { sendWrite } from '../../../../global/helpers/send-write';
@@ -131,7 +131,7 @@ export const createAirtableRecords: TQoreCreateRecordsFunction = async (
 
     createdBatch.forEach((record, i) => {
       const place = start + i + 1;
-      if (typeof record?.id !== 'string' || !record.id) {
+      if (typeof record?.id !== 'string' || !isUsableCreatedId(record.id)) {
         creation.notConfirmed(place, 'the answer does not give the ID of the record');
         return;
       }

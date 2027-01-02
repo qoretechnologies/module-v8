@@ -316,6 +316,21 @@ describe('QuickBooks: creating several records', () => {
     expect(missingId.created).toEqual([{ record: 1, id: '1' }]);
     expect(missingId.not_created).toEqual([]);
 
+    const { error: blankId } = await run(getNames(2), {
+      reply: () => ({
+        status: 200,
+        body: {
+          BatchItemResponse: [
+            { bId: 'create_0', Customer: { Id: '1', DisplayName: 'n1' } },
+            { bId: 'create_1', Customer: { Id: '   ', DisplayName: 'n2' } },
+          ],
+        },
+      }),
+    });
+    expect(blankId.message).toContain('record 2: the answer does not give the ID of the record');
+    expect(blankId.created).toEqual([{ record: 1, id: '1' }]);
+    expect(blankId.not_created).toEqual([]);
+
     const { error: malformed } = await run(getNames(2), {
       reply: () => ({
         status: 200,

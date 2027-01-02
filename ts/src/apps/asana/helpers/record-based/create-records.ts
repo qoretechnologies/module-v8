@@ -13,7 +13,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
 import { asanaClient } from '../../client';
 import {
   AsanaError,
@@ -256,7 +256,7 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
     }
 
     const task = createdTask?.data;
-    if (typeof task?.gid !== 'string' || !task.gid) {
+    if (typeof task?.gid !== 'string' || !isUsableCreatedId(task.gid)) {
       creation.notConfirmed(place, 'the answer does not give the ID of the record');
       break;
     }
