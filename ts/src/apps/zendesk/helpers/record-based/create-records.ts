@@ -301,20 +301,30 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
     }
   }
 
+  let columnData: Record<string, any[]> | undefined;
+  if (!creation.failed) {
+    try {
+      const formattedRecords = await formatZendeskRecordsResponse({
+        records: createdRecords,
+        tableName,
+        token,
+        url,
+        fieldIdToNameMap,
+      });
+      columnData = mapObjectToColumnFormat(formattedRecords);
+    } catch (error) {
+      creation.afterwards(
+        `formatting the created records failed: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
+
   creation.finish(
     ZendeskError,
     isDuplicate ? EQoreRecordBasedAppErrorCodes.DUPLICATE_RECORD : undefined
   );
 
-  const formattedRecords = await formatZendeskRecordsResponse({
-    records: createdRecords,
-    tableName,
-    token,
-    url,
-    fieldIdToNameMap,
-  });
-
-  return mapObjectToColumnFormat(formattedRecords);
+  return columnData!;
 };
 
 const isDuplicateError = (error: any): boolean => {

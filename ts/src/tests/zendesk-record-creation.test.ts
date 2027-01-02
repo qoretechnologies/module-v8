@@ -207,6 +207,30 @@ describe('Zendesk: creating several users', () => {
       );
     }
   );
+
+  it('keeps created IDs when formatting created records fails', async () => {
+    const { error } = await run(getNames(2), 'users', (zendesk) => ({
+      answer: (method, url) => {
+        const res = zendesk.answer(method, url) as any;
+        if (url.includes('show_many')) {
+          return {
+            ...res,
+            users: res.users.map((user: any, i: number) =>
+              i === 0 ? { ...user, custom_fields: [null] } : user
+            ),
+          };
+        }
+        return res;
+      },
+    }));
+    expect(error.name).toBe('ZendeskError');
+    expect(error.message).toContain('All 2 records were created in table "users"; afterwards:');
+    expect(error.created).toEqual([
+      { record: 1, id: 1 },
+      { record: 2, id: 2 },
+    ]);
+    expect(error.not_created).toEqual([]);
+  });
 });
 
 describe('Zendesk: creating several records of a custom object', () => {

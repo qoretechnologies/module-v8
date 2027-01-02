@@ -207,4 +207,39 @@ describe('Notion: creating several records', () => {
       expect(error.not_created).toEqual([]);
     }
   );
+
+  it('keeps all created IDs and sibling outcomes when converting a created page fails', async () => {
+    const stored = new StoredRecords();
+    const { error, writes } = await run(
+      {
+        reply: (method, url, body) => {
+          const reply = getReply(stored)(method, url, body);
+          if (reply && url.includes('/pages') && getName(body) === 'n1') {
+            const page = reply.body as any;
+            return {
+              status: 200,
+              body: {
+                ...page,
+                properties: {
+                  ...page.properties,
+                  Notes: { id: 'notes', type: 'rich_text', rich_text: {} },
+                },
+              },
+            };
+          }
+          return reply;
+        },
+      },
+      ['n1', 'n2', 'bad3', 'n4']
+    );
+    expect(writes).toHaveLength(BATCH_SIZE);
+    expect(error.name).toBe('NotionError');
+    expect(error.message).toContain('afterwards:');
+    expect(error.created).toHaveLength(2);
+    expect(error.created.map(({ record }: any) => record)).toEqual([1, 2]);
+    error.created.forEach(({ record, id }: any) => {
+      expect(stored.names.get(String(id))).toBe(['n1', 'n2'][record - 1]);
+    });
+    expect(error.not_created).toEqual([3, 4]);
+  });
 });

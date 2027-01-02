@@ -70,12 +70,23 @@ export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
     }
   }
 
+  let columnData: Record<string, any[]> | undefined;
+  if (!creation.failed) {
+    try {
+      columnData = mapObjectToColumnFormat(
+        created.map((data) => ({
+          ...omit(data, 'custom_fields'),
+          ...data.custom_fields,
+        }))
+      );
+    } catch (error) {
+      creation.afterwards(
+        `formatting the created records failed: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
+
   creation.finish(PipedriveError);
 
-  return mapObjectToColumnFormat(
-    created.map((data) => ({
-      ...omit(data, 'custom_fields'),
-      ...data.custom_fields,
-    }))
-  );
+  return columnData!;
 };

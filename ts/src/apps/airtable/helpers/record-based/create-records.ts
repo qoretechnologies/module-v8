@@ -140,13 +140,23 @@ export const createAirtableRecords: TQoreCreateRecordsFunction = async (
     });
   }
 
+  let columnData: Record<string, any[]> | undefined;
+  if (!creation.failed) {
+    try {
+      const flattenedRecords = allCreatedRecords.map((record) => ({
+        id: record.id,
+        createdTime: record.createdTime,
+        ...record.fields,
+      }));
+      columnData = mapObjectToColumnFormat(flattenedRecords);
+    } catch (error) {
+      creation.afterwards(
+        `formatting the created records failed: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
+
   creation.finish(AirtableError);
 
-  const flattenedRecords = allCreatedRecords.map((record) => ({
-    id: record.id,
-    createdTime: record.createdTime,
-    ...record.fields,
-  }));
-
-  return mapObjectToColumnFormat(flattenedRecords);
+  return columnData!;
 };

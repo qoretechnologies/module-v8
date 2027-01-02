@@ -108,21 +108,38 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
         return;
       }
       creation.created(record, page.id);
-      rows[record - 1] = mapNotionPropertiesToSimpleObject(
-        {
-          ...page.properties,
-          id: { type: 'id', id: page.id },
-          created_time: { type: 'date', date: { start: page.created_time } },
-          last_edited_time: { type: 'date', date: { start: page.last_edited_time } },
-        },
-        'name'
-      );
+      try {
+        rows[record - 1] = mapNotionPropertiesToSimpleObject(
+          {
+            ...page.properties,
+            id: { type: 'id', id: page.id },
+            created_time: { type: 'date', date: { start: page.created_time } },
+            last_edited_time: { type: 'date', date: { start: page.last_edited_time } },
+          },
+          'name'
+        );
+      } catch (error) {
+        creation.afterwards(
+          `formatting the created record failed: ${error instanceof Error ? error.message : error}`
+        );
+      }
     });
+  }
+
+  let columnData: Record<string, any[]> | undefined;
+  if (!creation.failed) {
+    try {
+      columnData = mapObjectToColumnFormat(rows);
+    } catch (error) {
+      creation.afterwards(
+        `formatting the created records failed: ${error instanceof Error ? error.message : error}`
+      );
+    }
   }
 
   creation.finish(NotionError);
 
-  return mapObjectToColumnFormat(rows);
+  return columnData!;
 };
 
 type CreatePageProperties = Record<string, any>;

@@ -94,12 +94,26 @@ const getMondayErrorText = (errors: TMondayError[]): string =>
  *
  * @param table the name of the board, for the text of the error
  */
-export const batchCreateMondayItems = async (
+export async function batchCreateMondayItems(
   items: TBatchCreateItem[],
   token: string,
   groupId: string | undefined,
   table: string
-): Promise<TRecordResponse[]> => {
+): Promise<TRecordResponse[]>;
+export async function batchCreateMondayItems<T>(
+  items: TBatchCreateItem[],
+  token: string,
+  groupId: string | undefined,
+  table: string,
+  format: (items: TRecordResponse[]) => T
+): Promise<T>;
+export async function batchCreateMondayItems<T = TRecordResponse[]>(
+  items: TBatchCreateItem[],
+  token: string,
+  groupId: string | undefined,
+  table: string,
+  format?: (items: TRecordResponse[]) => T
+): Promise<T> {
   const BATCH_SIZE = 20;
   const creation = new RecordCreation(table, items.length);
   const results: TRecordResponse[] = [];
@@ -220,10 +234,21 @@ export const batchCreateMondayItems = async (
     });
   }
 
+  let formatted: T | undefined;
+  if (!creation.failed && format) {
+    try {
+      formatted = format(results);
+    } catch (error) {
+      creation.afterwards(
+        `formatting the created items failed: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
+
   creation.finish(MondayError);
 
-  return results;
-};
+  return format ? (formatted as T) : (results as unknown as T);
+}
 
 export const formatMondayRecords = async (options: {
   records: Record<string, any>[];

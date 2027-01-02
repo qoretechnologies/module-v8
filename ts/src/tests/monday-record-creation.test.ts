@@ -209,6 +209,51 @@ describe('monday.com: creating several items', () => {
       expect(error.not_created).toEqual([]);
     }
   );
+
+  it('keeps the created IDs when formatting a created item fails', async () => {
+    const { error } = await run(getNames(2), (stored) => ({
+      reply: (method, url, body) => {
+        const reply = getReply(stored)(method, url, body);
+        if (reply) {
+          (reply.body.data as Record<string, any>).createItem0.column_values = [null];
+        }
+        return reply;
+      },
+    }));
+    expect(error.name).toBe('MondayError');
+    expect(error.message).toContain('All 2 records were created in table "Tasks"; afterwards:');
+    expect(error.created).toEqual([
+      { record: 1, id: '1' },
+      { record: 2, id: '2' },
+    ]);
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('keeps the created ID when formatting the item of the action "create record" fails', async () => {
+    const stored = new StoredRecords();
+    const { error } = await service.run(
+      {
+        answer,
+        reply: (method, url, body) => {
+          const reply = getReply(stored)(method, url, body);
+          if (reply) {
+            (reply.body.data as Record<string, any>).createItem0.column_values = [null];
+          }
+          return reply;
+        },
+      },
+      () =>
+        (CreateMondayRecord as any).api_function(
+          { board_id: 'b1', column_values: { name: 'n1' } },
+          undefined,
+          context
+        )
+    );
+    expect(error!.name).toBe('MondayError');
+    expect(error!.message).toContain('All 1 records were created in table "b1"; afterwards:');
+    expect((error as any).created).toEqual([{ record: 1, id: '1' }]);
+    expect((error as any).not_created).toEqual([]);
+  });
 });
 
 describe('monday.com: server errors', () => {
