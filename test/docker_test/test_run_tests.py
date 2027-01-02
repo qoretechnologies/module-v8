@@ -254,7 +254,7 @@ class RunTestsTest(unittest.TestCase):
         for name, files in (("none", {}), ("unlimited", {"cpu_DOT_max": "max 100000\n", "memory_DOT_max": "max\n"})):
             with self.subTest(name=name):
                 cgroup = self.cgroup(name, **files)
-                self.assertEqual(4, run_tests.job_count("auto", run_tests.job_cpus(cgroup, 64)[0]))
+                self.assertEqual(5, run_tests.job_count("auto", run_tests.job_cpus(cgroup, 64)[0]))
                 self.assertEqual(16384, run_tests.job_memory(cgroup, meminfo)[0])
 
     def test_the_limit_of_the_job_is_printed_and_used(self):
@@ -282,7 +282,7 @@ class RunTestsTest(unittest.TestCase):
                                          rf"{used[2]} the job\), for ")
 
     def test_the_number_of_jobs(self):
-        self.assertEqual([1, 1, 1, 2, 4, 4], [run_tests.job_count("auto", cpus) for cpus in (1, 2, 3, 4, 8, 64)])
+        self.assertEqual([1, 1, 1, 2, 4, 5], [run_tests.job_count("auto", cpus) for cpus in (1, 2, 3, 4, 8, 64)])
         self.assertEqual(7, run_tests.job_count("7", 1))
 
     def test_one_job_runs_one_file_at_a_time(self):
