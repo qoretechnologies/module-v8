@@ -22,6 +22,8 @@
 %requires TypeScriptActionInterface
 %endif
 
+%include transient-data.qc
+
 %exec-class TsConnectionRestoreTest
 
 %ifndef MISSING_EXTERNAL_MODULE
@@ -160,8 +162,15 @@ public class TsConnectionRestoreTest inherits QUnit::Test {
             "other app": {"app": "restore-two"},
             "no app": {"app": NOTHING},
             "no names": {"app": NOTHING, "appname": NOTHING, "scheme": NOTHING},
+        };
+        # values of transient members: refused, or ignored by a Qore that takes none from the data
+        hash<string, hash<auto>> transients = {
             "a function": {"post_auth": "text"},
         };
+        bool ignored = TransientDataProbe::isIgnored();
+        if (!ignored) {
+            refused += transients;
+        }
         foreach hash<auto> i in (refused.pairIterator()) {
             hash<SerializationInfo> written = data;
             foreach hash<auto> member in (i.value.pairIterator()) {
@@ -177,7 +186,12 @@ public class TsConnectionRestoreTest inherits QUnit::Test {
         hash<SerializationInfo> written = data;
         written._index{key}._class_data{cls}."cache" = "text";
         assertEq("cache", (keys written._index{key}._class_data{cls}).last());
-        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+        if (ignored) {
+            written._index{key}._class_data{cls}.post_auth = transients."a function".post_auth;
+            assertEq(recorder.url, cast<TypeScriptAppRestConnection>(Serializable::deserialize(written)).real_url);
+        } else {
+            assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+        }
         check(children, "the last member");
 
         # control: the function's call is seen, as is the child process that makes it

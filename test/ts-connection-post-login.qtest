@@ -16,6 +16,8 @@
 %requires FsUtil
 %requires process
 %requires TypeScriptActionInterface
+%include transient-data.qc
+
 %exec-class TsConnectionPostLoginTest
 
 class TsConnectionPostLoginTest inherits QUnit::Test {
@@ -257,10 +259,14 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
         c = Serializable::deserialize(data);
         assertEq("new", cached(c));
         assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker);
-        # a value of another type, in data that any code has written, is refused
+        # a value of another type, in data that any code has written, is refused or ignored
         hash<SerializationInfo> written = data;
         written._index{key}._class_data{cls}."cache" = "from the data";
-        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+        if (TransientDataProbe::isIgnored()) {
+            checkRestored(written, "cache");
+        } else {
+            assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), written);
+        }
     }
 
     #! The functions of the app are only taken from the app
@@ -288,17 +294,32 @@ class TsConnectionPostLoginTest inherits QUnit::Test {
             hash<SerializationInfo> written = data;
             written._index = {next: info} + written._index;
             written._index{key}._class_data{cls}{member} = {"_index": next};
-            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(), written,
-                member);
+            checkFunctionInData(written, member);
             foreach auto value in ("from the data", "", 0, 1, False, True) {
                 written = data;
                 written._index{key}._class_data{cls}{member} = value;
-                assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(),
-                    written, sprintf("%s: %y", member, value));
+                checkFunctionInData(written, sprintf("%s: %y", member, value));
             }
-            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(),
-                withHash(data, member, {}), member + ": empty hash");
+            checkFunctionInData(withHash(data, member, {}), member + ": empty hash");
         }
+    }
+
+    #! Data with a value for a function is refused, or Qore ignores the value, as the member is transient
+    private checkFunctionInData(hash<SerializationInfo> data, string label) {
+        if (TransientDataProbe::isIgnored()) {
+            checkRestored(data, label);
+        } else {
+            assertThrows("DESERIALIZATION-ERROR", "has post-auth functions", \Serializable::deserialize(), data,
+                label);
+        }
+    }
+
+    #! The restored connection has the functions of its app and a cache of its own
+    private checkRestored(hash<SerializationInfo> data, string label) {
+        TypeScriptAppRestConnection c = Serializable::deserialize(data);
+        assertEq("own", c.getName(), label);
+        assertEq("new", cached(c), label);
+        assertEq("full", c.processOAuth2TokenResponse(Answer).code_marker, label);
     }
 
     #! Data that any code has written can neither block the cache nor make it fail

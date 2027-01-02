@@ -475,7 +475,12 @@ class TsPostAuthStateTest inherits QUnit::Test {
         # the ping of a connection with a ping method: its options are those of the functions
         updates = ();
         c = makeRecorded(\updates, "state-due", stored + {"ping_method": "GET", "ping_path": "/p"});
-        op = c.startPollConnect(NOTHING);
+        try {
+            op = c.startPollConnect(NOTHING);
+        } catch (hash<ExceptionInfo> ex) {
+            # the server does not exist: without a name server, the failed lookup can already be raised here
+            assertEq("HTTPCLIENT-CONNECT-ERROR", ex.err, ex.desc);
+        }
         assertEq((1, "https://site.example.com"), (updates.size(), c.getRealOptions().second));
     }
 
