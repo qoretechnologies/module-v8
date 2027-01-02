@@ -334,6 +334,9 @@ public class RefreshedLoginTest inherits QUnit::Test {
         addTestCase("a first login that is stopped once the client has the token", \stoppedFirstLoginTest());
         addTestCase("the same access token with a new refresh token, before a stop", \sameTokenTest());
         addTestCase("the app's function replaces the token of a first login", \replacedTokenTest());
+        addTestCase("the app's function replaces the token of a refresh", \replacedRefreshTokenTest());
+        addTestCase("a callback that fails once", \failedStoreTest());
+        addTestCase("the function's options of a login that is not reported", \unreportedLoginTest());
         addTestCase("a login that the logger left before the answer was refused", \refusedAnswerTest());
         addTestCase("a logger of restricted code makes a lent client log in", \lentClientTest());
         addTestCase("the callback and the logger raise errors", \badLoggerTest());
@@ -838,7 +841,12 @@ public class RefreshedLoginTest inherits QUnit::Test {
             return RefreshedLoginTest::call(client);
         }, sm).get(Guard);
         assertEq("PROGRAM-INTERRUPTED", result);
-        assertNothing(store.kept, "nothing is stored");
+        if (compare_version(get_module_hash().RestClient.version, "2.59") >= 0) {
+            # RestClient's own report comes with the stop deferred, and stores what is left
+            assertEq(("access-R1", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+        } else {
+            assertNothing(store.kept, "nothing is stored");
+        }
         assertEq("access-R1", client.getToken(), "the login stays in the client");
         list<string> lines = select capture.lines, $1 =~ /not stored/;
         # one message for each attempt: the client gives a refreshed login to the callback more than once
@@ -906,7 +914,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
             return;
         }
         assertEq(("access-MINE", "access-OTHER"), (client.getToken(), other.getToken()));
-        assertEq(("access-MINE", NOTHING), (store.kept.token, store.kept.oauth2_refresh_token));
+        assertEq(("access-MINE", "R"), (store.kept.token, store.kept.oauth2_refresh_token));
         assertEq(("access-OTHER", "OTHER"), (other_store.kept.token, other_store.kept.oauth2_refresh_token));
         assertEq((1, 1), (store.calls.size(), other_store.calls.size()));
     }
@@ -951,7 +959,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
         store.done.get(Guard);
         if (!same) {
             other_store.done.get(Guard);
-            assertEq(("access-MINE", NOTHING), (store.kept.token, store.kept.oauth2_refresh_token));
+            assertEq(("access-MINE", "R"), (store.kept.token, store.kept.oauth2_refresh_token));
             assertEq(("access-OTHER", "OTHER"), (other_store.kept.token, other_store.kept.oauth2_refresh_token));
             return;
         }
@@ -959,10 +967,13 @@ public class RefreshedLoginTest inherits QUnit::Test {
         assertEq((last, "OTHER"), (store.kept.token, store.kept.oauth2_refresh_token));
     }
 
-    #! The next request goes on with the answer of a login that was stopped with RestClient 2.53 or later
-    private needsKeptLogin() {
-        if (compare_version(get_module_hash().RestClient.version, "2.53") < 0) {
-            testSkip("needs RestClient 2.53");
+    #! Skips the rest of a case with an older RestClient
+    /** The next request goes on with the answer of a login that was stopped since 2.53; the logins of a copy that lent
+        code makes for another origin are not reported since 2.54
+    */
+    private needsRestClient(string version) {
+        if (compare_version(get_module_hash().RestClient.version, version) < 0) {
+            testSkip("needs RestClient " + version);
         }
     }
 
@@ -982,7 +993,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
 
     #! The client has the token of the first login, which was not reported yet: the next request reports all of it
     private stoppedFirstLoginTest() {
-        needsKeptLogin();
+        needsRestClient("2.53");
         Store store();
         HookAppender appender("set OAuth2 auth header", \RefreshedLoginTest::stopHere());
         TypeScriptAppRestConnection conn = connection(PlainApp);
@@ -1007,7 +1018,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
 
     #! The service replaces the refresh token and not the access token
     private sameTokenTest() {
-        needsKeptLogin();
+        needsRestClient("2.53");
         ServiceHandler::same = True;
         Store store();
         TypeScriptAppRestConnection conn = connection(PlainApp);
@@ -1015,8 +1026,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
         # a login whose token has expired already
         client.gotOAuth2LoginInfo({"access_token": "access-SAME", "token_type": "Bearer", "refresh_token": "R",
             "expires_in": -1}, True);
-        assertEq(("access-SAME", NOTHING), (store.kept.token, store.kept.oauth2_refresh_token),
-            "the refresh token has not changed");
+        assertEq(("access-SAME", "R"), (store.kept.token, store.kept.oauth2_refresh_token));
 
         client.stop = \RefreshedLoginTest::stopHere();
         Queue result();
@@ -1042,6 +1052,65 @@ public class RefreshedLoginTest inherits QUnit::Test {
         StoppedClient client = makeClient(TokenApp, \store.update());
         client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R1"));
         assertEq(("app-access-R1", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+    }
+
+    #! RestClient's report at the end of the request does not undo what the function returned
+    private replacedRefreshTokenTest() {
+        Store store();
+        StoppedClient client = makeClient(TokenApp, \store.update());
+        assertEq("Bearer access-R1", RefreshedLoginTest::call(client));
+        assertEq(("app-access-R1", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+        # as does the next refresh
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2"), True);
+        assertEq(("app-access-R2", "R2"), (store.kept.token, store.kept.oauth2_refresh_token));
+    }
+
+    #! Code that was lent a client makes a copy of it for another origin: the owner does not get its logins
+    /** The client has a refresh token and no token
+    */
+    private unreportedLoginTest() {
+        needsRestClient("2.54");
+        Store store();
+        TypeScriptAppRestConnection conn = connection(HookApp);
+        TypeScriptAppRestClient lent(conn, conn.getRealOptions() - ("token", "token_type", "oauth2_token_expiry")
+            + {"url": rest_url, "update_options": \store.update()}, True);
+        Program pgm(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
+        pgm.parse("%modern\n%requires TypeScriptActionInterface\n"
+            "string sub run(TypeScriptAppRestClient lent, string url) {\n"
+            "    TypeScriptAppRestClient copy = cast<TypeScriptAppRestClient>(lent.copyWithUrl(url));\n"
+            "    copy.gotOAuth2LoginInfo({'token_type': 'Bearer', 'access_token': 'access-OWN', 'expires_in': 3600},\n"
+            "        True);\n"
+            "    return copy.restGet('/whoami').body.authorization;\n"
+            "}\n", "borrower");
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setFilesystemDefaultPolicy(True);
+        sm.setIsolationDomain(Domain);
+        pgm.setSandboxManager(sm);
+        tenant = True;
+        string result = pgm.callFunction("run", lent, replace(rest_url, "127.0.0.1", "localhost"));
+        tenant = False;
+        assertEq("Bearer access-OWN", result);
+        assertEq((), store.calls, "neither the login nor the options of the function");
+    }
+
+    #! The next refresh gives the whole login, also a refresh token that the service did not send again
+    private failedStoreTest() {
+        Store store();
+        bool failed = False;
+        StoppedClient client = makeClient(PlainApp, sub (hash<auto> opts) {
+            if (!failed) {
+                failed = True;
+                throw "STORE-ERROR", "the data base is not there";
+            }
+            store.update(opts);
+        });
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R2"), True);
+        assertTrue(failed);
+        assertNothing(store.kept.oauth2_refresh_token);
+        client.gotOAuth2LoginInfo(RefreshedLoginTest::login("R3") - "refresh_token", True);
+        assertEq(("access-R3", "R2"), (store.kept.token, store.kept.oauth2_refresh_token));
+        assertEq(1, store.calls.size(), "in one call");
     }
 
     #! The client refuses an answer after it logged its keys
@@ -1112,7 +1181,7 @@ public class RefreshedLoginTest inherits QUnit::Test {
         tenant = False;
         assertEq("Bearer access-FIRST", rv.result, "the lent client logged in with its request");
         assertEq(("client_credentials",), ServiceHandler::requests);
-        assertEq(("access-OWN", NOTHING), (rv.got.token, rv.got.oauth2_refresh_token));
+        assertEq(("access-OWN", "R"), (rv.got.token, rv.got.oauth2_refresh_token));
         assertEq(("access-FIRST", "FIRST"), (host.kept.token, host.kept.oauth2_refresh_token));
     }
 

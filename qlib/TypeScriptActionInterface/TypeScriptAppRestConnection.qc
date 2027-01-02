@@ -163,6 +163,8 @@ public class TypeScriptAppRestClient inherits RestClient {
         #! The newest value of each option that the callback has: those that the client was created with, and those
         #! that were queued for the callback since; see removeGivenOptions()
         transient *hash<auto> login_given;
+        #! The options that the app's function returned after the newest refresh, and the token of that login
+        transient *hash<auto> login_function;
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
@@ -1175,6 +1177,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     private:internal hash<auto> gotRefreshedLogin(hash<auto> h) {
         *hash<auto> new_opts;
         hash<auto> rv;
+        bool reported;
         {
             # code that the client called meanwhile (its logger) can have left a login of this client to this thread
             on_error storeLeftOptions();
@@ -1182,11 +1185,12 @@ public class TypeScriptAppRestClient inherits RestClient {
                 if (update_options) {
                     new_opts = RestClient::getUpdateOptionsAfterLogin(h.OAuth ? h.OAuth : h, True);
                 }
-                return takeLogin(h, True);
+                return takeLogin(h, True, \reported);
             });
         }
-        # as after a first login, the function is called only for a client with a callback for its options
-        if (storeLeftOptions() && post_auth_code && update_options) {
+        # as after a first login, the function is called only if RestClient reports the login to the callback, which
+        # gets its options: it does not for a client without one, and not for some copies of a client that was lent
+        if (storeLeftOptions() && post_auth_code && reported) {
             try {
                 *hash<auto> opts = makePostAuthCall(post_auth_code, rv, new_opts, True);
                 if (opts && queueLoginOptions(opts, rv.access_token)) {
@@ -1209,14 +1213,15 @@ public class TypeScriptAppRestClient inherits RestClient {
 
         @param h the token answer
         @param refresh if the login is that of a refresh
+        @param reported set to @ref True if \c RestClient reports the login to the callback of this client
     */
-    private:internal hash<auto> takeLogin(hash<auto> h, bool refresh) {
+    private:internal hash<auto> takeLogin(hash<auto> h, bool refresh, *reference<bool> reported) {
         string tid = gettid().toString();
         *hash<auto> outer = defer_thread_cancel(*hash<auto> sub () {
             AutoLock al(login_lock);
             *hash<auto> rv = login_takers{tid};
             # with values of any type: noteTakenOptions() adds the options
-            hash<auto!> taker = {"token": (h.OAuth ? h.OAuth : h).access_token};
+            hash<auto!> taker = {"token": (h.OAuth ? h.OAuth : h).access_token, "refresh": refresh};
             login_takers{tid} = taker;
             return rv;
         });
@@ -1229,26 +1234,33 @@ public class TypeScriptAppRestClient inherits RestClient {
             }
         });
         hash<auto> rv = RestClient::gotOAuth2LoginInfo(h, refresh);
-        defer_thread_cancel(sub () { queueTakenLogin(tid); });
+        reported = defer_thread_cancel(bool sub () { return queueTakenLogin(tid); });
         return rv;
     }
 
     #! Queues the options of the login that the thread has taken, if \c RestClient has asked for them
-    /** It does that only for a login that is reported to the callback of this client
+    /** It does that only for a login that is reported to the callback of this client.  The login of a refresh is queued
+        as a whole, also what has not changed: the callback can have failed for an earlier one
 
         @param tid the ID of this thread
+
+        @return @ref True if \c RestClient has asked for the options
     */
-    private:internal queueTakenLogin(string tid) {
+    private:internal bool queueTakenLogin(string tid) {
         *hash<auto> opts;
         {
             AutoLock al(login_lock);
             *hash<auto> taker = login_takers{tid};
-            if (!taker.opts) {
-                return;
+            if (!taker.noted) {
+                return False;
             }
             opts = taker.opts;
             # for a login that another one has replaced, queueLoginOptions() keeps only what the client still has
             if (taker.token == token) {
+                if (taker.refresh) {
+                    opts = getWholeLogin() + opts;
+                    remove login_function;
+                }
                 # other code has given the client another refresh token meanwhile
                 if (opts.oauth2_refresh_token && opts.oauth2_refresh_token != refresh_token) {
                     remove opts.oauth2_refresh_token;
@@ -1256,6 +1268,18 @@ public class TypeScriptAppRestClient inherits RestClient {
             }
         }
         queueLoginOptions(opts);
+        return True;
+    }
+
+    #! Returns the options with the login that the client has; called with @ref login_lock held
+    private:internal hash<auto> getWholeLogin() {
+        return map {$1.key: $1.value}, {
+            "token": token,
+            # the service can write it in another way, which some services do not accept
+            "token_type": login_given.token_type ?? token_type,
+            "oauth2_refresh_token": refresh_token,
+            "oauth2_token_expiry": oauth2_token_expiry,
+        }.pairIterator(), exists $1.value;
     }
 
     #! Remembers the options of a login that this thread takes; see takeLogin()
@@ -1264,7 +1288,7 @@ public class TypeScriptAppRestClient inherits RestClient {
             string tid = gettid().toString();
             AutoLock al(login_lock);
             if (login_takers{tid} && login_takers{tid}.token == h.access_token) {
-                login_takers{tid}.opts = opts;
+                login_takers{tid} += {"noted": True, "opts": opts};
             }
         });
     }
@@ -1281,13 +1305,18 @@ public class TypeScriptAppRestClient inherits RestClient {
             if (!new_opts.token) {
                 return new_opts;
             }
+            # what the app's function returned after the login replaces the values of the login
+            bool replaced = login_function && login_function.token == new_opts.token;
             # while the login is taken, or afterwards
             *hash<auto> taker = login_takers{gettid().toString()};
-            *hash<auto> given = taker.opts && taker.token == new_opts.token
+            *hash<auto> given = taker.noted && taker.token == new_opts.token
                 ? login_given + taker.opts
-                : (login_given.token == new_opts.token ? login_given : NOTHING);
+                : (replaced || login_given.token == new_opts.token ? login_given : NOTHING);
             if (!given) {
                 return new_opts;
+            }
+            if (replaced) {
+                new_opts -= keys login_function.opts;
             }
             return map {$1.key: $1.value}, new_opts.pairIterator(),
                 !TypeScriptAppRestClient::isGiven($1.key, $1.value, given{$1.key});
@@ -1310,8 +1339,8 @@ public class TypeScriptAppRestClient inherits RestClient {
 
     #! Gives options to the \c update_options callback
     private doUpdateOptions(*LoggerInterface logger, hash<auto> new_opts) {
-        *hash<auto> opts = removeGivenOptions(new_opts);
-        if (opts && queueLoginOptions(opts, NOTHING, new_opts.token)) {
+        # also without anything new: options are still in the client if no thread could be started to store them
+        if (queueLoginOptions(removeGivenOptions(new_opts), NOTHING, new_opts.token)) {
             storeLoginOptions(logger);
         }
     }
@@ -1346,6 +1375,9 @@ public class TypeScriptAppRestClient inherits RestClient {
             if (new_opts) {
                 login_options += new_opts;
                 login_given += new_opts;
+                if (access_token && access_token == token) {
+                    login_function = {"token": access_token, "opts": new_opts};
+                }
             }
             if (!login_options || login_storing || taker) {
                 return False;
