@@ -1104,6 +1104,11 @@ exports.actionsCatalogue = {
             "webhook_deregister": async function(ctx, url, reginfo) {
                 // this function should deregister the webhook with the server
             },
+            // webhook_find?: async function(ctx?: object, url: string): object
+            /** Called once after "webhook_register()" failed, as the service can have the webhook all the same; returns
+                what "webhook_register()" would have returned for the only webhook with exactly this URL, or nothing;
+                the result is given to "webhook_deregister()"
+            */
             // webhook_event_loc?: string -> the location of the webhook event data in dot notation
             // webhook_echo_header?: string -> the name of any header in the input request that should be echoed in
             // the response

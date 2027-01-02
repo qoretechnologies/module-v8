@@ -94,6 +94,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
             "get_dynamic_type": True,
             # the example and the format of an event's data
             "get_example_event_data": True,
+            "webhook_find": True,
             "format_event_data": True,
             # the tables of an app, their types and a search of their records
             "get_table_list": True,

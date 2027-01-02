@@ -5605,6 +5605,11 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             }
             *hash<AsyncCallInfo> format_event_data = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
                 "format_event_data", "format event data", pool, call_timeout, action.app, action.action);
+            *hash<AsyncCallInfo> webhook_find = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
+                "webhook_find", "webhook search", pool,
+                call_timeout && call_timeout < TypeScriptActionWebhookEventDataProvider::FindTimeout
+                    ? call_timeout : TypeScriptActionWebhookEventDataProvider::FindTimeout,
+                action.app, action.action);
             TsaiProcessState::registerAsyncCall(\webhook_register, "app", app.name, action.action);
             TsaiProcessState::registerAsyncCall(\webhook_deregister, "app", app.name, action.action);
             if (format_event_data) {
@@ -5615,7 +5620,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 get_example_event_data, get_dynamic_type, fctx, method, webhook_register, webhook_deregister,
                 webhook_auth, webhook_perms, webhook_event_loc, webhook_echo_header, webhook_echo_body_keys,
                 webhook_confirmation_key_loc, webhook_confirmation_value, webhook_confirmation_url_loc,
-                webhook_confirmation_method, webhook_assume_json, format_event_data, webhook_single ?? False);
+                webhook_confirmation_method, webhook_assume_json, format_event_data, webhook_single ?? False,
+                webhook_find);
             rv = AES_WH_EVENT;
         } else {
             auto event_function = remove action.event_function;
@@ -5708,7 +5714,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         - API closures: api_function, get_dynamic_request_type, get_dynamic_response_type,
           request_data_converter, response_data_converter
         - Event closures: get_dynamic_type, get_example_event_data, format_event_data, event_function
-        - Webhook closures: webhook_register, webhook_deregister
+        - Webhook closures: webhook_register, webhook_deregister, webhook_find
         - Option closures: get_allowed_values, get_element_allowed_values, get_default_value,
           get_dependent_options, get_dependent_response_options, get_dynamic_type
         - The closures of the action's override options; see registerOverrideOptionCalls()
@@ -5767,8 +5773,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             TsaiProcessState::registerAsyncCall(\call, "app", app, act);
         }
 
-        # Webhook closures (type = "webhook_register" / "webhook_deregister")
-        foreach string attr in ("webhook_register", "webhook_deregister") {
+        # Webhook closures (type = "webhook_register" / "webhook_deregister" / "webhook_find")
+        foreach string attr in ("webhook_register", "webhook_deregister", "webhook_find") {
             if (action{attr}.callp()) {
                 hash<AsyncCallInfo> call = <AsyncCallInfo>{
                     "app": app,

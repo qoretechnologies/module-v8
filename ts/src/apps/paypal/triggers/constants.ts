@@ -5,6 +5,7 @@ import {
   TWebhookDeregisterFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
+import { getOnlyWebhookWithUrl } from '../../../global/helpers/webhook-find';
 import { getPayPalErrorMessage, PAYPAL_APP_NAME, PayPalError } from '../constants';
 import { payPalApiClient } from '../helpers/constants';
 
@@ -42,6 +43,26 @@ export const DeregisterPayPalWebhook: TWebhookDeregisterFunction = async (
   } catch (error) {
     throw new PayPalError(`Failed to deregister webhook : ${getPayPalErrorMessage(error)}`);
   }
+};
+
+/** Finds the webhook with an address, and returns what its registration returned; see getOnlyWebhookWithUrl() */
+export const findPayPalWebhook = async (
+  context: TQoreAppActionFunctionContext<TCustomConnOptions> | undefined,
+  url: string
+): Promise<{ webhookId: string } | undefined> => {
+  const { token, environment } = getQoreContextRequiredValues({
+    context,
+    connectionFields: ['token', 'environment'],
+    ErrorClass: PayPalError,
+  });
+  const { webhooks } = await payPalApiClient<{ webhooks?: { id: string; url: string }[] }>({
+    token,
+    environment,
+    path: 'notifications/webhooks',
+  });
+  const found = getOnlyWebhookWithUrl(webhooks, url, 'url');
+
+  return found && { webhookId: found.id };
 };
 
 type TQoreGetExampleEventDataFunction = (

@@ -1,4 +1,8 @@
-import { helpScoutApiClient } from './constants';
+import { TCustomConnOptions, TQoreAppActionFunctionContext } from '@qoretechnologies/ts-toolkit';
+import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { getOnlyWebhookWithUrl } from '../../../global/helpers/webhook-find';
+import { HelpScoutError } from '../constants';
+import { fetchHelpScoutPaginatedRecords, helpScoutApiClient } from './constants';
 
 export type THelpScoutWebhookEvent =
   | 'convo.assigned'
@@ -79,20 +83,25 @@ export const deleteHelpScoutWebhook = async (params: {
   });
 };
 
-export const listHelpScoutWebhooks = async (params: {
-  token: string;
-}): Promise<THelpScoutWebhookResponse[]> => {
-  const { token } = params;
-
-  const response = await helpScoutApiClient<{
-    _embedded?: { webhooks: THelpScoutWebhookResponse[] };
-  }>({
+/** Finds the webhook with an address, and returns what its registration returned; see getOnlyWebhookWithUrl() */
+export const findHelpScoutWebhook = async (
+  context: TQoreAppActionFunctionContext<TCustomConnOptions> | undefined,
+  url: string
+): Promise<{ webhook_id: string } | undefined> => {
+  const { token } = getQoreContextRequiredValues({
+    context,
+    connectionFields: ['token'],
+    ErrorClass: HelpScoutError,
+  });
+  const webhooks = await fetchHelpScoutPaginatedRecords<any, THelpScoutWebhookResponse>({
     token,
     path: 'webhooks',
-    method: 'GET',
+    object: 'webhooks',
+    maxResults: Infinity,
   });
+  const found = getOnlyWebhookWithUrl(webhooks, url, 'url');
 
-  return response._embedded?.webhooks || [];
+  return found && { webhook_id: String(found.id) };
 };
 
 export const generateWebhookSecret = (): string => {

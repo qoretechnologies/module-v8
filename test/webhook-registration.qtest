@@ -66,12 +66,16 @@ class HookService inherits AbstractHttpRequestHandler {
             AutoLock al(m);
             push requests, request;
             if (refused{request}) {
-                *string url = hdr.method == "DELETE"
-                    ? hooks{cx.raw_path.split("/").last()}
+                *string url = hdr.method != "POST"
+                    ? hooks{cx.raw_path.split("/").last()} ?? hooks.lastValue()
                     : parse_json(binary_to_string(binary(body), "UTF-8")).url;
                 return answer(503, {"error": sprintf("no change of %s with %s %s", url, hdr."x-token",
                     refused_text)});
             }
+        }
+        if (hdr.method == "GET") {
+            AutoLock al(m);
+            return answer(200, map ("id": $1.key, "url": $1.value), hooks.pairIterator());
         }
         if (hdr.method == "DELETE") {
             if (keep) {
@@ -100,8 +104,8 @@ class HookService inherits AbstractHttpRequestHandler {
         return answer(200, {"id": id});
     }
 
-    private hash<HttpResponseInfo> answer(int code, hash<auto> h) {
-        return makeResponse(code, make_json(h), {"Content-Type": "application/json", "Connection": "close"});
+    private hash<HttpResponseInfo> answer(int code, auto h) {
+        return makeResponse(code, make_json(h ?? ()), {"Content-Type": "application/json", "Connection": "close"});
     }
 
     #! Lets the registration that waits have its answer; the registrations after it do not wait
@@ -237,6 +241,10 @@ class WebhookRegistrationTest inherits QUnit::Test {
         addTestCase("one start and stop", \plainTest());
         addTestCase("a registration without a good answer, tried again", \lostTest());
         addTestCase("a registration that is refused", \refusedTest());
+        addTestCase("a webhook without an answer is found and deleted", \findTest());
+        addTestCase("a webhook without an answer, and the search for it fails", \findErrorTest());
+        addTestCase("an update whose registration has no answer", \findUpdateTest());
+        addTestCase("an update, and the search for its webhook fails", \findUpdateErrorTest());
         addTestCase("a host that cannot remove the webhook of a failed registration", \hostErrorTest());
         addTestCase("a host that cannot remove the webhook at a stop", \hostErrorInStopTest());
         addTestCase("a stop while the host creates the webhook", \stopInCreateTest());
@@ -432,6 +440,119 @@ class WebhookRegistrationTest inherits QUnit::Test {
         # there is nothing to remove
         stop(prov);
         assertEq(3, host.created);
+    }
+
+    #! The webhook of a registration whose answer was lost is deleted at the service, and no other one
+    findTest() {
+        AbstractDataProvider other = getProvider(getConnection("made-up-one"));
+        start(other);
+        list<string> before = service.getAddresses();
+        service.requests = ();
+
+        AbstractDataProvider prov = getProvider(getConnection("made-up-two"), "find");
+        service.mode = "lost";
+        *hash<ExceptionInfo> ex = getError(sub () { start(prov); });
+        assertRegex("the service answered with status 503", ex.desc ?? "no error");
+        assertEq(("POST made-up-two", "GET made-up-two", "DELETE made-up-two"), service.requests);
+        assertEq(before, service.getAddresses(), "only the webhook of the other trigger is left");
+        assertEq(1, host.size());
+
+        # nothing is found after a refusal, so nothing is deleted
+        service.mode = "refused";
+        service.requests = ();
+        assertTrue(exists getError(sub () { start(prov); }));
+        assertEq(("POST made-up-two", "GET made-up-two"), service.requests);
+        assertEq(before, service.getAddresses());
+
+        # no search after a registration that has its answer
+        service.mode = "ok";
+        service.requests = ();
+        start(prov);
+        stop(prov);
+        assertEq(("POST made-up-two", "DELETE made-up-two"), service.requests);
+        stop(other);
+        assertEq((), service.getAddresses());
+    }
+
+    #! The caller gets the error of the registration; that of the search or of the removal is only logged
+    findErrorTest() {
+        foreach string method in (("GET", "DELETE")) {
+            service = new HookService();
+            KeepAppender keep();
+            Logger logger("find", LoggerLevel::getLevelAll());
+            logger.addAppender(keep);
+            AbstractDataProvider prov = getProvider(getConnection("made-up-two"), "find");
+            prov.setLogger(logger);
+            service.mode = "lost";
+            service.refused = {method + " made-up-two": True};
+            *hash<ExceptionInfo> ex = getError(sub () { start(prov); });
+            assertRegex("while registering webhook", ex.desc ?? "no error", method);
+            assertEq(1, service.getAddresses().size(), method);
+            assertEq(0, host.size(), method);
+            list<string> lines = select keep.lines, $1 =~ /the service can still have it/;
+            assertEq(1, lines.size(), method);
+            assertRegex("no change of", lines[0], method);
+            assertFalse(lines[0].contains(Secret), lines[0]);
+            assertFalse(lines[0].contains("made-up-two"), lines[0]);
+            # the trigger can be started again
+            service.mode = "ok";
+            service.refused = {};
+            start(prov);
+            assertEq(1, sendEvent("after"), method);
+            stop(prov);
+            assertEq(0, host.size(), method);
+        }
+    }
+
+    findUpdateTest() {
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        AbstractDataProvider prov = getProvider(one, "find");
+        start(prov);
+        list<string> before = service.getAddresses();
+        service.mode = "lost";
+        *hash<ExceptionInfo> ex = getError(sub () { update(prov, getConnection("made-up-two")); });
+        assertRegex("the service answered with status 503", ex.desc ?? "no error");
+        checkHidden(ex);
+        # the search has the new connection, as the registration had
+        checkUpdated(prov, one, ("POST made-up-one", "POST made-up-two", "GET made-up-two", "DELETE made-up-two"));
+        assertEq(before, service.getAddresses());
+        service.mode = "ok";
+        stop(prov);
+        assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+    }
+
+    findUpdateErrorTest() {
+        foreach string method in (("GET", "DELETE")) {
+            service = new HookService();
+            KeepAppender keep();
+            Logger logger("find", LoggerLevel::getLevelAll());
+            logger.addAppender(keep);
+            TypeScriptAppRestConnection one = getConnection("made-up-one");
+            AbstractDataProvider prov = getProvider(one, "find");
+            prov.setLogger(logger);
+            start(prov);
+            service.mode = "lost";
+            # the error has the values of both connections
+            service.refused = {method + " made-up-two": True};
+            service.refused_text = "made-up-one";
+            *hash<ExceptionInfo> ex = getError(sub () { update(prov, getConnection("made-up-two")); });
+            assertRegex("the service answered with status 503", ex.desc ?? "no error", method);
+            checkHidden(ex);
+            list<string> lines = select keep.lines, $1 =~ /the service can still have it/;
+            assertEq(1, lines.size(), method);
+            assertRegex("no change of", lines[0], method);
+            foreach string text in ((Secret, "made-up-one", "made-up-two")) {
+                assertFalse(lines[0].contains(text), lines[0]);
+            }
+            # the former webhook is in use, and the lost one is left at the service
+            assertEq(2, service.getAddresses().size(), method);
+            assertEq(1, sendEvent("after"), method);
+            service.mode = "ok";
+            stop(prov);
+            assertEq(1, service.getAddresses().size(), method);
+            assertEq(0, host.size(), method);
+        }
     }
 
     hostErrorTest() {

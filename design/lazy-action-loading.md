@@ -65,7 +65,7 @@ These stay unconditional on every app load:
   `get_table_list` is set (`prepareApp` → `prepareRecordBasedActions`; registered in
   `publishApp`);
 - the **requested** action(s), including their action-scoped
-  `webhook_register` / `webhook_deregister` closures
+  `webhook_register` / `webhook_deregister` / `webhook_find` closures
   (`TypeScriptActionInterface.qc:1978,2226`).
 
 ## Design: thread an action filter through the existing load path

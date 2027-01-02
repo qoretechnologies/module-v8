@@ -31,12 +31,17 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
             "type": "TypeScriptActionWebhookEventDataProvider",
             "supports_observable": True,
         };
+
+        #! The time limit of the search for a webhook after a registration that failed
+        const FindTimeout = 1m;
     }
 
     # the calls of the app are not readable by subclasses (qoretechnologies/qore#6749)
     private:internal {
         hash<AsyncCallInfo> webhook_register;
         hash<AsyncCallInfo> webhook_deregister;
+        #! Optional async function that finds the webhook of an address at the service
+        *hash<AsyncCallInfo> webhook_find;
         #! Optional async function to transform or filter webhook event data
         *hash<AsyncCallInfo> format_event_data;
     }
@@ -132,7 +137,8 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
             *softlist<string> webhook_echo_body_keys, *string webhook_confirmation_key_loc,
             auto webhook_confirmation_value, *string webhook_confirmation_url_loc,
             *string webhook_confirmation_method, *string webhook_assume_json,
-            *hash<AsyncCallInfo> format_event_data, bool webhook_single = False)
+            *hash<AsyncCallInfo> format_event_data, bool webhook_single = False,
+            *hash<AsyncCallInfo> webhook_find)
             : TypeScriptActionEventDataProviderBase(name, event_id, event, get_example_event_data, get_dynamic_type,
                 fctx) {
         self.method = method;
@@ -149,6 +155,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         self.webhook_assume_json = webhook_assume_json;
         self.format_event_data = format_event_data;
         self.webhook_single = webhook_single;
+        self.webhook_find = webhook_find;
     }
 
     #! Copies the object
@@ -173,7 +180,9 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
 
         It does nothing if the trigger is started already, also if that start still waits for the service.  If the
         registration fails, the webhook of the host is deleted before the error is raised: a webhook that the service
-        has all the same, as only its answer was lost, gives no event then (qoretechnologies/qore#10472)
+        has all the same, as only its answer was lost, gives no event then (qoretechnologies/qore#10472).  If the
+        trigger has the function \c webhook_find, the module looks for such a webhook once and deletes it at the
+        service as well
 
         A start waits for the end of an update of the connection that is running, and registers with the new connection;
         see updateConnectionObjects()
@@ -313,6 +322,7 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
             if (*hash<auto> failed = state.fail(start)) {
                 deleteWebhooks((failed,));
             }
+            deleteFailedRegistration(ex, src, ctx, webhook.url, hidden);
             if (exists hidden) {
                 if (WebhookDelivery::isStop(ex)) {
                     rethrow;
@@ -336,6 +346,40 @@ public class TypeScriptActionWebhookEventDataProvider inherits TypeScriptActionE
         if (!exists hidden) {
             debug("Webhook for data provider %y registered (opts: %y, reginfo: %y)", name,
                 TypeScriptProxy::valueNames(event_opts), TypeScriptProxy::valueNames(reginfo));
+        }
+    }
+
+    #! Deletes a webhook that the service has although its registration failed, as only the answer was lost
+    /** The function \c webhook_find of the app looks for it once by its address, which no other webhook has.  An error
+        is only logged: the caller raises that of the registration.  If the thread is ended meanwhile, this is raised
+        instead.  Nothing is done if the thread was to end before, as each call would end at once
+
+        @param ex the error of the registration
+        @param src the provider whose connection is used
+        @param ctx the context of the registration
+        @param url the address of the webhook
+        @param hidden what the log must not show; if not given, the values of the connection; the address is not shown
+        either
+    */
+    private:internal deleteFailedRegistration(hash<ExceptionInfo> ex, TypeScriptActionWebhookEventDataProvider src,
+            *hash<DataContextInfo> ctx, string url, *list<auto> hidden) {
+        # without a context nothing was sent
+        if (!webhook_find || !ctx || WebhookDelivery::isStop(ex)) {
+            return;
+        }
+        try {
+            if (*hash<auto> reginfo = src.getAsyncValue(webhook_find, ctx, url)) {
+                src.getAsyncValue(webhook_deregister, ctx, url, reginfo);
+                info("@%s/%s: the webhook of a registration that failed was found at the service and deleted", app,
+                    name);
+            }
+        } catch (hash<ExceptionInfo> ex0) {
+            if (WebhookDelivery::isStop(ex0)) {
+                rethrow;
+            }
+            warn("@%s/%s: cannot look for the webhook of a registration that failed, or delete it; the service can "
+                "still have it: %s: %s", app, name, ex0.err,
+                WebhookDelivery::getMaskedText(ex0.desc, (hidden ?? getHiddenValues(src.conn)) + url));
         }
     }
 

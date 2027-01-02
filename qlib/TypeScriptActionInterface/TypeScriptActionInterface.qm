@@ -511,6 +511,22 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     @subpage typescriptactioninterfacereleasenotes
 
+    @section typescriptactioninterface_webhook_find Webhooks Whose Registration Had No Answer
+
+    If the registration of a webhook fails, the trigger is not started, and the address of the webhook is removed, so
+    that it gives no event.  The service can have the webhook all the same, if only its answer was lost; such an entry
+    can count against a limit of the service.
+
+    A trigger can have the function \c webhook_find, which gets the context and the address and returns what
+    \c webhook_register would have returned, or nothing if there is not exactly one webhook with this address.  After a
+    registration that failed, the module calls it once, for one minute at most, and then \c webhook_deregister with its
+    result.  A webhook that the service registers only after this is not found.  An error of these calls is logged as a
+    warning; the caller gets the error of the registration, or the cancellation if the thread is cancelled meanwhile.
+
+    Help Scout, PayPal (10 webhooks for an app at most) and Pipedrive (40 for a user) have this function.  With the
+    other apps, look in the service for webhooks with an address that does not exist any more if a registration failed
+    without an answer.
+
     @section typescriptactioninterface_search_pages Pages of a Search in a Table
 
     A search in the table of an app reads the records in pages.  Some services name the place where the next page
@@ -1226,6 +1242,10 @@ rest_modifiers: {
       for every choice
     - Active Directory: a quote in the filter of "list users" and "new user" is part of the value
     - YouTube: the choice of a channel for the triggers has each channel only once, and at most 1000 channels
+    - a trigger can have the function \c webhook_find, with which the module finds and deletes a webhook that the
+      service has although its registration failed, as only the answer was lost; Help Scout, PayPal and Pipedrive have
+      it; see @ref typescriptactioninterface_webhook_find
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
     - the module requires v8 2.7
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7

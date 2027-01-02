@@ -29,7 +29,13 @@ exports.actionsCatalogue = {
             "rest": {"data": "json", "url": "tsrest-webhook-reg://conn.example.com", "oauth2_grant_type": "none"},
         });
         // the second one is for a service that keeps one webhook for an account
-        for (const [action, more] of [["hook", {}], ["single", {"webhook_single": true}]]) api.registerAction({
+        // the third one can find a webhook at the service by its address
+        const webhook_find = async (ctx, url) => {
+            const found = (await send(ctx, "GET", "/hooks")).filter((hook) => hook.url === url);
+            return found.length === 1 ? {id: found[0].id} : undefined;
+        };
+        const kinds = [["hook", {}], ["single", {"webhook_single": true}], ["find", {webhook_find}]];
+        for (const [action, more] of kinds) api.registerAction({
             "app": "webhook-reg", action, "display_name": action, "short_desc": action, "desc": action,
             "action_code": 1,
             "options": {"name": o("name")},
