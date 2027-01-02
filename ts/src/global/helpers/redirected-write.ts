@@ -9,6 +9,7 @@ import {
   isRedirect,
   isUnconfirmedStatus,
   UnconfirmedRequestError,
+  UNREADABLE,
   wasNeverSent,
 } from './unconfirmed-request';
 
@@ -168,6 +169,25 @@ export const fetchConfirmed: typeof fetch = async (url, init) => {
     return answer;
   });
   await checkAnswer(response);
+
+  return response;
+};
+
+/**
+ * fetchConfirmed() for the library of a service whose every success is JSON or has the status 204.  Any other text,
+ * such as the page of a proxy, does not confirm a request that writes, whatever its type: a library makes a result of
+ * it, or an error that does not say that the request may have been carried out.
+ */
+export const fetchConfirmedJson: typeof fetch = async (url, init) => {
+  const response = await fetchConfirmed(url, init);
+  const method = init?.method ?? (url instanceof Request ? url.method : undefined);
+  if (!isReadMethod(method) && response.ok && response.status !== 204) {
+    try {
+      JSON.parse(await response.clone().text());
+    } catch {
+      throw new UnconfirmedRequestError(response.status, UNREADABLE);
+    }
+  }
 
   return response;
 };

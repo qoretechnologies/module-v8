@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { fetchConfirmed } from '../../../global/helpers/redirected-write';
+import { fetchConfirmedJson } from '../../../global/helpers/redirected-write';
 
 export const createClaudeClient = (apiKey: string) => {
   const client = new Anthropic({
     apiKey,
-    fetch: fetchConfirmed,
+    fetch: fetchConfirmedJson,
   });
 
   return client;
