@@ -17,6 +17,7 @@
 %requires HttpServer
 %requires Logger
 %requires FsUtil
+%requires Util
 %exec-class RefreshedLoginTest
 
 #! Keeps the messages logged to it
@@ -107,6 +108,8 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         static list<string> requests;
         #! the next answer has no refresh token: the client keeps the one that it has
         static bool keep;
+        #! each refresh gives the same access token with a new refresh token
+        static bool same;
         static int issued;
         static Mutex m();
     }
@@ -118,6 +121,7 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
         requests = ();
         issued = 0;
         keep = False;
+        same = False;
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
@@ -148,7 +152,7 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
                 "expires_in": 3600}), json);
         }
         valid = sprintf("R%d", ++issued);
-        return makeResponse(200, make_json({"access_token": "access-" + valid, "token_type": "Bearer",
+        return makeResponse(200, make_json({"access_token": "access-" + (same ? "SAME" : valid), "token_type": "Bearer",
             "expires_in": 3600, "refresh_token": valid}), json);
     }
 }
@@ -186,6 +190,24 @@ class StoppedClient inherits TypeScriptAppRestClient {
             } catch (hash<ExceptionInfo> ex) {
                 stopped = ex.err;
             }
+        }
+        return TypeScriptAppRestClient::gotOAuth2LoginInfo(h, refresh);
+    }
+}
+
+#! A client whose thread is stopped and ends before it takes the answer of a refresh
+class EndedClient inherits TypeScriptAppRestClient {
+    public {
+        #! stops the thread that calls it and raises the error of the stop
+        *code stop;
+    }
+
+    constructor(TypeScriptAppRestConnection conn, hash<auto> opts) : TypeScriptAppRestClient(conn, opts, True) {
+    }
+
+    hash<auto> gotOAuth2LoginInfo(hash<auto> h, *bool refresh) {
+        if (*code c = remove stop) {
+            c();
         }
         return TypeScriptAppRestClient::gotOAuth2LoginInfo(h, refresh);
     }
@@ -309,6 +331,8 @@ public class RefreshedLoginTest inherits QUnit::Test {
                 }
             }
         }
+        addTestCase("a first login that is stopped once the client has the token", \stoppedFirstLoginTest());
+        addTestCase("the same access token with a new refresh token, before a stop", \sameTokenTest());
         addTestCase("the app's function replaces the token of a first login", \replacedTokenTest());
         addTestCase("a login that the logger left before the answer was refused", \refusedAnswerTest());
         addTestCase("a logger of restricted code makes a lent client log in", \lentClientTest());
@@ -935,6 +959,83 @@ public class RefreshedLoginTest inherits QUnit::Test {
         assertEq((last, "OTHER"), (store.kept.token, store.kept.oauth2_refresh_token));
     }
 
+    #! The next request goes on with the answer of a login that was stopped with RestClient 2.53 or later
+    private needsKeptLogin() {
+        if (compare_version(get_module_hash().RestClient.version, "2.53") < 0) {
+            testSkip("needs RestClient 2.53");
+        }
+    }
+
+    #! Stops the calling thread and raises the error of the stop
+    private static stopHere() {
+        int tid = gettid();
+        Queue stopped();
+        # a thread cannot stop itself
+        background sub () {
+            cancel_thread(tid);
+            stopped.push(True);
+        }();
+        defer_thread_cancel(sub () { stopped.get(Guard); });
+        Mutex m();
+        AutoLock al(m);
+    }
+
+    #! The client has the token of the first login, which was not reported yet: the next request reports all of it
+    private stoppedFirstLoginTest() {
+        needsKeptLogin();
+        Store store();
+        HookAppender appender("set OAuth2 auth header", \RefreshedLoginTest::stopHere());
+        TypeScriptAppRestConnection conn = connection(PlainApp);
+        TypeScriptAppRestClient client(conn, conn.getRealOptions() - ("token", "token_type", "oauth2_refresh_token",
+            "oauth2_token_expiry") + {"url": rest_url, "update_options": \store.update(),
+            "oauth2_grant_type": "client_credentials", "logger": RefreshedLoginTest::makeLogger(appender)}, True);
+        Queue result();
+        background sub () {
+            result.push(RefreshedLoginTest::call(client));
+        }();
+        assertEq("THREAD-CANCELLED", result.get(Guard));
+        assertNothing(appender.hook, "the thread was stopped while the client took the login");
+        assertEq("access-FIRST", client.getToken(), "the client has the token");
+        assertNothing(store.kept.token, "the token is not reported yet");
+
+        assertEq("Bearer access-FIRST", RefreshedLoginTest::call(client));
+        assertEq(("client_credentials",), ServiceHandler::requests, "the next request goes on with the same login");
+        assertEq(("access-FIRST", "Bearer", "FIRST"), (store.kept.token, store.kept.token_type,
+            store.kept.oauth2_refresh_token));
+        assertGt(now_us(), store.kept.oauth2_token_expiry);
+    }
+
+    #! The service replaces the refresh token and not the access token
+    private sameTokenTest() {
+        needsKeptLogin();
+        ServiceHandler::same = True;
+        Store store();
+        TypeScriptAppRestConnection conn = connection(PlainApp);
+        EndedClient client(conn, conn.getRealOptions() + {"url": rest_url, "update_options": \store.update()});
+        # a login whose token has expired already
+        client.gotOAuth2LoginInfo({"access_token": "access-SAME", "token_type": "Bearer", "refresh_token": "R",
+            "expires_in": -1}, True);
+        assertEq(("access-SAME", NOTHING), (store.kept.token, store.kept.oauth2_refresh_token),
+            "the refresh token has not changed");
+
+        client.stop = \RefreshedLoginTest::stopHere();
+        Queue result();
+        background sub () {
+            result.push(RefreshedLoginTest::call(client));
+        }();
+        assertEq("THREAD-CANCELLED", result.get(Guard));
+        assertNothing(client.stop, "the thread was stopped with the answer");
+        assertEq("R1", store.kept.oauth2_refresh_token, "the refresh token is stored at once");
+
+        assertEq("Bearer access-SAME", RefreshedLoginTest::call(client));
+        assertEq(("access-SAME", "R1"), (store.kept.token, store.kept.oauth2_refresh_token));
+        assertEq(("R",), ServiceHandler::requests, "the next request goes on with the same login");
+        # as after a restart with what is stored, when the token has expired
+        assertEq("Bearer access-SAME", RefreshedLoginTest::call(makeClient(PlainApp, NOTHING, NOTHING, NOTHING,
+            store.kept + {"oauth2_token_expiry": now_us() - 1s})), "the stored login can be refreshed");
+        assertEq(("R", "R1"), ServiceHandler::requests);
+    }
+
     #! The token of the options is not the one of the login then; they are stored as the options of any first login
     private replacedTokenTest() {
         Store store();
@@ -1201,6 +1302,16 @@ public class RefreshedLoginTest inherits QUnit::Test {
         client.giveOptions(again + {"ping_path": "/new"});
         assertEq((calls + 1, {"ping_path": "/new"}), (store.calls.size(), store.calls.last()), "only what is new");
         assertEq("R2", store.kept.oauth2_refresh_token);
+
+        # the expiry is calculated again for each report: only one that makes a difference is given
+        date expiry = store.kept.oauth2_token_expiry;
+        client.giveOptions(again + {"oauth2_token_expiry": expiry + 1s});
+        assertEq(calls + 1, store.calls.size(), "the expiry of the same login");
+        foreach date other in ((expiry + 2m, expiry - 1s)) {
+            client.giveOptions(again + {"oauth2_token_expiry": other});
+            assertEq({"oauth2_token_expiry": other}, store.calls.last(), "another expiry");
+        }
+        assertEq(calls + 3, store.calls.size());
     }
 
     #! The function gives options for the callback, so it is not called without one

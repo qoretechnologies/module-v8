@@ -1124,7 +1124,7 @@ TypeScriptActionInterface::setMaxEventSources(20);
                 # Action initialization already retains the exact action failure; do not mark a successfully
                 # initialized app as failed. Also cover errors before publishApp(), such as lazy loads.  A stop of this
                 # thread is no failure of the app: the loop raises it again
-                if (!initmap{app} && !thread_cancelled()) {
+                if (!initmap{app} && !TypeScriptActionInterface::isStopError(ex)) {
                     DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING,
                         TypeScriptActionInterface::getPublicStartError(app, ex),
                         TypeScriptActionInterface::getModulePath());
