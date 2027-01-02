@@ -29,7 +29,7 @@ if (process.env.TS_DEBUG) {
   Debugger.level = DebugLevels.Verbose;
 }
 
-export const CATALOGUE_PROTOCOL_VERSION = 3;
+export const CATALOGUE_PROTOCOL_VERSION = 4;
 
 export interface IQoreApi {
   getCatalogueProtocolVersion: () => number;

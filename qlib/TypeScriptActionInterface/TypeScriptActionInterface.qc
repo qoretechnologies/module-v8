@@ -322,8 +322,9 @@ public class TypeScriptActionInterface {
         #! Current canonical TypeScript provider-schema boundary version
         const ProviderSchemaVersion = 1;
 
-        #! Catalogue protocol supporting retryable schema metadata, connection-only registration and single polls
-        const CatalogueProtocolVersion = 3;
+        #! Catalogue protocol supporting retryable schema metadata, connection-only registration, single polls, and the
+        #! trigger attributes webhook_single and webhook_find
+        const CatalogueProtocolVersion = 4;
 
         #! Stable owner identity for qualified discovery inventory
         const DiscoveryInventoryProviderName = "TypeScriptActionInterface";

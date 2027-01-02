@@ -2199,7 +2199,7 @@ app.future_metadata = true;", appSource(app)), "metadata-protocol.js", sub (Java
             TypeScriptActionInterface::registerApp(pgm.getGlobal().app);
         });
         on_exit TypeScriptActionInterface::deregisterDynamicApp(app);
-        assertEq(3, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
+        assertEq(4, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
         assertThrows("TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", "future_metadata", sub () {
             TypeScriptActionInterface::initApp(app);
         });

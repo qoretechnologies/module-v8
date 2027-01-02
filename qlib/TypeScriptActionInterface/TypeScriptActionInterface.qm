@@ -169,7 +169,7 @@ public sub ASSERT(*softbool b) {}
 
     @section typescriptactioninterfacecatalogs Schema-Backed Apps and Connections
 
-    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 3
+    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 4
     detects incompatible installations before registration. Apps without their required schemas report
     <tt>APP-SCHEMAS-UNAVAILABLE</tt>. Their identity and connection scheme remain available.
     The <tt>qore-app-schemas</tt> tool manages the schemas used by the installed distribution.
@@ -1246,6 +1246,8 @@ rest_modifiers: {
       service has although its registration failed, as only the answer was lost; Help Scout, PayPal and Pipedrive have
       it; see @ref typescriptactioninterface_webhook_find
       (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - the catalogue protocol is version 4: the module and its JavaScript distribution (<tt>ts/dist</tt>) must be
+      installed together (see @ref typescriptactioninterfacecatalogs)
     - the module requires v8 2.7
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7

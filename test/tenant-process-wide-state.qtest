@@ -1161,7 +1161,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             assertEq(i.value, trusted.callFunction("run", args()), i.key);
         }
         assertEq(7, TypeScriptActionInterface::getInterface().size());
-        assertEq(3, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
+        assertEq(4, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
         assertEq(2, TypeScriptActionInterface::getTestInterface().size());
         assertEq("host", TypeScriptActionInterface::getCall(HostCallKey).label);
         assertTrue(TypeScriptActionInterface::checkInProcessServer() == host_ip);
