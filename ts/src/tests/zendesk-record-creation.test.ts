@@ -118,7 +118,8 @@ describe('Zendesk: creating several users', () => {
     const { error } = await run(getNames(2), 'users', (zendesk) => ({
       answer: (method, url) =>
         url.includes('job_statuses') ? { error: 'InternalError' } : zendesk.answer(method, url),
-      read: () => 500,
+      // the first read is the one of the fields of the table
+      read: (count) => (count === 1 ? 200 : 500),
     }));
     expect(error.message).toContain(
       'may have been created, look them up before creating them again: 1-2'
@@ -167,7 +168,8 @@ describe('Zendesk: creating several users', () => {
     const { error } = await run(getNames(2), 'users', (zendesk) => ({
       answer: (method, url) =>
         url.includes('show_many') ? undefined : zendesk.answer(method, url),
-      read: (count) => (count === 2 ? 500 : 200),
+      // after the fields of the table and the status of the job
+      read: (count) => (count === 3 ? 500 : 200),
     }));
     expect(error.message).toMatch(
       /^All 2 records were created in table "users"; afterwards: reading the created/
@@ -196,4 +198,37 @@ describe('Zendesk: creating several records of a custom object', () => {
     expect(error.created).toEqual([]);
     expect(error.not_created).toEqual([]);
   });
+});
+
+describe('Zendesk: server errors and the fields of the table', () => {
+  it.each([
+    ['users', 500, { error: 'InternalError', description: 'x' }],
+    ['users', 503, { error: 'ServiceUnavailable' }],
+    ['things', 500, { error: 'InternalError', description: 'x' }],
+    ['things', 503, { error: 'ServiceUnavailable' }],
+  ])(
+    "gives the %s of a request with a server error in Zendesk's own form (%i) as possibly created",
+    async (table, status, body) => {
+      const { error } = await run(getNames(2), table, () => ({ reply: () => ({ status, body }) }));
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 1-2'
+      );
+      expect(error.message).not.toContain('refused');
+      expect(error.not_created).toEqual([]);
+    }
+  );
+
+  it.each(['users', 'things'])(
+    'sends no %s if the fields of the table cannot be read',
+    async (table) => {
+      const { error, writes, stored } = await run(getNames(2), table, () => ({ read: () => 500 }));
+      expect(writes).toEqual([]);
+      expect(stored.names.size).toBe(0);
+      expect(error.message).toMatch(
+        new RegExp(
+          `^No records were created in table ${table}: reading the fields of the table failed: `
+        )
+      );
+    }
+  );
 });

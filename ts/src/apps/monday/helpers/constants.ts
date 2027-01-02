@@ -1,6 +1,6 @@
 import { RecordCreation } from '../../../global/helpers/record-creation';
 import { MondayError } from '../constants';
-import { callMondayAPI } from './client';
+import { sendMondayWrite } from './client';
 import { getMondayBoardFields } from './get-board-fields';
 
 export { callMondayAPI, fetchAllMondayPages, type TMondayApiDynamicOptions } from './client';
@@ -38,6 +38,8 @@ type TMondayError = {
   message?: string;
   path?: string[];
   extensions?: {
+    code?: string;
+    status_code?: number;
     error_data?: { column_id?: string; column_name?: string };
   };
 };
@@ -49,6 +51,19 @@ type TBatchCreateResponse = {
   errors?: TMondayError[] | null;
   /** the older form of an error of a whole request */
   error_message?: string;
+  error_code?: string;
+  status_code?: number;
+};
+
+/** monday.com's codes of an error after which a request may have been carried out; it can come with the status 200 */
+const MONDAY_SERVER_ERROR_CODES = ['INTERNAL_SERVER_ERROR'];
+
+/** If an error of monday.com, of the whole request or of one item, is a server error rather than a refusal */
+const isMondayServerError = (error: TMondayError | TBatchCreateResponse | undefined): boolean => {
+  const own = error as any;
+  const code = own?.error_code ?? own?.extensions?.code;
+  const status = Number(own?.status_code ?? own?.extensions?.status_code);
+  return MONDAY_SERVER_ERROR_CODES.includes(code) || status === 408 || status >= 500;
 };
 
 /** The text of monday.com's errors, with the column that an error names */
@@ -66,25 +81,14 @@ const getMondayErrorText = (errors: TMondayError[]): string =>
     .filter(Boolean)
     .join('; ') || 'refused';
 
-/** monday.com's answer in the error of a request, whose text is the answer */
-const parseMondayAnswer = (error: any): TBatchCreateResponse | undefined => {
-  const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!message.startsWith('{')) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
-  }
-};
-
 /**
  * Creates items, 20 with one request, and gives them in the order of the items
  *
  * Each item of a request is a field of its own (createItem<n>): monday.com gives the created item there, or null and
- * an error with the field in its path, if it refused the item.  An answer without data, of monday.com's error form,
- * refuses the whole request; after any other error the items may exist.  The first request with an item that was not
+ * an error with the field in its path, if it refused the item.  An answer without data refuses the whole request.  A
+ * server error may have left items created: a status of 500 or more or 408 (see sendWrite()), no answer, and an error
+ * with one of MONDAY_SERVER_ERROR_CODES or such a status inside it, also with the status 200, as the error of the whole
+ * request or of one item.  The first request with an item that was not
  * created ends the call with an error that says what became of each item (see RecordCreation); no other request is
  * sent.
  *
@@ -165,33 +169,34 @@ export const batchCreateMondayItems = async (
     `;
 
     let batchResult: TBatchCreateResponse | undefined;
+    let answerText = '';
+    let status: number;
     try {
-      batchResult = await callMondayAPI<TBatchCreateResponse>({
-        query,
-        variables,
-        token,
-      });
+      const { response, text, data } = await sendMondayWrite({ query, variables, token });
+      batchResult = data;
+      answerText = text.trim();
+      status = response.status;
     } catch (error) {
-      batchResult = parseMondayAnswer(error);
-      if (!batchResult || batchResult.data) {
-        batch.forEach((_, index) =>
-          creation.notConfirmed(i + index + 1, error instanceof Error ? error.message : error)
-        );
-        break;
-      }
+      // a server error, or no answer: the items may have been created
+      batch.forEach((_, index) =>
+        creation.notConfirmed(i + index + 1, error instanceof Error ? error.message : error)
+      );
+      break;
     }
 
     const errors = Array.isArray(batchResult?.errors) ? batchResult.errors : [];
     const data = batchResult?.data;
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      // nothing of the request was carried out
+      // nothing of the request was carried out, unless monday.com gave a server error
       const text =
         (errors.length && getMondayErrorText(errors)) ||
-        (typeof batchResult?.error_message === 'string' && batchResult.error_message);
+        (typeof batchResult?.error_message === 'string' && batchResult.error_message) ||
+        (status >= 400 && (answerText || `HTTP status ${status}`));
+      const unclear = !text || isMondayServerError(batchResult) || errors.some(isMondayServerError);
       batch.forEach((_, index) =>
-        text
-          ? creation.refused(i + index + 1, text)
-          : creation.notConfirmed(i + index + 1, 'the answer has no data')
+        unclear
+          ? creation.notConfirmed(i + index + 1, text || 'the answer has no data')
+          : creation.refused(i + index + 1, text)
       );
       break;
     }
@@ -204,7 +209,7 @@ export const batchCreateMondayItems = async (
       if (item && (typeof item.id === 'string' || typeof item.id === 'number')) {
         creation.created(place, item.id);
         results[place - 1] = item;
-      } else if (own.length) {
+      } else if (own.length && !own.some(isMondayServerError)) {
         creation.refused(place, getMondayErrorText(own));
       } else {
         creation.notConfirmed(

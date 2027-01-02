@@ -390,9 +390,19 @@ records. A record of which nothing is told was not sent if something failed befo
 `afterwards(reason)` takes a failure after a record was created, such as reading it back: the app then sends no more
 records.
 
+Decide between refused and not confirmed by the status of the answer, not by the form of its text: a service also
+gives a server error in its own error form. A status below 500 other than 408 refuses the request; after a server
+error, a status of 408 or no answer, its records may exist. A client library's error can lose the status (the
+toolkit's `QorusRequest` does for an answer with a JSON body), so send a request that creates records with `sendWrite()`
+in `src/global/helpers/send-write.ts`: it gives the status and the body of any answer, and throws
+`UnconfirmedRequestError` when the service did not confirm the request. A service that gives a server error with the
+status 200, as monday.com does with its code `INTERNAL_SERVER_ERROR`, needs a list of such codes, also for the error of
+a single record. Read what the result needs before the first record is sent, such as the fields of the table: a failure
+after the records were created must not hide what became of them; use `afterwards()` for what can only come after.
+
 The caller gets them in the args of the error. They are given only if every value is of these types, with at most
-100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else is
-checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.
+100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else
+is checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.
 
 ---
 

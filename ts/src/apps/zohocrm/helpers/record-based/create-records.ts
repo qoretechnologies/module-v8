@@ -9,13 +9,12 @@ import {
 } from '../../../../global/helpers';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
 import { ZOHOCRM_DUPLICATE_ERROR_CODE, ZohoCrmError } from '../../constants';
-import { zohoCrmApiClient } from '../constants';
-import { extractZohoCrmErrorMessage, getEntryText } from '../extract-error';
+import { sendZohoCrmWrite } from '../constants';
+import { getEntryText } from '../extract-error';
 import {
-  getZohoCrmRefusalEntries,
   isZohoCrmRefusedEntry,
-  isZohoCrmRequestRefusal,
   isZohoCrmStatus,
+  readZohoCrmWriteAnswer,
   TZohoCrmEntry,
 } from './answer-entries';
 
@@ -26,10 +25,6 @@ type TRecordDetails = {
   id: string;
   Modified_Time?: string;
   Created_Time?: string;
-};
-
-type TCreateRecordResponse = {
-  data?: TZohoCrmEntry[];
 };
 
 /**
@@ -67,26 +62,25 @@ export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, 
 
     let entries: TZohoCrmEntry[] | undefined;
     try {
-      const response = await zohoCrmApiClient<TCreateRecordResponse>({
-        path: tableName,
-        method: 'POST',
-        token,
-        url,
-        body: { data: batch },
-      });
-      entries = response?.data;
-    } catch (batchError) {
-      entries = getZohoCrmRefusalEntries(batchError, batch.length);
-      if (!entries) {
-        const reason = extractZohoCrmErrorMessage(batchError);
-        const isRefused = isZohoCrmRequestRefusal(batchError);
+      const answer = readZohoCrmWriteAnswer(
+        await sendZohoCrmWrite({ path: tableName, token, url, body: { data: batch } }),
+        batch.length
+      );
+      if (answer.refusal !== undefined || answer.unclear !== undefined) {
         batch.forEach((_, i) =>
-          isRefused
-            ? creation.refused(start + i + 1, reason)
-            : creation.notConfirmed(start + i + 1, reason)
+          answer.refusal !== undefined
+            ? creation.refused(start + i + 1, answer.refusal)
+            : creation.notConfirmed(start + i + 1, answer.unclear)
         );
         break;
       }
+      entries = answer.entries;
+    } catch (error) {
+      // a server error, also in Zoho CRM's own form, or no answer: the records may exist
+      batch.forEach((_, i) =>
+        creation.notConfirmed(start + i + 1, error instanceof Error ? error.message : error)
+      );
+      break;
     }
 
     if (!Array.isArray(entries) || entries.length !== batch.length) {

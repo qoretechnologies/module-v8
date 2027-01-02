@@ -7,26 +7,14 @@
     @section v8_2_8 v8 Module Version 2.8
     - an error of Zoho CRM about a whole request, such as an invalid login, gives Zoho CRM's text; before, it gave the
       answer as JSON
-    - @b Behaviour @b change: "create or update" of records in a Zoho CRM table ends with an error if Zoho CRM refuses a
-      record, also inside an answer with a success status, or does not answer with a result for each record; the error
-      gives the first refused record with Zoho CRM's reason and says which records were refused, which were written and
-      which were not sent; no later batch is sent.  Before, a refused record was given as "unchanged".  A written record
-      is given as "verified" if the answer does not say whether it is new
+    - @b Behaviour @b change: "create or update" of records in a Zoho CRM table ends with an error that says which
+      records were refused, written, not confirmed or not sent, also for a refusal inside an answer with a success
+      status; before, a refused record was given as "unchanged"
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
-    - @b Behaviour @b change: creating records in an ActiveCampaign, Airtable, Asana, Attio, BambooHR, ClickUp,
-      Freshdesk, Jira, Mailchimp, monday.com, NetSuite, Notion, Pipedrive, QuickBooks, Shopify, Trello, Zendesk or
-      Zoho CRM table ends with an error if the service refuses a record, also a single one and, in monday.com,
-      QuickBooks and Zoho CRM, also inside an answer with a success status; before, the refused record was left out,
-      so that the records after it got the IDs of other records, or, in Pipedrive, came back without an ID.  The error
-      gives the first refused record with the service's reason, and in its arguments \c created (the place and the ID
-      of each created record) and \c not_created (the places of the records that were refused or not sent); a record
-      that may have been created is in neither list.  No later batch is sent; the action "create record" of
-      monday.com gives the same error.  A created record is in \c created also if a later step fails, such as setting
-      the custom fields of a Trello card or an ActiveCampaign deal, or reading the created records back.  Attio keeps
-      the code for duplicate records.  NetSuite takes the ID of a created record only from a \c Location header for
-      the requested record type.  Zendesk sends tickets, users and organizations in jobs of 100 records, as its
-      \c create_many takes no more
-      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
+    - @b Behaviour @b change: creating records in ActiveCampaign, Airtable, Asana, Attio, BambooHR, ClickUp, Freshdesk,
+      Jira, Mailchimp, monday.com, NetSuite, Notion, Pipedrive, QuickBooks, Shopify, Trello, Zendesk or Zoho CRM ends
+      with an error if a record is not created, with \c created and \c not_created in its arguments; a record that
+      may exist is in neither list (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
 
     @section v8_2_7 v8 Module Version 2.7
     - new method @ref V8::JavaScriptProgram::isRunningInThread() "JavaScriptProgram::isRunningInThread()": tells if the

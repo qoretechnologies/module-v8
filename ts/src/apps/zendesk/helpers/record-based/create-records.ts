@@ -10,7 +10,8 @@ import {
 } from '../../../../global/helpers';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
 import { ZendeskError } from '../../constants';
-import { fetchZendeskPaginatedRecords, zendeskApiClient } from '../constants';
+import { fetchZendeskPaginatedRecords, sendZendeskWrite } from '../constants';
+import { getZendeskFieldToIdToNameMap } from '../get-object-custom-fields';
 import { formatZendeskRecordsResponse, isCustomZendeskObject, pollZendeskJob } from './constants';
 import { TZendeskTable } from './get-table-list';
 
@@ -107,16 +108,29 @@ const prepareRecordsForCreate = (options: {
 /** The greatest number of records of one request of create_many */
 const BATCH_SIZE = 100;
 
-/** Zendesk's answer in the error of a request, whose text is the answer */
-const parseZendeskAnswer = (error: any): any => {
-  const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!message.startsWith('{')) {
-    return undefined;
-  }
+/**
+ * Sends a request that creates records and gives Zendesk's answer; for a refused request, or one that Zendesk did not
+ * confirm, it tells what became of its records and gives nothing.  A status below 500 other than 408 is a refusal;
+ * after a server error, also in Zendesk's own form, or without an answer, the records may exist (see sendWrite()).
+ */
+const sendCreation = async (
+  creation: RecordCreation,
+  places: number[],
+  options: { token: string; url: string; path: string; body: unknown }
+): Promise<{ data?: any; refusal?: string }> => {
   try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
+    const { response, text, data } = await sendZendeskWrite(options);
+    if (response.ok) {
+      return { data };
+    }
+    const refusal = getZendeskErrorText(data) ?? (text.trim() || `HTTP status ${response.status}`);
+    places.forEach((place) => creation.refused(place, refusal));
+    return { refusal };
+  } catch (error) {
+    places.forEach((place) =>
+      creation.notConfirmed(place, error instanceof Error ? error.message : error)
+    );
+    return {};
   }
 };
 
@@ -129,29 +143,16 @@ const getZendeskErrorText = (answer: any): string | undefined => {
 };
 
 /**
- * Tells what became of the records of a request that ended with an error: a refusal in Zendesk's error form (an
- * "error" code) refuses them; after any other error they may exist.  Returns if Zendesk refused them as duplicates.
- */
-const tellRequestError = (creation: RecordCreation, places: number[], error: unknown): boolean => {
-  const answer = parseZendeskAnswer(error);
-  const text = typeof answer?.error === 'string' ? getZendeskErrorText(answer) : undefined;
-  places.forEach((place) =>
-    text
-      ? creation.refused(place, text)
-      : creation.notConfirmed(place, error instanceof Error ? error.message : error)
-  );
-  return !!text && isDuplicateError({ message: text });
-};
-
-/**
  * Creates records
  *
  * Tickets, users and organizations are created by jobs of create_many, 100 records each: the results of a job name each
  * record by its place in the request, with its ID or with the error of a refused record; a job that failed can also
  * have results.  The records of custom objects are created with a request each, all at the same time.  A record whose
- * request Zendesk refused with its error form is refused; after any other error, or without a result for it, it may
- * exist.  The first job with a record that was not created ends the call with an error that says what became of each
- * record (see RecordCreation); no other job is sent.  The created records are read back for the result.
+ * request Zendesk answered with a status below 500 other than 408 is refused; after a server error, also in Zendesk's
+ * own form, without an answer, or without a result for it, it may exist (see sendCreation()).  The first job with a
+ * record that was not created ends the call with an error that says what became of each record (see RecordCreation);
+ * no other job is sent.  The fields of the table are read before a record is sent, and the created records are read
+ * back for the result.
  */
 export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
   const { token, url } = getQoreContextRequiredValues({
@@ -174,34 +175,45 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
     token,
     url,
   });
+  // the names of the custom fields of the result are read before a record is sent: after it, a failure would hide
+  // what became of the records
+  let fieldIdToNameMap: Record<number, string>;
+  try {
+    fieldIdToNameMap = await getZendeskFieldToIdToNameMap({ token, url, object: tableName });
+  } catch (error) {
+    throw new ZendeskError(
+      `No records were created in table ${tableName}: reading the fields of the table failed: ${
+        error instanceof Error ? error.message : error
+      }`
+    );
+  }
   const creation = new RecordCreation(tableName, preparedRecords.length);
   /** the created records, as Zendesk gives them, by their places from 0 */
   const createdRecords: Record<string, any>[] = [];
   let isDuplicate = false;
 
   if (isCustomObject) {
-    const outcomes = await Promise.allSettled(
-      preparedRecords.map((record) =>
-        zendeskApiClient<Record<string, any>>({
-          path: `custom_objects/${tableName}/records`,
-          method: 'POST',
+    const outcomes = await Promise.all(
+      preparedRecords.map((record, i) =>
+        sendCreation(creation, [i + 1], {
           token,
           url,
+          path: `custom_objects/${tableName}/records`,
           body: { custom_object_record: record },
-          object: 'custom_object_record',
         })
       )
     );
-    outcomes.forEach((outcome, i) => {
-      if (outcome.status === 'rejected') {
-        isDuplicate = tellRequestError(creation, [i + 1], outcome.reason) || isDuplicate;
+    outcomes.forEach(({ data, refusal }, i) => {
+      if (refusal !== undefined) {
+        isDuplicate ||= isDuplicateError({ message: refusal });
         return;
       }
-      const id = outcome.value?.id;
+      const record = data?.custom_object_record;
+      const id = record?.id;
       if (typeof id === 'string' || typeof id === 'number') {
         creation.created(i + 1, id);
-        createdRecords[i] = outcome.value;
-      } else {
+        createdRecords[i] = record;
+      } else if (data !== undefined) {
         creation.notConfirmed(i + 1, 'the answer does not give the ID of the record');
       }
     });
@@ -211,20 +223,31 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
       const batch = preparedRecords.slice(start, start + BATCH_SIZE);
       const places = batch.map((_, i) => start + i + 1);
 
+      const { data, refusal } = await sendCreation(creation, places, {
+        token,
+        url,
+        path: `${tableName}/create_many`,
+        body: { [tableName]: batch },
+      });
+      if (refusal !== undefined) {
+        isDuplicate ||= isDuplicateError({ message: refusal });
+        break;
+      }
+      if (data === undefined) {
+        break;
+      }
+      const job: Partial<TZendeskCreateResponse> | undefined = data?.job_status;
       let results: Awaited<ReturnType<typeof pollZendeskJob>>['results'];
       try {
-        const job = await zendeskApiClient<TZendeskCreateResponse>({
-          path: `${tableName}/create_many`,
-          method: 'POST',
-          token,
-          url,
-          body: { [tableName]: batch },
-          object: 'job_status',
-        });
-        ({ results } = await pollZendeskJob({ token, url, jobId: job.id }));
+        if (typeof job?.id !== 'string' && typeof job?.id !== 'number') {
+          throw new Error('the answer does not give the job that creates the records');
+        }
+        ({ results } = await pollZendeskJob({ token, url, jobId: String(job.id) }));
       } catch (error) {
         // the job may have been started
-        isDuplicate = tellRequestError(creation, places, error) || isDuplicate;
+        places.forEach((place) =>
+          creation.notConfirmed(place, error instanceof Error ? error.message : error)
+        );
         break;
       }
 
@@ -288,6 +311,7 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
     tableName,
     token,
     url,
+    fieldIdToNameMap,
   });
 
   return mapObjectToColumnFormat(formattedRecords);

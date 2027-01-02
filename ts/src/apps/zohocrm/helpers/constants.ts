@@ -8,6 +8,7 @@ import { delay } from '../../../global/helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { ZOHO_CRM_API_VERSION, ZOHO_CRM_APP_NAME } from '../constants';
 import { nextListPosition } from '../../../global/helpers/list-position';
+import { sendWrite } from '../../../global/helpers/send-write';
 
 export const ZOHO_CRM_ALLOWED_VALUES_TIMEOUT = 60_000;
 export const ZOHO_CRM_ALLOWED_VALUES_FETCH_DELAY = 300;
@@ -64,6 +65,22 @@ const formatPath = (path: string): string => {
 
   return `/${clean}`;
 };
+
+/**
+ * Sends a request that writes itself, so that the status of the answer is known: the library's error loses it.  See
+ * sendWrite(): a server error or no answer throws UnconfirmedRequestError, any other answer is given with its status.
+ */
+export const sendZohoCrmWrite = (options: {
+  token: string;
+  url: string;
+  path: string;
+  body: unknown;
+}) =>
+  sendWrite(`${options.url}${formatPath(options.path)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${options.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(options.body),
+  });
 
 export const zohoCrmApiClient = async <ResponseType = unknown>(
   options: TZohoCrmRequestOptions

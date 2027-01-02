@@ -11,15 +11,19 @@ export const formatZendeskRecordsResponse = async (options: {
   token: string;
   url: string;
   tableName: TZendeskTable;
+  /** the names of the custom fields by their IDs; read from Zendesk if not given */
+  fieldIdToNameMap?: Record<number, string>;
 }): Promise<Record<string, any>[]> => {
   const { records, tableName, token, url } = options;
   const isCustomObject = isCustomZendeskObject(tableName);
 
-  const fieldIdToNameMap = await getZendeskFieldToIdToNameMap({
-    token,
-    url,
-    object: tableName,
-  });
+  const fieldIdToNameMap =
+    options.fieldIdToNameMap ??
+    (await getZendeskFieldToIdToNameMap({
+      token,
+      url,
+      object: tableName,
+    }));
 
   return records.map((record) => {
     const formattedRecord: Record<string, any> = omit(record, [

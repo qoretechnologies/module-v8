@@ -79,6 +79,21 @@ describe('Pipedrive: creating several records', () => {
     }
   );
 
+  it.each([500, 503])(
+    "gives a record whose request got a server error in Pipedrive's own form (%i) as possibly created",
+    async (status) => {
+      const { error, writes } = await run(getNames(2), () => ({
+        reply: () => ({ status, body: { success: false, error: 'Internal server error' } }),
+      }));
+      expect(writes).toHaveLength(1);
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 1'
+      );
+      expect(error.message).not.toContain('refused');
+      expect(error.not_created).toEqual([2]);
+    }
+  );
+
   it('gives a record whose answer has no ID as possibly created', async () => {
     const { error } = await run(getNames(1), () => ({
       reply: () => ({ status: 201, body: { success: true, data: { name: 'n1' } } }),

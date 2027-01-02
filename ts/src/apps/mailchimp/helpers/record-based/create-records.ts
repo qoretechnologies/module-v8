@@ -72,7 +72,7 @@ export const createMailchimpRecords: TQoreCreateRecordsFunction = async (ctx, re
   // Convert column format to array of objects
   const recordObjects = mapColumnFormatToObject(records as Record<string, {}[]>);
   const creation = new RecordCreation(tableName, recordObjects.length);
-  const createdRecords: Record<string, unknown>[] = [];
+  const createdMembers: TMailchimpMember[] = [];
   const { url: baseUrl } = getMailchimpEndpoint(datacenter);
 
   for (let i = 0; i < recordObjects.length && !creation.failed; i++) {
@@ -117,11 +117,23 @@ export const createMailchimpRecords: TQoreCreateRecordsFunction = async (ctx, re
       }
 
       creation.created(place, id);
-      createdRecords.push(transformMemberToRecord(data as TMailchimpMember));
+      createdMembers.push(data as TMailchimpMember);
     } catch (error) {
       creation.notConfirmed(place, error instanceof Error ? error.message : String(error));
       break;
     }
+  }
+
+  // the members are made records after the requests: a failure here does not hide what became of them
+  const createdRecords: Record<string, unknown>[] = [];
+  try {
+    for (const member of createdMembers) {
+      createdRecords.push(transformMemberToRecord(member));
+    }
+  } catch (error) {
+    creation.afterwards(
+      `making records of the created members failed: ${error instanceof Error ? error.message : error}`
+    );
   }
 
   creation.finish(MailchimpError);

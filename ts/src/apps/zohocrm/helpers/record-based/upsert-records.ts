@@ -5,22 +5,18 @@ import {
 import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
 import { getRecordPlaces } from '../../../../global/helpers/record-creation';
 import { ZohoCrmError } from '../../constants';
-import { zohoCrmApiClient } from '../constants';
-import { extractZohoCrmErrorMessage, getEntryText } from '../extract-error';
+import { sendZohoCrmWrite } from '../constants';
+import { getEntryText } from '../extract-error';
 import {
-  getZohoCrmRefusalEntries,
   isZohoCrmRefusedEntry,
   isZohoCrmStatus,
+  readZohoCrmWriteAnswer,
   TZohoCrmEntry,
 } from './answer-entries';
 
 /** The greatest number of records in one request */
 const BATCH_SIZE = 100;
 const MAX_REASON_LENGTH = 200;
-
-type TUpsertRecordResponse = {
-  data?: TZohoCrmEntry[];
-};
 
 const upsertActionToStatus: Record<string, TQoreUpsertRecordsResultCode> = {
   insert: 'inserted',
@@ -99,26 +95,35 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
     };
 
     let entries: TZohoCrmEntry[] | undefined;
+    let answer: ReturnType<typeof readZohoCrmWriteAnswer>;
     try {
-      const response = await zohoCrmApiClient<TUpsertRecordResponse>({
-        path: `${tableName}/upsert`,
-        method: 'POST',
-        token,
-        url,
-        body: {
-          data: batch,
-          ...(duplicateCheckFields && { duplicate_check_fields: duplicateCheckFields }),
-        },
-      });
-      entries = response?.data;
-    } catch (batchError) {
-      entries = getZohoCrmRefusalEntries(batchError, batch.length);
-      if (!entries) {
-        fail(extractZohoCrmErrorMessage(batchError), [
-          `${getRecordPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
-        ]);
-      }
+      answer = readZohoCrmWriteAnswer(
+        await sendZohoCrmWrite({
+          path: `${tableName}/upsert`,
+          token,
+          url,
+          body: {
+            data: batch,
+            ...(duplicateCheckFields && { duplicate_check_fields: duplicateCheckFields }),
+          },
+        }),
+        batch.length
+      );
+    } catch (error) {
+      // a server error, also in Zoho CRM's own form, or no answer: the records may have been written
+      return fail(error instanceof Error ? error.message : String(error), [
+        `${getRecordPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
+      ]);
     }
+    if (answer.refusal !== undefined) {
+      return fail(answer.refusal, [`refused: ${getRecordPlaces(getRange(start + 1, end))}`]);
+    }
+    if (answer.unclear !== undefined) {
+      return fail(answer.unclear, [
+        `${getRecordPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
+      ]);
+    }
+    entries = answer.entries;
 
     if (!Array.isArray(entries) || entries.length !== batch.length) {
       return fail('the answer does not have a result for each record', [

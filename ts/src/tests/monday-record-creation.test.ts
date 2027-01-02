@@ -191,3 +191,94 @@ describe('monday.com: creating several items', () => {
     expect(error!.message).toContain('record 1: The name bad1 is not valid');
   });
 });
+
+describe('monday.com: server errors', () => {
+  const SERVER_ERROR = {
+    error_code: 'INTERNAL_SERVER_ERROR',
+    status_code: 500,
+    error_message: 'Internal server error',
+    error_data: {},
+  };
+
+  it.each([200, 500, 503])(
+    "gives the items of a request with monday.com's server error (status %i) as possibly created",
+    async (status) => {
+      const { error } = await run(getNames(2), () => ({
+        reply: (_method, _url, body) =>
+          body.includes('mutation') ? { status, body: SERVER_ERROR } : undefined,
+      }));
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 1-2'
+      );
+      expect(error.message).not.toContain('refused');
+      expect(error.not_created).toEqual([]);
+    }
+  );
+
+  it('gives the items of a request with a server error in the list of errors as possibly created', async () => {
+    const { error } = await run(getNames(2), () => ({
+      reply: (_method, _url, body) =>
+        body.includes('mutation')
+          ? {
+              status: 200,
+              body: {
+                data: null,
+                errors: [
+                  {
+                    message: 'Internal server error',
+                    extensions: { code: 'INTERNAL_SERVER_ERROR' },
+                  },
+                ],
+              },
+            }
+          : undefined,
+    }));
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1-2'
+    );
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('gives an item with a server error of its own as possibly created, and the others as they are', async () => {
+    const { error } = await run(getNames(3), (stored) => ({
+      reply: (method, url, body) => {
+        const answer = getReply(stored)(method, url, body);
+        if (!answer) {
+          return undefined;
+        }
+        const { data } = answer.body as any;
+        data.createItem1 = null;
+        return {
+          status: 200,
+          body: {
+            data,
+            errors: [
+              {
+                message: 'Internal server error',
+                path: ['createItem1'],
+                extensions: { code: 'INTERNAL_SERVER_ERROR', status_code: 500 },
+              },
+            ],
+          },
+        };
+      },
+    }));
+    expect(error.message).toContain(
+      'the first failure: record 2: Internal server error; may have been created, look them up before creating ' +
+        'them again: 2'
+    );
+    expect(error.created.map(({ record }: { record: number }) => record)).toEqual([1, 3]);
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('gives the items of a request that monday.com refused with an error status as not created', async () => {
+    const { error } = await run(getNames(2), () => ({
+      reply: (_method, _url, body) =>
+        body.includes('mutation')
+          ? { status: 401, body: { errors: [{ message: 'Not Authenticated' }] } }
+          : undefined,
+    }));
+    expect(error.message).toContain('record 1: Not Authenticated; refused: 1-2');
+    expect(error.not_created).toEqual([1, 2]);
+  });
+});

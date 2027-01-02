@@ -7,7 +7,7 @@ import {
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
 import { extractPipedriveError, PipedriveError } from '../../constants';
-import { pipedriveApiClient } from '../client';
+import { sendPipedriveWrite } from '../client';
 import { pipedriveRecordBody, pipedriveTablePath } from './constants';
 import { omit } from 'lodash';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
@@ -16,8 +16,9 @@ import { RecordCreation } from '../../../../global/helpers/record-creation';
  * Creates records one after the other
  *
  * The first record that is not created ends the call with an error that says what became of each record (see
- * RecordCreation): a record is refused if Pipedrive answered with its error form; after any other error, or an answer
- * without an ID, it may exist.  The records after it are not sent.
+ * RecordCreation): a record is refused if Pipedrive answered with a status below 500 other than 408; after a server
+ * error, also in Pipedrive's own form, no answer, or an answer without an ID, it may exist (see sendWrite()).  The
+ * records after it are not sent.
  */
 export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
   context,
@@ -46,33 +47,26 @@ export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
   // one record after the other: the first one that is not created ends the call
   for (let i = 0; i < bodies.length && !creation.failed; ++i) {
     try {
-      const response = await pipedriveApiClient<Record<string, any>>({
-        token,
-        method: 'POST',
-        body: bodies[i],
-        object: 'data',
-        path,
-      });
-      const id = response?.id;
+      const { response, text, data } = await sendPipedriveWrite({ token, path, body: bodies[i] });
+      if (!response.ok) {
+        // a status below 500 other than 408: Pipedrive refused the record
+        const reason = [data?.error, data?.error_info]
+          .filter((part) => typeof part === 'string' && part)
+          .join(': ');
+        creation.refused(i + 1, reason || text.trim() || `HTTP status ${response.status}`);
+        continue;
+      }
+      const record = data?.data;
+      const id = record?.id;
       if (typeof id === 'string' || typeof id === 'number') {
         creation.created(i + 1, id);
-        created[i] = response;
+        created[i] = record;
       } else {
         creation.notConfirmed(i + 1, 'the answer does not give the ID of the record');
       }
     } catch (error) {
-      const answer = parsePipedriveAnswer(error);
-      // Pipedrive's own error form refuses the record; after any other error it may exist
-      if (answer?.success === false && typeof answer.error === 'string') {
-        creation.refused(
-          i + 1,
-          [answer.error, answer.error_info]
-            .filter((part) => typeof part === 'string' && part)
-            .join(': ')
-        );
-      } else {
-        creation.notConfirmed(i + 1, extractPipedriveError(error));
-      }
+      // a server error, also in Pipedrive's own form, or no answer: the record may exist
+      creation.notConfirmed(i + 1, extractPipedriveError(error));
     }
   }
 
@@ -84,17 +78,4 @@ export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
       ...data.custom_fields,
     }))
   );
-};
-
-/** Pipedrive's answer in the error of a request, whose text is the answer */
-const parsePipedriveAnswer = (error: any): any => {
-  const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!message.startsWith('{')) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
-  }
 };

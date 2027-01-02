@@ -220,4 +220,27 @@ describe('Mailchimp: creating several records', () => {
     expect(error.created).toEqual([{ record: 1, id: '1' }]);
     expect(error.not_created).toEqual([3]);
   });
+
+  it('gives every member as created if a record cannot be made of an answer', async () => {
+    const stored = new StoredRecords();
+    const { error, writes } = await run(
+      {
+        reply: (method, url, body) => {
+          const answer = getReply(stored)(method, url, body);
+          // tags that are no list
+          return answer && { ...answer, body: { ...answer.body, tags: 'x' } };
+        },
+      },
+      ['n1', 'n2']
+    );
+    expect(writes).toHaveLength(2);
+    expect(error.message).toMatch(
+      /^All 2 records were created in table "Subscribers"; afterwards: making records of the created members failed: /
+    );
+    expect(error.created).toEqual([
+      { record: 1, id: '1' },
+      { record: 2, id: '2' },
+    ]);
+    expect(error.not_created).toEqual([]);
+  });
 });

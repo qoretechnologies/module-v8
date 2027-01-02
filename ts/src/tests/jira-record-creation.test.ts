@@ -105,6 +105,23 @@ describe('Jira: creating several issues', () => {
     expect(error.not_created).toEqual([51, 52]);
   });
 
+  it.each([500, 503])(
+    "gives the issues of a request with a server error in Jira's own form (%i) as possibly created",
+    async (status) => {
+      const { error } = await run(getNames(2), () => ({
+        reply: () => ({
+          status,
+          body: { errorMessages: ['Internal server error'], errors: {} },
+        }),
+      }));
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 1-2'
+      );
+      expect(error.message).not.toContain('refused');
+      expect(error.not_created).toEqual([]);
+    }
+  );
+
   it("gives the issues of a request without Jira's answer as possibly created", async () => {
     const { error } = await run(getNames(3), () => ({ write: () => 'close' }));
     expect(error.message).toContain(

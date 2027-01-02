@@ -1,6 +1,9 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import { IWriteAnswer } from '../../../../global/helpers/send-write';
+import { getEntryText } from '../extract-error';
+
 /**
  * Zoho CRM's result for one record of a request that writes several records, in the order of the records; a refused
  * record has the status "error"
@@ -23,44 +26,30 @@ export const isZohoCrmStatus = (entry: TZohoCrmEntry | undefined, status: string
 export const isZohoCrmRefusedEntry = (entry: TZohoCrmEntry | undefined): boolean =>
   isZohoCrmStatus(entry, 'error') && entry?.code !== 'INTERNAL_ERROR';
 
-/** The answer of an error of a request, which the client library gives as the error's text */
-const parseAnswer = (error: any): any => {
-  const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!/^[[{]/.test(message)) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
-  }
-};
-
 /**
- * The entries of an answer with an error status that has an entry for each record of the request: Zoho CRM answers so
- * when it refused every record
+ * What Zoho CRM answered to a request that writes records, see sendZohoCrmWrite(): the entries of its records, in
+ * their order, or the text of its refusal of the whole request.
+ *
+ * An answer with a status below 500 other than 408 (a server error or no answer throws) has an entry for each record,
+ * or refuses the whole request, as an invalid login does; only an internal error of Zoho CRM leaves it open what was
+ * written.  An answer with entries gives them, also if they do not fit the request.
  */
-export const getZohoCrmRefusalEntries = (error: any, size: number): TZohoCrmEntry[] | undefined => {
-  const data = parseAnswer(error)?.data;
-
-  return Array.isArray(data) &&
-    data.length === size &&
-    data.every((entry) => isZohoCrmStatus(entry, 'error'))
-    ? data
-    : undefined;
-};
-
-/**
- * If the error is Zoho CRM's refusal of a whole request, such as an invalid login: one entry with the status "error";
- * after an internal error of Zoho CRM, or any error without such an answer, nobody knows what was written
- */
-export const isZohoCrmRequestRefusal = (error: any): boolean => {
-  const answer = parseAnswer(error);
-
-  return (
-    !Array.isArray(answer?.data) &&
-    isZohoCrmStatus(answer, 'error') &&
-    typeof answer.code === 'string' &&
-    answer.code !== 'INTERNAL_ERROR'
-  );
+export const readZohoCrmWriteAnswer = (
+  { response, text, data }: IWriteAnswer,
+  size: number
+): { entries?: TZohoCrmEntry[]; refusal?: string; unclear?: string } => {
+  const entries = data?.data;
+  if (response.ok) {
+    return { entries };
+  }
+  if (
+    Array.isArray(entries) &&
+    entries.length === size &&
+    entries.every((entry) => isZohoCrmStatus(entry, 'error'))
+  ) {
+    // Zoho CRM refused every record, each with its own reason
+    return { entries };
+  }
+  const reason = getEntryText(data) ?? (text.trim() || `HTTP status ${response.status}`);
+  return data?.code === 'INTERNAL_ERROR' ? { unclear: reason } : { refusal: reason };
 };

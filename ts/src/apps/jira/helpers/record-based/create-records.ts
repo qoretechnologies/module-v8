@@ -12,7 +12,9 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { sendWrite } from '../../../../global/helpers/send-write';
 import {
   buildJiraAuthHeader,
   fetchCustomFields,
@@ -38,25 +40,13 @@ const getJiraErrorText = (errors: any): string | undefined => {
   return [...messages, ...fields].join('; ') || undefined;
 };
 
-/** Jira's answer in the error of a request, whose text is the answer */
-const parseJiraAnswer = (error: any): any => {
-  const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!message.startsWith('{')) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
-  }
-};
-
 /**
  * Create new Jira issues (records) using bulk create API.
  *
  * Jira creates the issues of a request that it does not refuse, and names each refused one by its place in the
- * request; if it refuses all of them, it answers with an error status and the same body.  An answer of Jira's own error
- * form (errorMessages, errors) is a refusal of the whole request; after any other error the issues may exist.  The
+ * request; if it refuses all of them, it answers with an error status and the same body.  Any other answer with a
+ * status below 500 other than 408 refuses the whole request; after a server error, also in Jira's own error form, or
+ * without an answer, the issues may exist (see sendWrite()).  The
  * first request with an issue that was not created ends the call with an error that says what became of each issue
  * (see RecordCreation); no other request is sent.  The created issues are read back for the result.
  */
@@ -102,32 +92,34 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
 
     let response: Partial<JiraBulkCreateResponse> | undefined;
     try {
-      const { data } = await QorusRequest.post<any>(
+      // sent here, as the library's error loses the status of the answer
+      const {
+        response: answer,
+        text,
+        data,
+      } = await sendWrite(
+        `https://api.atlassian.com${apiPath`/ex/jira/${cloud_id}/rest/api/3/issue/bulk`}`,
         {
-          headers: {
-            Authorization: authHeader,
-            'Content-Type': 'application/json',
-          },
-          path: `/ex/jira/${cloud_id}/rest/api/3/issue/bulk`,
-          data: { issueUpdates },
-        },
-        { url: 'https://api.atlassian.com', endpointId: 'Jira' }
+          method: 'POST',
+          headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ issueUpdates }),
+        }
       );
-      response = data;
-    } catch (error) {
-      const answer = parseJiraAnswer(error);
-      if (Array.isArray(answer?.errors)) {
-        // Jira refused every issue of the request
-        response = answer;
+      if (answer.ok || Array.isArray(data?.errors)) {
+        // an answer with an error for each refused issue, also if Jira refused all of them
+        response = data;
       } else {
-        const text = getJiraErrorText(answer);
-        batch.forEach((_, i) =>
-          text
-            ? creation.refused(start + i + 1, text)
-            : creation.notConfirmed(start + i + 1, error instanceof Error ? error.message : error)
-        );
+        // a status below 500 other than 408: Jira refused the request
+        const reason = getJiraErrorText(data) ?? (text.trim() || `HTTP status ${answer.status}`);
+        batch.forEach((_, i) => creation.refused(start + i + 1, reason));
         break;
       }
+    } catch (error) {
+      // a server error, or no answer: the issues may have been created
+      batch.forEach((_, i) =>
+        creation.notConfirmed(start + i + 1, error instanceof Error ? error.message : error)
+      );
+      break;
     }
 
     const issues = Array.isArray(response?.issues) ? response.issues : [];

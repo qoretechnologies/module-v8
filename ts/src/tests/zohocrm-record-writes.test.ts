@@ -129,8 +129,41 @@ describe('Zoho CRM: creating or updating several records', () => {
       () => upsertZohoCrmRecords(context, { Last_Name: names }, opts)
     );
     expect(error?.message).toBe(
-      `Not all records were written in table Leads: Internal server error. Please contact support.; ` +
+      `Not all records were written in table Leads: The service didn't confirm the request. It may have been ` +
+        `carried out: check before you send it again. (HTTP status 500); ` +
         `${BATCH_SIZE + 1}-${BATCH_SIZE + 2}: none of them was confirmed as written; written before: 1-${BATCH_SIZE}`
+    );
+  });
+
+  it.each([500, 503])(
+    "confirms no record of a request with a server error in Zoho CRM's own form (%i)",
+    async (status) => {
+      const { error } = await service.run(
+        {
+          reply: () => ({
+            status,
+            body: { code: 'SERVICE_UNAVAILABLE', message: 'try again later', status: 'error' },
+          }),
+        },
+        () => upsertZohoCrmRecords(context, { Last_Name: getNames(2) }, opts)
+      );
+      expect(error?.message).toContain('1-2: none of them was confirmed as written');
+      expect(error?.message).not.toContain('refused');
+    }
+  );
+
+  it('says that the records of a request that Zoho CRM refused as a whole are refused', async () => {
+    const { error } = await service.run(
+      {
+        reply: () => ({
+          status: 401,
+          body: { code: 'INVALID_TOKEN', message: 'invalid oauth token', status: 'error' },
+        }),
+      },
+      () => upsertZohoCrmRecords(context, { Last_Name: getNames(2) }, opts)
+    );
+    expect(error?.message).toBe(
+      'Not all records were written in table Leads: invalid oauth token; refused: 1-2'
     );
   });
 
@@ -337,6 +370,11 @@ describe('Zoho CRM: creating several records', () => {
       { code: 'INTERNAL_ERROR', message: 'internal error', status: 'error' },
     ],
     ['an answer that is no JSON', 502, undefined],
+    [
+      "a server error in Zoho CRM's own form",
+      503,
+      { code: 'SERVICE_UNAVAILABLE', message: 'try again later', status: 'error' },
+    ],
   ])(
     'gives no record of a request that ended with %s as not created',
     async (_name, status, answer) => {
