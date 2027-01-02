@@ -159,6 +159,31 @@ describe('RecordCreation', () => {
     expect(() => creation.refused(1, 'no')).toThrow('the result of record 1 was already given');
     expect(() => creation.notConfirmed(1, 'no')).toThrow(RangeError);
   });
+
+  it('accepts a 1,000-character ID in created()', () => {
+    const id = 'a'.repeat(1000);
+    const creation = new RecordCreation('t', 1);
+    creation.created(1, id);
+    expect(creation.failed).toBe(false);
+    expect(finish(creation)).toEqual({ ids: [id] });
+  });
+
+  it.each(['', ' ', '  \t\n ', 'a'.repeat(1001), NaN, Infinity, -Infinity])(
+    'turns an unusable ID %p in created() into notConfirmed and sets failed immediately',
+    (badId) => {
+      const creation = new RecordCreation('t', 3);
+      creation.created(1, 'ok-1');
+      creation.created(2, badId);
+      expect(creation.failed).toBe(true);
+      const { error } = finish(creation);
+      expect(error).toBeInstanceOf(AppError);
+      expect(error!.created).toEqual([{ record: 1, id: 'ok-1' }]);
+      expect(error!.not_created).toEqual([3]);
+      expect(error!.message).toContain(
+        'may have been created, look them up before creating them again: 2'
+      );
+    }
+  );
 });
 
 describe('getRecordPlaces', () => {
@@ -174,14 +199,25 @@ describe('getRecordPlaces', () => {
 });
 
 describe('isUsableCreatedId', () => {
-  it.each([0, 1, 42, 'a', '1', ' rec-1 '])('accepts %p', (id) => {
+  it.each([0, 1, 42, 'a', '1', ' rec-1 ', 'a'.repeat(1000)])('accepts %p', (id) => {
     expect(isUsableCreatedId(id)).toBe(true);
   });
 
-  it.each(['', ' ', '  \t\n ', NaN, Infinity, -Infinity, null, undefined, true, false, {}, []])(
-    'rejects %p',
-    (id) => {
-      expect(isUsableCreatedId(id)).toBe(false);
-    }
-  );
+  it.each([
+    '',
+    ' ',
+    '  \t\n ',
+    'a'.repeat(1001),
+    NaN,
+    Infinity,
+    -Infinity,
+    null,
+    undefined,
+    true,
+    false,
+    {},
+    [],
+  ])('rejects %p', (id) => {
+    expect(isUsableCreatedId(id)).toBe(false);
+  });
 });

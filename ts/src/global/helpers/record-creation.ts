@@ -9,10 +9,23 @@ const MAX_LISTED = 20;
 /** The ID of a created record, as the service gives it */
 export type TCreatedId = string | number;
 
-/** Whether a value is a usable ID of a created record: a finite number or a nonblank string */
+/**
+ * The greatest length of the ID of a created record: the data provider gives "created" and "not_created" to the caller
+ * only if no ID is longer (see "When only a part of the records is created" in the record-based app development guide),
+ * so one longer ID would take both lists away
+ */
+export const MAX_CREATED_ID_LENGTH = 1000;
+
+/** The reason of a created record whose ID is not usable (see isUsableCreatedId()) */
+export const NO_USABLE_ID = 'the answer does not give a usable ID of the record';
+
+/**
+ * Whether a value is a usable ID of a created record: a finite number or a nonblank string of up to
+ * MAX_CREATED_ID_LENGTH characters
+ */
 export const isUsableCreatedId = (id: unknown): id is TCreatedId =>
   (typeof id === 'number' && Number.isFinite(id)) ||
-  (typeof id === 'string' && id.trim().length > 0);
+  (typeof id === 'string' && id.trim().length > 0 && id.length <= MAX_CREATED_ID_LENGTH);
 
 /** A created record: its place in the given records, from 1, and its ID */
 export interface ICreatedRecord {
@@ -92,6 +105,11 @@ export class RecordCreation {
 
   /** The service created the record at this place, from 1, with this ID */
   created(record: number, id: TCreatedId): void {
+    // nobody can find a record without a usable ID: it is not confirmed, and the app sends no more records
+    if (!isUsableCreatedId(id)) {
+      this.notConfirmed(record, NO_USABLE_ID);
+      return;
+    }
     this.check(record);
     this.ids.set(record, id);
   }

@@ -121,4 +121,20 @@ describe('ClickUp record creation', () => {
     expect(error!.name).toBe('ClickUpError');
     expect(error).toMatchObject({ created: [{ record: 1, id: '1' }], not_created: [2, 3] });
   });
+
+  it('accepts a 1,000-character task ID and leaves a 1,001-character task ID unconfirmed', async () => {
+    const okId = 't'.repeat(1000);
+    const ok = await create(['n1'], {
+      reply: () => ({ status: 200, body: { id: okId, name: 'n1' } }),
+    });
+    expect(ok.error).toBeUndefined();
+    expect(ok.result.id).toEqual([okId]);
+
+    const { error, writes } = await create(['n1', 'n2'], {
+      reply: () => ({ status: 200, body: { id: 't'.repeat(1001), name: 'n1' } }),
+    });
+    expect(writes).toHaveLength(1);
+    expect(error).toMatchObject({ created: [], not_created: [2] });
+    expect(error!.message).toContain('may have been created');
+  });
 });

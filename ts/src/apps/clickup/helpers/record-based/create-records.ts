@@ -254,7 +254,7 @@ export const createClickUpRecords: TQoreCreateRecordsFunction = async (
         break;
       }
       const task: TTask = answer.data;
-      if (typeof task?.id !== 'string' || !isUsableCreatedId(task.id) || task.id.length > 1000) {
+      if (typeof task?.id !== 'string' || !isUsableCreatedId(task.id)) {
         creation.notConfirmed(place, 'the answer does not give a task ID');
         break;
       }

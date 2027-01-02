@@ -142,6 +142,9 @@ export const createShopifyRecords: TQoreCreateRecordsFunction = async (ctx, reco
         const product = result?.product as TShopifyProduct | undefined;
         if (typeof product?.id === 'string' && isUsableCreatedId(product.id)) {
           creation.created(place, extractNumericId(product.id));
+          if (creation.failed) {
+            break;
+          }
           stage = 'created';
           if (response.errors || result.userErrors?.length) {
             creation.afterwards(formatShopifyCreationErrors(response.errors, result.userErrors));

@@ -263,4 +263,26 @@ describe('NetSuite: creating several records', () => {
     expect(writes).toEqual([]);
     expect(error).toBeDefined();
   });
+
+  it('marks a record whose Location ID exceeds 1,000 characters as unconfirmed and does not read it back', async () => {
+    const longId = 'a'.repeat(1001);
+    const { error, writes, reads } = await run(getNames(3), (_stored, defaults) => ({
+      ...defaults,
+      reply: (method, url, body) => {
+        if (getCompanyName(body) === 'n2') {
+          defaults.headers.location = `https://acct123.suitetalk.api.netsuite.com/services/rest/record/v1/customer/${longId}`;
+          return { status: 204, body: '' };
+        }
+        return defaults.reply(method, url, body);
+      },
+    }));
+    expect(writes).toHaveLength(2);
+    expect(reads).toEqual([]);
+    expect(error.name).toBe('NetsuiteRecordError');
+    expect(error.created).toEqual([{ record: 1, id: '1' }]);
+    expect(error.not_created).toEqual([3]);
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 2'
+    );
+  });
 });
