@@ -33,7 +33,8 @@ const ENTITY = { Id: '7', SyncToken: '0' };
 const answer = () => ({
   Customer: ENTITY,
   Invoice: ENTITY,
-  BatchItemResponse: [{ bId: '1', Customer: ENTITY }],
+  // QuickBooks gives each result the bId of its item in the request
+  BatchItemResponse: [{ bId: 'create_0', Customer: ENTITY }],
   id: 'r',
   fields: { name: 'n' },
   // Airtable's answer to a deletion
