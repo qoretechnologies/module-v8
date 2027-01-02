@@ -1,0 +1,148 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import { createJiraRecords } from '../apps/jira/helpers/record-based/create-records';
+import {
+  expectCreation,
+  getNames,
+  getWriteCases,
+  isRefused,
+  StoredRecords,
+} from './helpers/record-writes';
+import { IScenario, StandInService } from './helpers/stand-in-service';
+
+const service = new StandInService();
+beforeAll(() => service.start());
+afterAll(() => service.stop());
+
+/** Jira creates up to 50 issues with one request */
+const BATCH_SIZE = 50;
+const context: any = { conn_opts: { token: 'invented', cloud_id: 'cloud-1' } };
+const opts: any = { table: 'PRJ' };
+
+/** The issue of a key "PRJ-<id>", as Jira gives it when it is read */
+const answer = (stored: StoredRecords) => (_method: string, url: string) => {
+  const key = /\/issue\/(PRJ-\d+)/.exec(url)?.[1];
+  if (!key) {
+    // the fields of the site
+    return [];
+  }
+  const id = key.slice(4);
+  return { id, key, fields: { summary: stored.names.get(id), status: { id: '1', name: 'To Do' } } };
+};
+
+/**
+ * Jira's answer to a bulk creation: the created issues in their order, and an error with the place of each refused
+ * one; if it refused all of them, the status is 400
+ */
+const getReply = (stored: StoredRecords) => (_method: string, _url: string, body: string) => {
+  const updates: { fields: { summary: string } }[] = JSON.parse(body).issueUpdates;
+  const issues: object[] = [];
+  const errors: object[] = [];
+  updates.forEach(({ fields: { summary } }, i) => {
+    if (isRefused(summary)) {
+      errors.push({
+        status: 400,
+        elementErrors: {
+          errorMessages: [],
+          errors: { summary: `The summary ${summary} is not valid.` },
+        },
+        failedElementNumber: i,
+      });
+    } else {
+      const id = stored.add(summary);
+      issues.push({
+        id,
+        key: `PRJ-${id}`,
+        self: `https://example.atlassian.net/rest/api/3/issue/${id}`,
+      });
+    }
+  });
+  return { status: issues.length ? 201 : 400, body: { issues, errors } };
+};
+
+const run = async (
+  names: string[],
+  scenario: (stored: StoredRecords) => IScenario = () => ({})
+) => {
+  const stored = new StoredRecords();
+  const outcome = await service.run(
+    { answer: answer(stored), reply: getReply(stored), ...scenario(stored) },
+    () => createJiraRecords(context, { summary: names }, opts)
+  );
+  return { ...outcome, error: outcome.error as any, stored };
+};
+
+describe('Jira: creating several issues', () => {
+  it.each(getWriteCases(BATCH_SIZE))('%s', async (_name, names) => {
+    const outcome = await run(names);
+    expectCreation(outcome, names, outcome.stored, BATCH_SIZE);
+    if (outcome.error) {
+      expect(outcome.error.name).toBe('JiraRecordError');
+      const first = names.find(isRefused);
+      expect(outcome.error.message).toContain(`: summary: The summary ${first} is not valid.`);
+      // no created issue is read back after a refusal
+      expect(outcome.reads.filter((read) => read.includes('/issue/'))).toEqual([]);
+    } else {
+      expect(outcome.result.summary).toEqual(names);
+      expect(outcome.result.key).toEqual(outcome.result.id.map((id: string) => `PRJ-${id}`));
+    }
+  });
+
+  it('gives the issues of a request that Jira refused as a whole as not created', async () => {
+    const { error } = await run(getNames(BATCH_SIZE + 2), (stored) => ({
+      write: (count) => (count === 2 ? 403 : 200),
+      reply: getReply(stored),
+      answer: (method, url) =>
+        method === 'POST'
+          ? { errorMessages: ['You do not have permission.'], errors: {} }
+          : answer(stored)(method, url),
+    }));
+    expect(error.message).toContain(
+      'the first failure: record 51: You do not have permission.; refused: 51-52'
+    );
+    expect(error.created).toHaveLength(BATCH_SIZE);
+    expect(error.not_created).toEqual([51, 52]);
+  });
+
+  it("gives the issues of a request without Jira's answer as possibly created", async () => {
+    const { error } = await run(getNames(3), () => ({ write: () => 'close' }));
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1-3'
+    );
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('gives no issue as created or not created if the answer does not fit the request', async () => {
+    const { error } = await run(getNames(3), () => ({
+      reply: () => ({
+        status: 201,
+        body: { issues: [{ id: '1', key: 'PRJ-1', self: '' }], errors: [] },
+      }),
+    }));
+    expect(error.message).toContain('record 1: the answer does not have a result for each issue');
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('gives every issue as created if reading them back fails', async () => {
+    const { error, stored } = await run(getNames(2), (stored) => ({
+      read: (count) => (count === 3 ? 500 : 200),
+      answer: answer(stored),
+      reply: getReply(stored),
+    }));
+    expect(stored.names.size).toBe(2);
+    expect(error.message).toMatch(
+      new RegExp(
+        '^All 2 records were created in table "PRJ"; afterwards: reading the created issues failed: .*; ' +
+          'created \\(record = ID\\): 1 = 1, 2 = 2$'
+      )
+    );
+    expect(error.created).toEqual([
+      { record: 1, id: '1' },
+      { record: 2, id: '2' },
+    ]);
+    expect(error.not_created).toEqual([]);
+  });
+});

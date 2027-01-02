@@ -106,6 +106,45 @@ describe('RecordCreation', () => {
     expect(error!.not_created).toEqual([]);
   });
 
+  it('throws with every record created if something failed afterwards', () => {
+    const creation = new RecordCreation('t', 2);
+    creation.created(1, 'a');
+    creation.created(2, 'b');
+    creation.afterwards('reading\n the records back failed');
+    creation.afterwards('a second one is not given');
+    expect(creation.failed).toBe(true);
+    const { error } = finish(creation);
+    expect(error!.message).toBe(
+      'All 2 records were created in table "t"; afterwards: reading the records back failed; ' +
+        'created (record = ID): 1 = a, 2 = b'
+    );
+    expect(error!.not_created).toEqual([]);
+  });
+
+  it('gives what failed afterwards after the first failure', () => {
+    const creation = new RecordCreation('t', 2);
+    creation.created(1, 'a');
+    creation.refused(2, 'no');
+    creation.afterwards('reading failed');
+    expect(finish(creation).error!.message).toBe(
+      'Only 1 of 2 records were created in table "t"; the first failure: record 2: no; afterwards: reading failed; ' +
+        'refused: 2; created (record = ID): 1 = a'
+    );
+  });
+
+  it('gives a record of which nothing was told as possibly created if only something afterwards failed', () => {
+    const creation = new RecordCreation('t', 2);
+    creation.created(1, 'a');
+    creation.afterwards('reading failed');
+    const { error } = finish(creation);
+    expect(error!.message).toBe(
+      'Only 1 of 2 records were created in table "t"; the service gave no result for some records; afterwards: ' +
+        'reading failed; may have been created, look them up before creating them again: 2; ' +
+        'created (record = ID): 1 = a'
+    );
+    expect(error!.not_created).toEqual([]);
+  });
+
   it.each([0, 3, 1.5, NaN])('refuses the place %p of a record that is not given', (record) => {
     const creation = new RecordCreation('t', 2);
     expect(() => creation.created(record, 'a')).toThrow(RangeError);

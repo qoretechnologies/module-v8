@@ -73,6 +73,8 @@ export class RecordCreation {
   private readonly unclear = new Map<number, string>();
   /** The first record that was not created, with its reason, in the order in which the app told it */
   private first?: { record: number; reason: string };
+  /** What failed after the records were created, such as reading them back */
+  private after?: string;
 
   /**
    * @param table the name of the table, for the text of the error
@@ -107,7 +109,15 @@ export class RecordCreation {
 
   /** If a record was refused or not confirmed: the app sends no more records */
   get failed(): boolean {
-    return this.first !== undefined;
+    return this.first !== undefined || this.after !== undefined;
+  }
+
+  /**
+   * Something failed after the records were created, such as reading the created records back: the records keep what
+   * was told of them, and finish() throws the error
+   */
+  afterwards(reason: unknown): void {
+    this.after ??= cleanReason(reason);
   }
 
   /**
@@ -117,7 +127,7 @@ export class RecordCreation {
    * @param code the code of the error, if any, such as a code for duplicate records
    */
   finish(ErrorClass: TRecordCreationErrorClass, code?: string): TCreatedId[] {
-    if (!this.first && this.ids.size === this.total) {
+    if (!this.failed && this.ids.size === this.total) {
       return Array.from({ length: this.total }, (_, i) => this.ids.get(i + 1)!);
     }
 
@@ -133,11 +143,18 @@ export class RecordCreation {
     const unclear = [...this.unclear.keys(), ...(this.first ? [] : untold)].sort((a, b) => a - b);
 
     const parts = [
-      `Only ${created.length} of ${this.total} records were created in table "${this.table}"`,
-      this.first
-        ? `the first failure: record ${this.first.record}: ${this.first.reason}`
-        : 'the service gave no result for some records',
+      created.length < this.total
+        ? `Only ${created.length} of ${this.total} records were created in table "${this.table}"`
+        : `All ${this.total} records were created in table "${this.table}"`,
     ];
+    if (this.first) {
+      parts.push(`the first failure: record ${this.first.record}: ${this.first.reason}`);
+    } else if (created.length < this.total) {
+      parts.push('the service gave no result for some records');
+    }
+    if (this.after) {
+      parts.push(`afterwards: ${this.after}`);
+    }
     if (this.refusals.size) {
       parts.push(`refused: ${getRecordPlaces([...this.refusals.keys()])}`);
     }
