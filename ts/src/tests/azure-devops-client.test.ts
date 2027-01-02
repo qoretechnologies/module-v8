@@ -76,11 +76,18 @@ describe('Azure DevOps: a redirect', () => {
           if (url.startsWith('/other')) {
             return { workItems: [{ id: 7 }] };
           }
+          // the library looks for the address of the service first
+          if (/ResourceAreas/i.test(url)) {
+            return answerOf('azure-devops')(method, url);
+          }
           return { count: 1, value: [{ id: 7, fields: { 'System.Title': 't' } }] };
         },
         ...scenario,
       }
     );
+
+  /** The query in the body of a search; the library chooses the layout of the JSON */
+  const queryOf = (key: string): string => JSON.parse(key.slice(key.indexOf('{'))).query;
 
   it.each([301, 302, 303, 307, 308])(
     'with the status %i to another host or port: a request that writes ends there',
@@ -122,7 +129,8 @@ describe('Azure DevOps: a redirect', () => {
           write: (count) => (count === 1 ? status : 200),
         });
         expect([location, writes.length]).toEqual([location, 1]);
-        expect(writes[0]).toMatch(/^POST .*\/wiql.* \{"query":"SELECT /);
+        expect(writes[0]).toMatch(/^POST .*\/wiql/);
+        expect(queryOf(writes[0])).toMatch(/^SELECT /);
         expect([location, hosts.filter((host) => host !== HOST)]).toEqual([location, []]);
         expect(error?.message).toContain(`${TEXT} (HTTP status ${status})`);
       }
@@ -154,8 +162,9 @@ describe('Azure DevOps: a redirect', () => {
       });
       expect(error).toBeUndefined();
       expect(writes).toHaveLength(2);
-      const [first, second] = writes.map((key) => key.slice(key.indexOf('{')));
-      expect(writes[1]).toMatch(/^POST \/other \{"query":"SELECT /);
+      const [first, second] = writes.map(queryOf);
+      expect(writes[1]).toMatch(/^POST \/other \{/);
+      expect(second).toMatch(/^SELECT /);
       expect(second).toBe(first);
       expect(result).toEqual([expect.objectContaining({ id: 7, Title: 't' })]);
     }
