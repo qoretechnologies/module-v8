@@ -1168,6 +1168,9 @@ rest_modifiers: {
       \c INVALID-HTTP-METHOD, and \c "items:GET:" does not name \c GET of \c "items"
     - the error of an action with a REST schema whose request is not sent, as its call has no time left, says so, and
       \c may_have_completed in its argument is @ref False
+    - an app whose start failed keeps its module in the data provider catalog, and the actions that other modules
+      registered for it, until its next start (with DataProvider 3.79)
+    - a stop of the thread that starts an app is not recorded as an initialization failure of the app
 
     @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
     - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its

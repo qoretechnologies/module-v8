@@ -615,7 +615,7 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
                 int remover = gettid();
                 lock.notify = sub () {
                     if (!exists met && gettid() == remover
-                        && AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp")) {
+                        && AppActionRegistrationTest::inFailedRemoval()) {
                         met = AppStoppedStartTestBase::getMember("app_changes"){app} == remover;
                         in_removal.push(True);
                         ended.get(OtherTime);
@@ -1993,6 +1993,13 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
         checkComplete(app, ("action1", "action2"), "the next start");
     }
 
+    #! Returns True in the call that takes an app whose start failed out of the catalogue
+    private static bool inFailedRemoval() {
+        # DataProvider 3.79 has a method of its own for it
+        return AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp")
+            || AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterFailedApp");
+    }
+
     #! An action that another thread registers meanwhile waits for the next start
     lateRemovalMarkTest() {
         string app = newFailingApp();
@@ -2006,7 +2013,7 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
             waits = AppActionRegistrationTest::waitsInCatalogue(app, "action2");
         }, bool sub () {
             return AppActionRegistrationTest::inCall("removeLateApp")
-                && AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp");
+                && AppActionRegistrationTest::inFailedRemoval();
         });
         stop.at_owner = True;
         hash<auto> h = runStopped(stop, auto sub () {
@@ -2253,7 +2260,7 @@ class AppActionRegistrationTest inherits AppStoppedStartTestBase {
             waits = AppActionRegistrationTest::waitsInCatalogue(app, "action2");
         }, bool sub () {
             return AppActionRegistrationTest::inCall("removeFailedApp")
-                && AppActionRegistrationTest::inCall("DataProviderActionCatalog::deregisterDynamicApp");
+                && AppActionRegistrationTest::inFailedRemoval();
         });
         stop.at_owner = True;
         hash<auto> h = runStopped(stop, auto sub () { return AppStoppedStartTestBase::start(app); });

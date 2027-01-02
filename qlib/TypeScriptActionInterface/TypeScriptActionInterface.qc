@@ -572,6 +572,10 @@ public class TypeScriptActionInterface {
         */
         static hash<string, hash<auto>> app_catalogue_entries = {};
 
+        #! If the catalogue can keep what belongs to an app whose start failed (DataProvider 3.79)
+        static bool failed_app_method = (select Class::forName("DataProvider::DataProviderActionCatalog")
+            .getStaticMethods(), $1.getName() == "deregisterFailedApp").val();
+
         #! The apps whose registration a thread changes in one step: app name -> thread TID
         /** Guarded by @ref app_init_lock; see AppChangeHelper */
         static hash<string, int> app_changes = {};
@@ -1118,8 +1122,9 @@ TypeScriptActionInterface::setMaxEventSources(20);
                 TypeScriptActionInterface::initAppUnchecked(app, do_actions);
             } catch (hash<ExceptionInfo> ex) {
                 # Action initialization already retains the exact action failure; do not mark a successfully
-                # initialized app as failed. Also cover errors before publishApp(), such as lazy loads.
-                if (!initmap{app}) {
+                # initialized app as failed. Also cover errors before publishApp(), such as lazy loads.  A stop of this
+                # thread is no failure of the app: the loop raises it again
+                if (!initmap{app} && !thread_cancelled()) {
                     DataProviderActionCatalog::reportInitializationFailure("app", app, NOTHING,
                         TypeScriptActionInterface::getPublicStartError(app, ex),
                         TypeScriptActionInterface::getModulePath());
@@ -2985,7 +2990,7 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         try {
             # an app of other code with the name stays
             if (TypeScriptActionInterface::ownsCatalogueEntry(app)) {
-                DataProviderActionCatalog::deregisterDynamicApp(app);
+                TypeScriptActionInterface::removeFailedCatalogueApp(app);
             }
             remove app_catalogue_entries{app};
             # the next start registers the actions there again
@@ -3010,6 +3015,27 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         }
         # the removal also removes the failure
         TypeScriptActionInterface::reportAppFailure(app, failure);
+    }
+
+    #! Removes an app that could not start from the catalogue, until its next start
+    /** With DataProvider 3.79 the catalogue keeps the module of the app, and the actions that other modules registered
+        for the app.  The module refuses restricted code an app that has not started itself (see checkAppAccess()), so
+        its other apps stay usable
+    */
+    private:internal static removeFailedCatalogueApp(string app) {
+        if (failed_app_method) {
+            try {
+                call_static_method("DataProvider::DataProviderActionCatalog", "deregisterFailedApp", app,
+                    keys actionmap{app}, True);
+                return;
+            } catch (hash<ExceptionInfo> ex) {
+                # the catalogue has not changed anything: for example, another module registered the app, too
+                if (ex.err != "APP-REFUSAL-NOT-ACCEPTED") {
+                    rethrow;
+                }
+            }
+        }
+        DataProviderActionCatalog::deregisterDynamicApp(app);
     }
 
     #! Returns the error if the app itself could not start, or nothing
@@ -3397,7 +3423,9 @@ TypeScriptActionInterface::registerDiscoveryInventory((
     }
 
     private:internal static bool initAppIntern(hash<AppInfo> info, *bool do_actions) {
-        on_error if (!initmap{info.app.name} && TypeScriptActionInterface::isCurrentStart(info.app.name)) {
+        # a stop of the thread is no failure of the app
+        on_error if (!initmap{info.app.name} && !TypeScriptActionInterface::isStopError($1)
+            && TypeScriptActionInterface::isCurrentStart(info.app.name)) {
             TypeScriptActionInterface::reportAppFailure(info.app.name, $1);
         }
         if (!do_actions) {
