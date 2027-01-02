@@ -1,0 +1,130 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import { getRecordPlaces, RecordCreation } from '../global/helpers/record-creation';
+
+class AppError extends Error {
+  constructor(
+    message: string,
+    readonly errorCode?: string
+  ) {
+    super(message);
+    this.name = 'AppError';
+  }
+}
+
+const finish = (creation: RecordCreation, code?: string) => {
+  try {
+    return { ids: creation.finish(AppError, code) };
+  } catch (error) {
+    return { error: error as AppError & { created: unknown; not_created: unknown } };
+  }
+};
+
+describe('RecordCreation', () => {
+  it('gives the IDs in the order of the records, whatever the order in which they are told', () => {
+    const creation = new RecordCreation('t', 3);
+    creation.created(3, 'c');
+    creation.created(1, 7);
+    creation.created(2, 'b');
+    expect(creation.failed).toBe(false);
+    expect(finish(creation)).toEqual({ ids: [7, 'b', 'c'] });
+  });
+
+  it('gives no IDs for no records', () => {
+    expect(finish(new RecordCreation('t', 0))).toEqual({ ids: [] });
+  });
+
+  it('throws the error of the app with the created and the refused records', () => {
+    const creation = new RecordCreation('t', 3);
+    creation.created(1, 'id-a');
+    creation.refused(2, 'Validation\n  error:   refused');
+    creation.created(3, 7);
+    expect(creation.failed).toBe(true);
+    const { error } = finish(creation, 'DUPLICATE-RECORD');
+    expect(error).toBeInstanceOf(AppError);
+    expect(error!.errorCode).toBe('DUPLICATE-RECORD');
+    expect(error!.message).toBe(
+      'Only 2 of 3 records were created in table "t"; the first failure: record 2: Validation error: refused; ' +
+        'refused: 2; created (record = ID): 1 = id-a, 3 = 7'
+    );
+    expect(error!.created).toEqual([
+      { record: 1, id: 'id-a' },
+      { record: 3, id: 7 },
+    ]);
+    expect(error!.not_created).toEqual([2]);
+  });
+
+  it('gives the records that were not told as not sent, and those without a result as possibly created', () => {
+    const creation = new RecordCreation('t', 6);
+    creation.created(1, '1');
+    creation.notConfirmed(2, 'time limit');
+    creation.refused(3, '');
+    const { error } = finish(creation);
+    expect(error!.message).toBe(
+      'Only 1 of 6 records were created in table "t"; the first failure: record 2: time limit; refused: 3; ' +
+        'not sent: 4-6; may have been created, look them up before creating them again: 2; created (record = ID): 1 = 1'
+    );
+    // a record that may exist is in neither list
+    expect(error!.created).toEqual([{ record: 1, id: '1' }]);
+    expect(error!.not_created).toEqual([3, 4, 5, 6]);
+  });
+
+  it('names the reason of the refusal with a placeholder if there is none', () => {
+    const creation = new RecordCreation('t', 1);
+    creation.refused(1, undefined);
+    expect(finish(creation).error!.message).toBe(
+      'Only 0 of 1 records were created in table "t"; the first failure: record 1: no reason given; refused: 1'
+    );
+  });
+
+  it('cuts a long reason and lists at most 20 created records in the text, all in "created"', () => {
+    const creation = new RecordCreation('t', 30);
+    for (let record = 1; record < 30; ++record) {
+      creation.created(record, `id-${record}`);
+    }
+    creation.refused(30, 'x'.repeat(500));
+    const { error } = finish(creation);
+    expect(error!.message).toContain(
+      `record 30: ${'x'.repeat(197)}...; refused: 30; created (record = ID): 1 = id-1`
+    );
+    expect(error!.message).toMatch(/, 20 = id-20 and 9 more$/);
+    expect(error!.created).toHaveLength(29);
+  });
+
+  it('throws if not every record was told, also without a failure', () => {
+    const creation = new RecordCreation('t', 2);
+    creation.created(1, 'a');
+    expect(creation.failed).toBe(false);
+    const { error } = finish(creation);
+    expect(error!.message).toBe(
+      'Only 1 of 2 records were created in table "t"; the service gave no result for some records; not sent: 2; ' +
+        'created (record = ID): 1 = a'
+    );
+    expect(error!.not_created).toEqual([2]);
+  });
+
+  it.each([0, 3, 1.5, NaN])('refuses the place %p of a record that is not given', (record) => {
+    const creation = new RecordCreation('t', 2);
+    expect(() => creation.created(record, 'a')).toThrow(RangeError);
+  });
+
+  it('refuses a second result for the same record', () => {
+    const creation = new RecordCreation('t', 2);
+    creation.created(1, 'a');
+    expect(() => creation.refused(1, 'no')).toThrow('the result of record 1 was already given');
+    expect(() => creation.notConfirmed(1, 'no')).toThrow(RangeError);
+  });
+});
+
+describe('getRecordPlaces', () => {
+  it.each([
+    [[], ''],
+    [[1], '1'],
+    [[1, 2, 3, 5], '1-3, 5'],
+    [[7, 2, 1, 3], '1-3, 7'],
+    [[1, 3, 5], '1, 3, 5'],
+  ])('%j', (places, text) => {
+    expect(getRecordPlaces(places)).toBe(text);
+  });
+});

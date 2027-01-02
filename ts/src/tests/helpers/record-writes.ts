@@ -53,3 +53,53 @@ export const getFirstFailingBatch = (names: string[], batchSize: number): number
   const start = first - (first % batchSize);
   return Array.from({ length: Math.min(batchSize, names.length - start) }, (_, i) => start + i + 1);
 };
+
+/** What a call that creates records ended with */
+export interface ICreationOutcome {
+  result?: any;
+  error?: any;
+}
+
+/**
+ * Checks the outcome of creating the records with these names against what the stand-in stored: an app sends its
+ * records in batches of the size given and sends no batch after the first one with a refused record
+ *
+ * Every ID that the app gives, in its result or in the "created" of its error, must be that of the record at its place;
+ * "not_created" must have every refused record and every record that was not sent, and no other one.
+ *
+ * @param idColumn the column of the result with the IDs
+ */
+export const expectCreation = (
+  { result, error }: ICreationOutcome,
+  names: string[],
+  stored: StoredRecords,
+  batchSize: number,
+  idColumn = 'id'
+): void => {
+  const batch = getFirstFailingBatch(names, batchSize);
+  const sent = batch.length ? batch[batch.length - 1] : names.length;
+  // the stand-in stored each accepted record that was sent, in the order of the records
+  expect([...stored.names.values()]).toEqual(
+    names.slice(0, sent).filter((name) => !isRefused(name))
+  );
+
+  if (!batch.length) {
+    expect(error).toBeUndefined();
+    const ids: unknown[] = result?.[idColumn];
+    expect(ids).toHaveLength(names.length);
+    ids.forEach((id, i) => expect(stored.names.get(String(id))).toBe(names[i]));
+    return;
+  }
+
+  expect(result).toBeUndefined();
+  expect(error).toBeInstanceOf(Error);
+  const created: { record: number; id: unknown }[] = error.created;
+  expect(created.map(({ record }) => record)).toEqual(
+    names.slice(0, sent).flatMap((name, i) => (isRefused(name) ? [] : [i + 1]))
+  );
+  created.forEach(({ record, id }) => expect(stored.names.get(String(id))).toBe(names[record - 1]));
+  expect(error.not_created).toEqual(
+    names.flatMap((name, i) => (i >= sent || isRefused(name) ? [i + 1] : []))
+  );
+  expect(error.message).toContain(`the first failure: record ${names.findIndex(isRefused) + 1}: `);
+};

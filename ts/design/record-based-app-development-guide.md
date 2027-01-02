@@ -383,6 +383,11 @@ If a request was sent and its result is not known, for example after a time limi
 neither list, and say in the message that they may exist and must be looked up first. Never advise the caller to create
 such records again.
 
+`RecordCreation` in `src/global/helpers/record-creation.ts` does this: tell it for each record that was sent whether it
+was created (with its ID), refused (with the service's reason) or not confirmed; `finish()` gives the IDs in the order
+of the records, or throws the app's error with both lists and a text that names the first failure and each group of
+records. A record of which nothing is told was not sent.
+
 The caller gets them in the args of the error. They are given only if every value is of these types, with at most
 100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else is
 checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.

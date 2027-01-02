@@ -7,10 +7,19 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { Debugger } from '../../../../utils/Debugger';
+import { RecordCreation } from '../../../../global/helpers/record-creation';
 import { ZOHOCRM_DUPLICATE_ERROR_CODE, ZohoCrmError } from '../../constants';
 import { zohoCrmApiClient } from '../constants';
-import { extractZohoCrmErrorMessage } from '../extract-error';
+import { extractZohoCrmErrorMessage, getEntryText } from '../extract-error';
+import {
+  getZohoCrmRefusalEntries,
+  isZohoCrmRequestRefusal,
+  isZohoCrmStatus,
+  TZohoCrmEntry,
+} from './answer-entries';
+
+/** The greatest number of records in one request */
+const BATCH_SIZE = 100;
 
 type TRecordDetails = {
   id: string;
@@ -19,48 +28,17 @@ type TRecordDetails = {
 };
 
 type TCreateRecordResponse = {
-  data: Array<{
-    code: string;
-    details: TRecordDetails;
-    message: string;
-    status: string;
-  }>;
+  data?: TZohoCrmEntry[];
 };
 
-const isSuccess = (status: string): boolean => status.toLowerCase() === 'success';
-
-const handleZohoCrmBatchError = (batchError: any, tableName: string) => {
-  let parsedError = batchError;
-  const message = batchError.message?.trim();
-  const duplicateFieldNames: string[] = [];
-
-  if (message && /^[\[{]/.test(message)) {
-    try {
-      parsedError = JSON.parse(message);
-    } catch {}
-  }
-
-  const errors = parsedError?.data;
-  if (Array.isArray(errors)) {
-    for (const err of errors) {
-      if (err.code === ZOHOCRM_DUPLICATE_ERROR_CODE && err.details?.api_name) {
-        duplicateFieldNames.push(err.details.api_name);
-      }
-    }
-  }
-
-  if (duplicateFieldNames.length) {
-    throw new ZohoCrmError(
-      `Failed to create records in module ${tableName} due to duplicate values in fields: ${duplicateFieldNames.join(', ')}`,
-      EQoreRecordBasedAppErrorCodes.DUPLICATE_RECORD
-    );
-  }
-
-  throw new ZohoCrmError(
-    `Failed to create records in module ${tableName}: ${extractZohoCrmErrorMessage(batchError)}`
-  );
-};
-
+/**
+ * Creates records in batches of 100
+ *
+ * Zoho CRM gives an entry for each record of a request, in the order of the records; a refused record has the status
+ * "error", also inside an answer with a success status.  The first batch with a record that was not created ends the
+ * call with an error that says what became of each record (see RecordCreation); no other batch is sent.  The error has
+ * the code for duplicate records if Zoho CRM refused a record as a duplicate.
+ */
 export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
   const { token, url } = getQoreContextRequiredValues({
     context,
@@ -74,53 +52,69 @@ export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, 
     throw new ZohoCrmError('Table name is required');
   }
 
-  try {
-    const recordsArray = mapColumnFormatToObject<Record<string, any>>(records);
+  const recordsArray = mapColumnFormatToObject<Record<string, any>>(records);
+  if (!recordsArray.length) {
+    throw new ZohoCrmError(`No record was created in table ${tableName}`);
+  }
 
-    const batchSize = 100;
+  const creation = new RecordCreation(tableName, recordsArray.length);
+  const details: TRecordDetails[] = [];
+  let isDuplicate = false;
 
-    const results: (TRecordDetails | null)[] = [];
+  for (let start = 0; start < recordsArray.length && !creation.failed; start += BATCH_SIZE) {
+    const batch = recordsArray.slice(start, start + BATCH_SIZE);
 
-    for (let i = 0; i < recordsArray.length; i += batchSize) {
-      try {
-        const response = await zohoCrmApiClient<TCreateRecordResponse>({
-          path: tableName,
-          method: 'POST',
-          token,
-          url,
-          body: { data: recordsArray.slice(i, i + batchSize) },
-        });
-
-        const batchResults = response?.data?.map((recordData) => {
-          if (!isSuccess(recordData.status)) {
-            Debugger.log(
-              `Failed to create record in module ${tableName}: ${recordData.message} (code: ${recordData.code})`
-            );
-            return null;
-          }
-
-          return recordData.details;
-        });
-
-        if (batchResults && batchResults.length > 0) {
-          results.push(...batchResults);
-        }
-      } catch (batchError) {
-        handleZohoCrmBatchError(batchError, tableName);
+    let entries: TZohoCrmEntry[] | undefined;
+    try {
+      const response = await zohoCrmApiClient<TCreateRecordResponse>({
+        path: tableName,
+        method: 'POST',
+        token,
+        url,
+        body: { data: batch },
+      });
+      entries = response?.data;
+    } catch (batchError) {
+      entries = getZohoCrmRefusalEntries(batchError, batch.length);
+      if (!entries) {
+        const reason = extractZohoCrmErrorMessage(batchError);
+        const isRefused = isZohoCrmRequestRefusal(batchError);
+        batch.forEach((_, i) =>
+          isRefused
+            ? creation.refused(start + i + 1, reason)
+            : creation.notConfirmed(start + i + 1, reason)
+        );
+        break;
       }
     }
 
-    if (!results?.length) {
-      throw new ZohoCrmError(`No record was created in table ${tableName}`);
+    if (!Array.isArray(entries) || entries.length !== batch.length) {
+      // the entries cannot be joined to the records
+      batch.forEach((_, i) =>
+        creation.notConfirmed(start + i + 1, 'the answer does not have a result for each record')
+      );
+      break;
     }
 
-    return mapObjectToColumnFormat(results.filter((res) => res !== null));
-  } catch (error) {
-    if (error instanceof ZohoCrmError) {
-      throw error;
-    }
-    throw new ZohoCrmError(
-      `Failed to create records in table ${tableName}: ${extractZohoCrmErrorMessage(error)}`
-    );
+    entries.forEach((entry, i) => {
+      const record = start + i + 1;
+      const id = entry?.details?.id;
+      if (isZohoCrmStatus(entry, 'success') && (typeof id === 'string' || typeof id === 'number')) {
+        creation.created(record, id);
+        details[record - 1] = entry.details;
+      } else if (isZohoCrmStatus(entry, 'error')) {
+        isDuplicate ||= entry.code === ZOHOCRM_DUPLICATE_ERROR_CODE;
+        creation.refused(record, getEntryText(entry) ?? 'refused');
+      } else {
+        creation.notConfirmed(record, 'the answer does not give the ID of the record');
+      }
+    });
   }
+
+  creation.finish(
+    ZohoCrmError,
+    isDuplicate ? EQoreRecordBasedAppErrorCodes.DUPLICATE_RECORD : undefined
+  );
+
+  return mapObjectToColumnFormat(details);
 };

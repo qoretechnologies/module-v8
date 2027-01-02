@@ -3,25 +3,18 @@ import {
   TQoreUpsertRecordsResultCode,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
+import { getRecordPlaces } from '../../../../global/helpers/record-creation';
 import { ZohoCrmError } from '../../constants';
 import { zohoCrmApiClient } from '../constants';
 import { extractZohoCrmErrorMessage, getEntryText } from '../extract-error';
+import { getZohoCrmRefusalEntries, isZohoCrmStatus, TZohoCrmEntry } from './answer-entries';
 
 /** The greatest number of records in one request */
 const BATCH_SIZE = 100;
 const MAX_REASON_LENGTH = 200;
 
-/** Zoho CRM's result for one record of a request; an entry with the status "error" is a refused record */
-type TUpsertEntry = {
-  code?: string;
-  action?: string;
-  message?: string;
-  status?: string;
-  details?: unknown;
-};
-
 type TUpsertRecordResponse = {
-  data?: TUpsertEntry[];
+  data?: TZohoCrmEntry[];
 };
 
 const upsertActionToStatus: Record<string, TQoreUpsertRecordsResultCode> = {
@@ -34,11 +27,8 @@ const upsertMessageToStatus: Record<string, TQoreUpsertRecordsResultCode> = {
   'record updated': 'updated',
 };
 
-const isStatus = (entry: TUpsertEntry | undefined, status: string) =>
-  typeof entry?.status === 'string' && entry.status.toLowerCase() === status;
-
 /** The result of a written record: "verified" if the entry does not say whether the record is new */
-const getResultCode = (entry: TUpsertEntry): TQoreUpsertRecordsResultCode =>
+const getResultCode = (entry: TZohoCrmEntry): TQoreUpsertRecordsResultCode =>
   (typeof entry.action === 'string' && Object.hasOwn(upsertActionToStatus, entry.action)
     ? upsertActionToStatus[entry.action]
     : undefined) ??
@@ -54,45 +44,8 @@ const cleanReason = (text: unknown): string => {
   return line.length > MAX_REASON_LENGTH ? `${line.slice(0, MAX_REASON_LENGTH - 3)}...` : line;
 };
 
-/** The places of records, from 1, with ranges: "1-3, 5" */
-const getPlaces = (places: number[]): string => {
-  const parts: string[] = [];
-  for (let i = 0; i < places.length; ) {
-    let end = i;
-    while (end + 1 < places.length && places[end + 1] === places[end] + 1) {
-      ++end;
-    }
-    parts.push(end === i ? `${places[i]}` : `${places[i]}-${places[end]}`);
-    i = end + 1;
-  }
-
-  return parts.join(', ');
-};
-
 const getRange = (from: number, to: number): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
-
-/**
- * The entries of an answer with an error status that has an entry for each record of the request: Zoho CRM answers so
- * when it refused every record
- */
-const getRefusalEntries = (error: any, size: number): TUpsertEntry[] | undefined => {
-  const message = typeof error?.message === 'string' ? error.message.trim() : '';
-  if (!/^[[{]/.test(message)) {
-    return undefined;
-  }
-  try {
-    const data = JSON.parse(message)?.data;
-
-    return Array.isArray(data) &&
-      data.length === size &&
-      data.every((entry) => isStatus(entry, 'error'))
-      ? data
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 /**
  * Writes records with Zoho CRM's "upsert" in batches of 100
@@ -130,17 +83,17 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
     const fail = (reason: string, outcome: string[]): never => {
       const parts = [cleanReason(reason), ...outcome];
       if (start) {
-        parts.push(`written before: ${getPlaces(getRange(1, start))}`);
+        parts.push(`written before: ${getRecordPlaces(getRange(1, start))}`);
       }
       if (end < total) {
-        parts.push(`not sent: ${getPlaces(getRange(end + 1, total))}`);
+        parts.push(`not sent: ${getRecordPlaces(getRange(end + 1, total))}`);
       }
       throw new ZohoCrmError(
         `Not all records were written in table ${tableName}: ${parts.join('; ')}`
       );
     };
 
-    let entries: TUpsertEntry[] | undefined;
+    let entries: TZohoCrmEntry[] | undefined;
     try {
       const response = await zohoCrmApiClient<TUpsertRecordResponse>({
         path: `${tableName}/upsert`,
@@ -154,17 +107,17 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
       });
       entries = response?.data;
     } catch (batchError) {
-      entries = getRefusalEntries(batchError, batch.length);
+      entries = getZohoCrmRefusalEntries(batchError, batch.length);
       if (!entries) {
         fail(extractZohoCrmErrorMessage(batchError), [
-          `${getPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
+          `${getRecordPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
         ]);
       }
     }
 
     if (!Array.isArray(entries) || entries.length !== batch.length) {
       return fail('the answer does not have a result for each record', [
-        `${getPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
+        `${getRecordPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,
       ]);
     }
 
@@ -173,10 +126,10 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
     const unclear: number[] = [];
     let firstReason: string | undefined;
     entries.forEach((entry, i) => {
-      if (isStatus(entry, 'success')) {
+      if (isZohoCrmStatus(entry, 'success')) {
         written.push(start + i + 1);
         results.push(getResultCode(entry));
-      } else if (isStatus(entry, 'error')) {
+      } else if (isZohoCrmStatus(entry, 'error')) {
         refused.push(start + i + 1);
         firstReason ??= `record ${start + i + 1}: ${getEntryText(entry) ?? 'refused'}`;
       } else {
@@ -186,9 +139,9 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
 
     if (refused.length || unclear.length) {
       fail(firstReason ?? `record ${unclear[0]}: the answer does not say whether it was written`, [
-        ...(refused.length ? [`refused: ${getPlaces(refused)}`] : []),
-        ...(unclear.length ? [`not confirmed as written: ${getPlaces(unclear)}`] : []),
-        ...(written.length ? [`written: ${getPlaces(written)}`] : []),
+        ...(refused.length ? [`refused: ${getRecordPlaces(refused)}`] : []),
+        ...(unclear.length ? [`not confirmed as written: ${getRecordPlaces(unclear)}`] : []),
+        ...(written.length ? [`written: ${getRecordPlaces(written)}`] : []),
       ]);
     }
   }

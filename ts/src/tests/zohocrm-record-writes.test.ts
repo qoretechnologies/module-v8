@@ -1,15 +1,17 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 
+import { createZohoCrmRecords } from '../apps/zohocrm/helpers/record-based/create-records';
 import { upsertZohoCrmRecords } from '../apps/zohocrm/helpers/record-based/upsert-records';
 import {
+  expectCreation,
   getFirstFailingBatch,
   getNames,
   getWriteCases,
   isRefused,
   StoredRecords,
 } from './helpers/record-writes';
-import { StandInService } from './helpers/stand-in-service';
+import { IScenario, StandInService } from './helpers/stand-in-service';
 
 const service = new StandInService();
 beforeAll(() => service.start());
@@ -193,6 +195,182 @@ describe('Zoho CRM: creating or updating several records', () => {
     );
     expect(error).toBeUndefined();
     expect(result).toEqual(['updated', 'updated', 'inserted', 'verified', 'verified']);
+  });
+});
+
+/** Zoho CRM's answer to creating records: as for an upsert, with the ID of each created record */
+const getCreateReply =
+  (stored: StoredRecords, allRefused = 400) =>
+  (_method: string, _url: string, body: string) => {
+    const entries = (JSON.parse(body).data as { Last_Name: string }[]).map(({ Last_Name }) =>
+      isRefused(Last_Name)
+        ? Last_Name.startsWith('bad-duplicate')
+          ? {
+              code: 'DUPLICATE_DATA',
+              details: { api_name: 'Email', id: '99' },
+              message: 'duplicate data',
+              status: 'error',
+            }
+          : {
+              code: 'MANDATORY_NOT_FOUND',
+              details: { api_name: 'Company' },
+              message: 'required field not found',
+              status: 'error',
+            }
+        : {
+            code: 'SUCCESS',
+            details: { id: stored.add(Last_Name), Created_Time: '2027-01-02T10:00:00+01:00' },
+            message: 'record added',
+            status: 'success',
+          }
+    );
+    return {
+      status: entries.every(({ status }) => status === 'error') ? allRefused : 201,
+      body: { data: entries },
+    };
+  };
+
+/** Runs the code against the stand-in; the error of the app has the lists of the records */
+const runCreation = async (scenario: IScenario, code: () => unknown) => {
+  const outcome = await service.run(scenario, code);
+  return { ...outcome, error: outcome.error as any };
+};
+
+const create = async (names: string[], scenario: object = {}) => {
+  const stored = new StoredRecords();
+  const outcome = await service.run({ reply: getCreateReply(stored), ...scenario }, () =>
+    createZohoCrmRecords(context, { Last_Name: names }, opts)
+  );
+  // the error of the app has the properties of its class and the lists of the records
+  return { ...outcome, error: outcome.error as any, stored };
+};
+
+describe('Zoho CRM: creating several records', () => {
+  it.each(getWriteCases(BATCH_SIZE))('%s', async (_name, names) => {
+    const outcome = await create(names);
+    expectCreation(outcome, names, outcome.stored, BATCH_SIZE);
+    const batch = getFirstFailingBatch(names, BATCH_SIZE);
+    expect(outcome.writes).toHaveLength(
+      Math.ceil((batch[batch.length - 1] ?? names.length) / BATCH_SIZE)
+    );
+    if (batch.length) {
+      expect(outcome.error.name).toBe('ZohoCrmError');
+      expect(outcome.error.message).toContain(
+        'Required field not found. Please provide all mandatory fields.'
+      );
+      expect(outcome.error.errorCode).toBeUndefined();
+    } else {
+      // the other values of Zoho CRM's answer stay in the result
+      expect(outcome.result.Created_Time).toHaveLength(names.length);
+    }
+  });
+
+  it('refuses also a refusal inside an answer with a success status, for one record', async () => {
+    const outcome = await create(getNames(1, [1]), {
+      reply: getCreateReply(new StoredRecords(), 200),
+    });
+    expect(outcome.error?.message).toBe(
+      'Only 0 of 1 records were created in table "Leads"; the first failure: record 1: Required field not found. ' +
+        'Please provide all mandatory fields.; refused: 1'
+    );
+    expect(outcome.error.not_created).toEqual([1]);
+  });
+
+  it('gives the code of a duplicate record', async () => {
+    const outcome = await create(['n1', 'bad-duplicate2', 'n3']);
+    expect(outcome.error.errorCode).toBe('DUPLICATE-RECORD');
+    expect(outcome.error.message).toContain(
+      'record 2: Duplicate value found for field: Email (existing record ID: 99)'
+    );
+    expect(outcome.error.created.map(({ record }: any) => record)).toEqual([1, 3]);
+  });
+
+  it('gives all records of a request that Zoho CRM refused as a whole as not created', async () => {
+    const stored = new StoredRecords();
+    const names = getNames(BATCH_SIZE + 2);
+    const { error } = await runCreation(
+      {
+        write: (count) => (count === 2 ? 401 : 200),
+        reply: getCreateReply(stored),
+        answer: () => ({
+          code: 'INVALID_TOKEN',
+          details: {},
+          message: 'invalid oauth token',
+          status: 'error',
+        }),
+      },
+      () => createZohoCrmRecords(context, { Last_Name: names }, opts)
+    );
+    expect(error.message).toContain(
+      'the first failure: record 101: invalid oauth token; refused: 101-102'
+    );
+    expect(error.created).toHaveLength(BATCH_SIZE);
+    expect(error.not_created).toEqual([101, 102]);
+  });
+
+  it.each([
+    [
+      'an internal error',
+      500,
+      { code: 'INTERNAL_ERROR', message: 'internal error', status: 'error' },
+    ],
+    ['an answer that is no JSON', 502, undefined],
+  ])(
+    'gives no record of a request that ended with %s as not created',
+    async (_name, status, answer) => {
+      const stored = new StoredRecords();
+      const { error } = await runCreation(
+        {
+          write: (count) => (count === 2 ? status : 200),
+          reply: getCreateReply(stored),
+          ...(answer ? { answer: () => answer } : { errorPage: '<html>Bad gateway</html>' }),
+        },
+        () => createZohoCrmRecords(context, { Last_Name: getNames(BATCH_SIZE + 2) }, opts)
+      );
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 101-102'
+      );
+      expect(error.created).toHaveLength(BATCH_SIZE);
+      expect(error.not_created).toEqual([]);
+    }
+  );
+
+  it('gives no record as created or not created if the answer has no entry for each record', async () => {
+    const { error } = await runCreation(
+      {
+        reply: () => ({
+          status: 201,
+          body: { data: [{ status: 'success', details: { id: '1' } }] },
+        }),
+      },
+      () => createZohoCrmRecords(context, { Last_Name: getNames(2) }, opts)
+    );
+    expect(error.message).toBe(
+      'Only 0 of 2 records were created in table "Leads"; the first failure: record 1: the answer does not have a ' +
+        'result for each record; may have been created, look them up before creating them again: 1-2'
+    );
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('gives a record whose entry has no ID as possibly created', async () => {
+    const { error } = await runCreation(
+      {
+        reply: () => ({
+          status: 201,
+          body: {
+            data: [
+              { status: 'success', details: { id: '1' } },
+              { status: 'success', details: {} },
+            ],
+          },
+        }),
+      },
+      () => createZohoCrmRecords(context, { Last_Name: getNames(2) }, opts)
+    );
+    expect(error.message).toContain('record 2: the answer does not give the ID of the record');
+    expect(error.created).toEqual([{ record: 1, id: '1' }]);
+    expect(error.not_created).toEqual([]);
   });
 });
 
