@@ -16,6 +16,7 @@ import {
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { apiPath } from '../../../../global/helpers/path-id';
 import { sendWrite } from '../../../../global/helpers/send-write';
 import { Debugger } from '../../../../utils/Debugger';
 import { netsuiteRecordRequest, NetsuiteRecordError, REST_OPERATION_DELAY } from './constants';
@@ -106,7 +107,8 @@ export const createNetsuiteRecords: TQoreCreateRecordsFunction = async (
   const creation = new RecordCreation(recordType, recordsArray.length);
   const createdEntries: { id: string; payload: Record<string, unknown> }[] = [];
   const baseUrl = `https://${account_id}.suitetalk.api.netsuite.com`;
-  const postUrl = `${baseUrl}/services/rest/record/v1/${recordType}`;
+  // the record type is one name of the address
+  const postUrl = `${baseUrl}${apiPath`/services/rest/record/v1/${recordType}`}`;
 
   for (let i = 0; i < recordsArray.length && !creation.failed; i++) {
     const place = i + 1;

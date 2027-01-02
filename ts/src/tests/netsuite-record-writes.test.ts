@@ -244,4 +244,23 @@ describe('NetSuite: creating several records', () => {
       expect(error.not_created).toEqual([3]);
     }
   );
+
+  it.each([
+    ['a slash', 'customer/1', '/services/rest/record/v1/customer%2F1'],
+    ['a question mark', 'customer?q=1', '/services/rest/record/v1/customer%3Fq=1'],
+  ])('sends a record type with %s as one name of the address', async (_label, table, path) => {
+    const { writes } = await service.run({ write: () => 400 }, () =>
+      createNetsuiteRecords(context, { companyName: ['n1'] }, { table } as any)
+    );
+    expect(writes).toHaveLength(1);
+    expect(writes[0].split(' ', 2).join(' ')).toBe(`POST ${path}`);
+  });
+
+  it('refuses a record type that is no name of an address before sending anything', async () => {
+    const { writes, error } = await service.run({}, () =>
+      createNetsuiteRecords(context, { companyName: ['n1'] }, { table: '..' } as any)
+    );
+    expect(writes).toEqual([]);
+    expect(error).toBeDefined();
+  });
 });
