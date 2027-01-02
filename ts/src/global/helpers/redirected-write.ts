@@ -9,7 +9,6 @@ import {
   isRedirect,
   isUnconfirmedStatus,
   UnconfirmedRequestError,
-  UNREADABLE,
   wasNeverSent,
 } from './unconfirmed-request';
 
@@ -130,14 +129,11 @@ export const sendAndFollow = async <T extends IAnswer>(
   }
 };
 
-/**
- * fetch() for a client library: a request that writes and that the service did not confirm ends with the error that
- * says so.  Only here it is known if a request was sent, and what the status of its answer is: an error of a library
- * can also come from its own checks, or from an answer that it cannot read.
- *
- * A Request object that writes is refused: its body could be sent only once.
- */
-export const fetchConfirmed: typeof fetch = async (url, init) => {
+const fetchChecked = async (
+  url: Parameters<typeof fetch>[0],
+  init: RequestInit | undefined,
+  onlyJson: boolean
+): Promise<Response> => {
   const request = url instanceof Request ? url : undefined;
   if (isReadMethod(init?.method ?? request?.method)) {
     return fetch(url, init);
@@ -168,10 +164,19 @@ export const fetchConfirmed: typeof fetch = async (url, init) => {
 
     return answer;
   });
-  await checkAnswer(response);
+  await checkAnswer(response, onlyJson);
 
   return response;
 };
+
+/**
+ * fetch() for a client library: a request that writes and that the service did not confirm ends with the error that
+ * says so.  Only here it is known if a request was sent, and what the status of its answer is: an error of a library
+ * can also come from its own checks, or from an answer that it cannot read.
+ *
+ * A Request object that writes is refused: its body could be sent only once.
+ */
+export const fetchConfirmed: typeof fetch = (url, init) => fetchChecked(url, init, false);
 
 /**
  * fetchConfirmed() for the library of a service whose every success is JSON or has the status 204.  Any other text,
@@ -181,16 +186,4 @@ export const fetchConfirmed: typeof fetch = async (url, init) => {
  * Not for a service that answers such a request with the status 200 and no body, which is an error here, and not for an
  * answer that arrives as a stream of events: it would be read to its end first.
  */
-export const fetchConfirmedJson: typeof fetch = async (url, init) => {
-  const response = await fetchConfirmed(url, init);
-  const method = init?.method ?? (url instanceof Request ? url.method : undefined);
-  if (!isReadMethod(method) && response.ok && response.status !== 204) {
-    try {
-      JSON.parse(await response.clone().text());
-    } catch {
-      throw new UnconfirmedRequestError(response.status, UNREADABLE);
-    }
-  }
-
-  return response;
-};
+export const fetchConfirmedJson: typeof fetch = (url, init) => fetchChecked(url, init, true);
