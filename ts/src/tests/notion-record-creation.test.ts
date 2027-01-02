@@ -88,7 +88,8 @@ describe('Notion: creating several records', () => {
   it.each(getWriteCases(BATCH_SIZE))('%s', async (_name, names) => {
     const stored = new StoredRecords();
     const outcome = await run({ reply: getReply(stored) }, names);
-    expectCreation(outcome, names, stored, BATCH_SIZE);
+    // the three records of a group are sent at the same time
+    expectCreation(outcome, names, stored, BATCH_SIZE, 'id', false);
     if (outcome.error) {
       expect(outcome.error.name).toBe('NotionError');
       const first = names.find(isRefused);

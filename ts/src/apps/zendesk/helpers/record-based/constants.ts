@@ -55,13 +55,22 @@ type TZendeskResultItem = {
   id: string;
   success?: boolean;
   status?: string;
+  /** the place of the item in the request, from 0 */
+  index?: number;
+  /** the code and the text of the error of a refused item */
+  error?: string;
+  details?: unknown;
 };
 
-export const pollZendeskJobResults = async (options: {
+/**
+ * Waits for a job of Zendesk and gives its status and the results of its items; a job that failed can have results
+ * as well.  Throws if the job does not end within 5 minutes or its status cannot be read.
+ */
+export const pollZendeskJob = async (options: {
   token: string;
   url: string;
   jobId: string;
-}): Promise<TZendeskResultItem[]> => {
+}): Promise<{ status: 'completed' | 'failed'; results: TZendeskResultItem[] }> => {
   const { token, url, jobId } = options;
 
   try {
@@ -77,10 +86,11 @@ export const pollZendeskJobResults = async (options: {
         object: 'job_status',
       });
 
-      if (response.status === 'completed') {
-        return response.results;
-      } else if (response.status === 'failed') {
-        throw new ZendeskError(`Zendesk job ${jobId} failed`);
+      if (response.status === 'completed' || response.status === 'failed') {
+        return {
+          status: response.status,
+          results: Array.isArray(response.results) ? response.results : [],
+        };
       }
 
       await new Promise((resolve) => setTimeout(resolve, delayBetweenAttemptsMs));
@@ -94,4 +104,17 @@ export const pollZendeskJobResults = async (options: {
 
     throw new ZendeskError(`Failed to poll Zendesk job ${jobId} results: ${error}`);
   }
+};
+
+export const pollZendeskJobResults = async (options: {
+  token: string;
+  url: string;
+  jobId: string;
+}): Promise<TZendeskResultItem[]> => {
+  const { status, results } = await pollZendeskJob(options);
+  if (status === 'failed') {
+    throw new ZendeskError(`Zendesk job ${options.jobId} failed`);
+  }
+
+  return results;
 };

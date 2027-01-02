@@ -68,19 +68,24 @@ export interface ICreationOutcome {
  * "not_created" must have every refused record and every record that was not sent, and no other one.
  *
  * @param idColumn the column of the result with the IDs
+ * @param ordered if the app sends the records one after the other, so that the stand-in stores them in their order;
+ * false for an app that sends records at the same time
  */
 export const expectCreation = (
   { result, error }: ICreationOutcome,
   names: string[],
   stored: StoredRecords,
   batchSize: number,
-  idColumn = 'id'
+  idColumn = 'id',
+  ordered = true
 ): void => {
   const batch = getFirstFailingBatch(names, batchSize);
   const sent = batch.length ? batch[batch.length - 1] : names.length;
-  // the stand-in stored each accepted record that was sent, in the order of the records
-  expect([...stored.names.values()]).toEqual(
-    names.slice(0, sent).filter((name) => !isRefused(name))
+  // the stand-in stored each accepted record that was sent, in the order of the records if they are sent so
+  const accepted = names.slice(0, sent).filter((name) => !isRefused(name));
+  const storedNames = [...stored.names.values()];
+  expect(ordered ? storedNames : [...storedNames].sort()).toEqual(
+    ordered ? accepted : [...accepted].sort()
   );
 
   if (!batch.length) {

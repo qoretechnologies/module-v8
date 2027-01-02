@@ -1,0 +1,199 @@
+// Copyright 2026 Qore Technologies, s.r.o.
+// SPDX-License-Identifier: MIT
+
+import { createZendeskRecords } from '../apps/zendesk/helpers/record-based/create-records';
+import {
+  expectCreation,
+  getNames,
+  getWriteCases,
+  isRefused,
+  StoredRecords,
+} from './helpers/record-writes';
+import { IScenario, StandInService } from './helpers/stand-in-service';
+
+const service = new StandInService();
+beforeAll(() => service.start());
+afterAll(() => service.stop());
+
+/** Zendesk's create_many takes up to 100 records */
+const BATCH_SIZE = 100;
+const context: any = {
+  conn_opts: { token: 'invented', url: 'https://example.zendesk.com/api/v2' },
+};
+
+/** A stand-in for Zendesk: create_many starts a job that has ended when its status is read */
+class Zendesk {
+  readonly stored = new StoredRecords();
+  private jobs = new Map<string, object[]>();
+
+  /** The results of a job: the ID of each created record, or the error of a refused one, with its place */
+  reply = (_method: string, url: string, body: string) => {
+    const data = JSON.parse(body);
+    if (url.includes('/create_many')) {
+      const results = (data.users as { name: string }[]).map(({ name }, index) =>
+        isRefused(name)
+          ? {
+              index,
+              error: 'UserCreateFailed',
+              details: `Name: ${name} is not valid`,
+              success: false,
+            }
+          : {
+              index,
+              id: Number(this.stored.add(name)),
+              action: 'create',
+              status: 'Created',
+              success: true,
+            }
+      );
+      const id = `job-${this.jobs.size + 1}`;
+      this.jobs.set(id, results);
+      return { status: 200, body: { job_status: { id, status: 'queued' } } };
+    }
+    if (url.includes('/custom_objects/things/records')) {
+      const { name } = data.custom_object_record;
+      return isRefused(name)
+        ? {
+            status: 422,
+            body: { error: 'RecordInvalid', description: `Name: ${name} is not valid` },
+          }
+        : {
+            status: 201,
+            body: {
+              custom_object_record: { id: this.stored.add(name), name, custom_object_fields: {} },
+            },
+          };
+    }
+    return undefined;
+  };
+
+  answer = (_method: string, url: string) => {
+    const job = /job_statuses\/(job-\d+)/.exec(url)?.[1];
+    if (job) {
+      // the results come in another order than the records
+      return {
+        job_status: { id: job, status: 'completed', results: [...this.jobs.get(job)!].reverse() },
+      };
+    }
+    if (url.includes('show_many')) {
+      const ids = decodeURIComponent(/ids=([^&]*)/.exec(url)![1]).split(',');
+      return {
+        users: ids.reverse().map((id) => ({ id: Number(id), name: this.stored.names.get(id) })),
+        next_page: null,
+      };
+    }
+    return { user_fields: [], custom_object_fields: [], next_page: null };
+  };
+}
+
+const run = async (
+  names: string[],
+  table = 'users',
+  scenario: (zendesk: Zendesk) => IScenario = () => ({})
+) => {
+  const zendesk = new Zendesk();
+  const outcome = await service.run(
+    { answer: zendesk.answer, reply: zendesk.reply, ...scenario(zendesk) },
+    () => createZendeskRecords(context, { name: names }, { table } as any)
+  );
+  return { ...outcome, error: outcome.error as any, stored: zendesk.stored };
+};
+
+describe('Zendesk: creating several users', () => {
+  it.each(getWriteCases(BATCH_SIZE))('%s', async (_name, names) => {
+    const outcome = await run(names);
+    expectCreation(outcome, names, outcome.stored, BATCH_SIZE);
+    if (outcome.error) {
+      expect(outcome.error.name).toBe('ZendeskError');
+      expect(outcome.error.message).toContain(
+        `: UserCreateFailed: Name: ${names.find(isRefused)} is not valid`
+      );
+    } else {
+      // the records that were read back are in the order of the given ones
+      expect(outcome.result.name).toEqual(names);
+    }
+  });
+
+  it('gives the records of a job that did not end as possibly created', async () => {
+    const { error } = await run(getNames(2), 'users', (zendesk) => ({
+      answer: (method, url) =>
+        url.includes('job_statuses') ? { error: 'InternalError' } : zendesk.answer(method, url),
+      read: () => 500,
+    }));
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1-2'
+    );
+    expect(error.not_created).toEqual([]);
+  });
+
+  it('gives the records of a request that Zendesk refused in its error form as not created', async () => {
+    const { error } = await run(getNames(2), 'users', () => ({
+      write: () => 403,
+      answer: () => ({ error: 'Forbidden', description: 'You do not have access to this page.' }),
+    }));
+    expect(error.message).toContain(
+      'record 1: Forbidden: You do not have access to this page.; refused: 1-2'
+    );
+    expect(error.not_created).toEqual([1, 2]);
+  });
+
+  it('gives a duplicate the code for duplicate records', async () => {
+    const { error } = await run(getNames(2), 'users', () => ({
+      reply: () => ({ status: 200, body: { job_status: { id: 'job-x', status: 'queued' } } }),
+      answer: (_method, url) =>
+        url.includes('job_statuses')
+          ? {
+              job_status: {
+                id: 'job-x',
+                status: 'failed',
+                results: [
+                  { index: 0, id: 5, success: true },
+                  {
+                    index: 1,
+                    error: 'DuplicateValue',
+                    details: 'Email: n2@example.com already exists',
+                  },
+                ],
+              },
+            }
+          : {},
+    }));
+    expect(error.errorCode).toBe('DUPLICATE-RECORD');
+    expect(error.created).toEqual([{ record: 1, id: 5 }]);
+    expect(error.not_created).toEqual([2]);
+  });
+
+  it('gives every record as created if reading them back fails', async () => {
+    const { error } = await run(getNames(2), 'users', (zendesk) => ({
+      answer: (method, url) =>
+        url.includes('show_many') ? undefined : zendesk.answer(method, url),
+      read: (count) => (count === 2 ? 500 : 200),
+    }));
+    expect(error.message).toMatch(
+      /^All 2 records were created in table "users"; afterwards: reading the created/
+    );
+    expect(error.created).toEqual([
+      { record: 1, id: 1 },
+      { record: 2, id: 2 },
+    ]);
+  });
+});
+
+describe('Zendesk: creating several records of a custom object', () => {
+  // all records are sent at the same time
+  it.each(getWriteCases(BATCH_SIZE))('%s', async (_name, names) => {
+    const outcome = await run(names, 'things');
+    expectCreation(outcome, names, outcome.stored, Number.MAX_SAFE_INTEGER, 'id', false);
+    if (outcome.error) {
+      expect(outcome.error.message).toContain(
+        `: RecordInvalid: Name: ${names.find(isRefused)} is not valid`
+      );
+    }
+  });
+
+  it('gives a record whose request got no answer as possibly created', async () => {
+    const { error } = await run(getNames(1), 'things', () => ({ write: () => 'close' }));
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([]);
+  });
+});
