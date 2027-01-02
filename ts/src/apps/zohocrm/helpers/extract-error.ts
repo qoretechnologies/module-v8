@@ -57,7 +57,7 @@ const ZOHO_CRM_ERROR_CODES = {
 } as const;
 
 /** Returns the text of one entry of an answer, or nothing if the entry has neither a code nor a message */
-const getEntryText = (entry: any): string | undefined => {
+export const getEntryText = (entry: any): string | undefined => {
   // the code comes from the service: a name such as "constructor" is no code of the table
   if (typeof entry?.code === 'string' && Object.hasOwn(ZOHO_CRM_ERROR_CODES, entry.code)) {
     return ZOHO_CRM_ERROR_CODES[entry.code as keyof typeof ZOHO_CRM_ERROR_CODES](
@@ -86,6 +86,12 @@ export const extractZohoCrmErrorMessage = (error: TZohoCrmError): string => {
     const messages = parsedError.data.map(getEntryText).filter(Boolean);
     if (messages.length) {
       return messages.join('\n - ');
+    }
+  } else if (parsedError !== error) {
+    // an answer about the whole request, such as {"code": "INVALID_TOKEN", "message": ..., "status": "error"}
+    const text = getEntryText(parsedError);
+    if (text) {
+      return text;
     }
   }
 
