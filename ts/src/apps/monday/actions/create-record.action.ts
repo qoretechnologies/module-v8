@@ -94,7 +94,7 @@ const CreateRecord = QoreAppCreator.createLocalizedAction<
       column_values: omit(record, ['name']),
     }));
 
-    const items = await batchCreateMondayItems(formattedRecords, token, groupId);
+    const items = await batchCreateMondayItems(formattedRecords, token, groupId, String(board_id));
 
     const formattedItems = formatMondayRecordResponse(items);
 

@@ -49,10 +49,14 @@ export const createMondayRecords: TQoreCreateRecordsFunction<typeof MondayCreate
       column_values: omit(record, ['name']),
     }));
 
-    const response = await batchCreateMondayItems(formattedRecords, token, groupId);
+    const response = await batchCreateMondayItems(formattedRecords, token, groupId, table);
 
     return mapObjectToColumnFormat(formatMondayRecordResponse(response));
   } catch (error) {
+    // the error of the creation says what became of each item
+    if (error instanceof MondayError && 'not_created' in error) {
+      throw error;
+    }
     throw new MondayError(`Failed to create Monday records: ${error.message || error}`);
   }
 };
