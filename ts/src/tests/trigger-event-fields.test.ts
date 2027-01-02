@@ -94,6 +94,9 @@ const ANSWERS: [RegExp, TValues][] = [
 
 /** Values that have to have a form of their own; all others are a text */
 const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
+  'Brevo.new_company': { opts: { linkedContactsId: 7 } },
+  'Brevo.new_contact': { opts: { listIds: [7] } },
+  'Brevo.new_deal': { opts: { linkedContactsId: [7] } },
   'GoogleAds.new_lead_form_submission': {
     conn_opts: { login_customer_id: '1234567890' },
     opts: {
