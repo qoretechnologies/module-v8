@@ -75,9 +75,7 @@ export class BambooHRApiClient extends QoreApiClient {
 
   /** Keep the HTTP status and Location even when the creation answer has no body. */
   postEmployee(body: unknown, options: BaseRequestOptions) {
-    const path = this.formatPathWithOptions('employees', options);
-
-    return sendWrite(`${BAMBOOHR_BASE_URL}/${path}`, {
+    return sendWrite(this.getAddress('employees', options), {
       method: 'POST',
       headers: this.buildHeaders(options.token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
@@ -109,6 +107,11 @@ export class BambooHRApiClient extends QoreApiClient {
 
     // Return the full path including company domain - base class will prepend baseUrl
     return `${companyDomain}/v1/${clean}`;
+  }
+
+  /** The whole address of a request that this class sends itself, with the company domain */
+  private getAddress(path: string, options?: BaseRequestOptions): string {
+    return `${BAMBOOHR_BASE_URL}/${this.formatPathWithOptions(path, options)}`;
   }
 
   /**
@@ -144,7 +147,6 @@ export class BambooHRApiClient extends QoreApiClient {
     formFields: Record<string, string>,
     options: BaseRequestOptions
   ): Promise<ResponseType> {
-    const fullPath = this.formatPathWithOptions(path, options);
     const headers = this.buildHeaders(options.token);
 
     // Decode base64 content to Buffer
@@ -178,7 +180,7 @@ export class BambooHRApiClient extends QoreApiClient {
 
     const body = Buffer.concat(parts);
 
-    const response = await fetch(`${BAMBOOHR_BASE_URL}/${fullPath}`, {
+    const response = await fetch(this.getAddress(path, options), {
       method: 'POST',
       headers: {
         ...headers,
@@ -228,10 +230,9 @@ export class BambooHRApiClient extends QoreApiClient {
     path: string,
     options: BaseRequestOptions
   ): Promise<{ content: string; mime_type: string; name?: string }> {
-    const fullPath = this.formatPathWithOptions(path, options);
     const headers = this.buildHeaders(options.token);
 
-    const response = await fetch(`${BAMBOOHR_BASE_URL}/${fullPath}`, {
+    const response = await fetch(this.getAddress(path, options), {
       method: 'GET',
       headers,
     });
