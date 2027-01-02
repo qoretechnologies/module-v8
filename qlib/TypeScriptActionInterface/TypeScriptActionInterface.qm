@@ -1220,6 +1220,8 @@ rest_modifiers: {
     - Airtable: "list bases" starts at the given offset; before, the offset was ignored
     - Airtable: a quote or a backslash in the filter of "list records" is part of the value, and a backslash in a search
       in a table, too; a base of a table is found by its name also if the account has more than 1000 bases
+    - Help Scout: lists and the choices of fields have as many entries as asked for; before, they ended after the first
+      page of the service, which has 50 entries
     - Contentful: the trigger "watch event" gets the events of the chosen environment; before, it got those of "master"
       for every choice
     - Active Directory: a quote in the filter of "list users" and "new user" is part of the value

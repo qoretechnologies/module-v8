@@ -36,8 +36,8 @@ type TPaginatedResponse<ItemType = unknown> =
     } & {
       page: {
         size: number;
-        total_elements: number;
-        total_pages: number;
+        totalElements: number;
+        totalPages: number;
         number: number;
       };
     })
@@ -217,7 +217,7 @@ export const fetchHelpScoutPaginatedRecords = async <
 
     if (!objectData?.length) break;
     items.push(...objectData);
-    totalPages = response.page?.total_pages || 1;
+    totalPages = response.page?.totalPages || 1;
     page++;
     if (items.length < maxResults && page <= totalPages) {
       await delay(fetchDelay);
