@@ -1248,8 +1248,8 @@ rest_modifiers: {
       service has although its registration failed, as only the answer was lost; Help Scout, PayPal and Pipedrive have
       it; see @ref typescriptactioninterface_webhook_find
       (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
-    - the catalogue protocol is version 4: the module, also a copy of it such as that in Qorus's \c qlib directory, and
-      its JavaScript distribution (<tt>ts/dist</tt>) must be installed together (see
+    - the catalogue protocol is version 4: the module, also each copy of it in the module directory of an application,
+      and its JavaScript distribution (<tt>ts/dist</tt>) must be installed together (see
       @ref typescriptactioninterfacecatalogs)
     - the module requires v8 2.7
 

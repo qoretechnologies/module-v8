@@ -3948,7 +3948,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf(
                 "App %y has unsupported metadata keys %y (module catalogue protocol %d). "
                 "Rebuild and install the Qore module and JS dist from the same source revision, "
-                "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
+                "also each copy of it in the module directory of an application.", app.name, keys unknown,
+                CatalogueProtocolVersion);
         }
         TypeScriptActionInterface::convertDataTerms(\app0);
         rv.app_info = cast<hash<DataProviderAppInfo>>(app0);
