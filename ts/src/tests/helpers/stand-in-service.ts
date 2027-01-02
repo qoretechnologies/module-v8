@@ -48,6 +48,15 @@ export interface IScenario {
   answer?: (method: string, url: string, body: string) => unknown;
   /** the text that takes the place of the body of an answer with an error status; it is no JSON */
   errorPage?: string;
+  /**
+   * gives the status and the body of the answer to a writing request whose outcome is the default, so that the status
+   * can depend on what the request asks for; nothing: the default
+   */
+  reply?: (
+    method: string,
+    url: string,
+    body: string
+  ) => { status: number; body: unknown } | undefined;
 }
 
 interface IRun extends IScenario {
@@ -258,6 +267,16 @@ export class StandInService {
     });
     const count = run.requests.filter((entry) => entry.write === write).length;
     const outcome = (write ? run.write?.(count, host) : run.read?.(count)) ?? 200;
+    const reply = write && outcome === 200 ? run.reply?.(method, request.url!, body) : undefined;
+    if (reply) {
+      response.writeHead(reply.status, {
+        'Content-Type': 'application/json',
+        Connection: 'close',
+        ...run.headers,
+      });
+      response.end(JSON.stringify(reply.body));
+      return;
+    }
     if (outcome === 'gzip 307') {
       response.writeHead(307, { Connection: 'close', ...run.headers, 'Content-Encoding': 'gzip' });
       response.end();
