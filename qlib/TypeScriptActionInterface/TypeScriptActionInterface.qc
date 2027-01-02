@@ -4559,7 +4559,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         hash<string, hash<string, bool>> pmap;
         foreach string path in (paths) {
             path =~ s/^\///;
-            list<string> l = path.split(":");
+            list<string> l = path.split(":", /* with_separator */ False, /* keep_trailing_empty */ True);
             string m;
             if (l.size() == 2) {
                 m = (pop l).upr();

@@ -64,7 +64,7 @@
 %endtry
 
 module TypeScriptActionInterface {
-    version = "1.8";
+    version = "1.9";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -1159,6 +1159,10 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_9 TypeScriptActionInterface v1.9
+    - a path of a REST schema that ends with \c ":" is not taken without it any more: \c "items:" raises
+      \c INVALID-HTTP-METHOD, and \c "items:GET:" does not name \c GET of \c "items"
 
     @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
     - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its
