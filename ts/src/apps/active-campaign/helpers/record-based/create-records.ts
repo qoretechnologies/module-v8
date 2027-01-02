@@ -9,7 +9,16 @@
  */
 
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
-import { getQoreContextRequiredValues, mapColumnFormatToObject, mapObjectToColumnFormat } from '../../../../global/helpers';
+import {
+  getQoreContextRequiredValues,
+  mapColumnFormatToObject,
+  mapObjectToColumnFormat,
+} from '../../../../global/helpers';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { activeCampaignClient } from '../constants';
 import {
   ActiveCampaignRecordError,
@@ -30,16 +39,20 @@ const createDealCustomFields = async (
   instanceUrl: string
 ): Promise<void> => {
   for (const cf of customFields) {
-    await activeCampaignClient.post('dealCustomFieldData', {
-      dealCustomFieldDatum: {
-        dealId: Number(dealId),
-        customFieldId: Number(cf.id),
-        fieldValue: String(cf.value),
+    await activeCampaignClient.post(
+      'dealCustomFieldData',
+      {
+        dealCustomFieldDatum: {
+          dealId: Number(dealId),
+          customFieldId: Number(cf.id),
+          fieldValue: String(cf.value),
+        },
       },
-    }, {
-      token,
-      baseUrl: instanceUrl,
-    });
+      {
+        token,
+        baseUrl: instanceUrl,
+      }
+    );
   }
 };
 
@@ -47,7 +60,11 @@ const createDealCustomFields = async (
  * Create records for the specified ActiveCampaign entity type.
  * Records are created sequentially (no batch API available).
  */
-export const createActiveCampaignRecords: TQoreCreateRecordsFunction = async (context, records, options) => {
+export const createActiveCampaignRecords: TQoreCreateRecordsFunction = async (
+  context,
+  records,
+  options
+) => {
   const { token, instance_url } = getQoreContextRequiredValues({
     context,
     connectionFields: ['token', 'instance_url'] as const,
@@ -75,24 +92,56 @@ export const createActiveCampaignRecords: TQoreCreateRecordsFunction = async (co
 
   const createdRecords: Record<string, unknown>[] = [];
 
-  for (const record of recordsArray) {
-    const { standardPayload, customFields } = transformRecordToPayload(record, tableName);
+  const creation = new RecordCreation(tableName, recordsArray.length);
+  for (const [index, record] of recordsArray.entries()) {
+    const place = index + 1;
+    let stage: 'prepare' | 'send' | 'created' = 'prepare';
+    try {
+      const { standardPayload, customFields } = transformRecordToPayload(record, tableName);
 
-    const response = await activeCampaignClient.post<Record<string, unknown>>(
-      entityConfig.apiPath,
-      { [entityConfig.itemKey]: standardPayload },
-      { token, baseUrl: instance_url }
-    );
+      stage = 'send';
+      const { response, text, data } = await startWrite(() =>
+        activeCampaignClient.createRecord(
+          entityConfig.apiPath,
+          { [entityConfig.itemKey]: standardPayload },
+          { token, baseUrl: instance_url }
+        )
+      );
 
-    const createdItem = response[entityConfig.itemKey] as Record<string, unknown>;
+      if (!response.ok) {
+        creation.refused(place, text || response.statusText);
+        break;
+      }
+      const createdItem = data?.[entityConfig.itemKey] as Record<string, unknown>;
 
-    // For deals, create custom field values via separate API
-    if (tableName === 'Deals' && customFields.length > 0 && createdItem?.id) {
-      await createDealCustomFields(String(createdItem.id), customFields, token, instance_url);
+      const id = createdItem?.id;
+      if (!isUsableCreatedId(id) || (typeof id === 'number' && !Number.isSafeInteger(id))) {
+        creation.notConfirmed(place, 'the answer does not give the ID of the record');
+        break;
+      }
+      creation.created(place, id);
+      stage = 'created';
+      // For deals, create custom field values via separate API
+      if (tableName === 'Deals' && customFields.length > 0) {
+        await createDealCustomFields(String(id), customFields, token, instance_url);
+      }
+
+      createdRecords.push(transformToRecord(createdItem, tableName));
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      if (stage === 'created') {
+        creation.afterwards(
+          'setting custom fields or reading the created record failed: ' + reason
+        );
+      } else if (stage === 'prepare') {
+        creation.refused(place, reason);
+      } else {
+        creation.sendFailed(place, error);
+      }
     }
-
-    createdRecords.push(transformToRecord(createdItem, tableName));
+    if (creation.failed) break;
   }
+  creation.finish(ActiveCampaignRecordError);
 
   return mapObjectToColumnFormat(createdRecords);
 };

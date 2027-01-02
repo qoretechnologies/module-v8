@@ -13,6 +13,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { asanaClient } from '../../client';
 import {
   AsanaError,
@@ -23,13 +28,23 @@ import {
   transformTaskToRecord,
 } from './constants';
 
+/** The text of Asana's errors: the message of each */
+const getAsanaErrorText = (answer: any): string | undefined =>
+  (Array.isArray(answer?.errors) ? answer.errors : [])
+    .map((entry: any) => (typeof entry?.message === 'string' ? entry.message.trim() : ''))
+    .filter(Boolean)
+    .join('; ') || undefined;
+
 /**
  * Transform a record to Asana task payload format
  */
 const transformRecordToTaskPayload = (
   record: Record<string, unknown>,
   projectGid: string,
-  customFieldMap: Map<string, { gid: string; type: string; enumOptions?: Array<{ gid: string; name: string }> }>
+  customFieldMap: Map<
+    string,
+    { gid: string; type: string; enumOptions?: Array<{ gid: string; name: string }> }
+  >
 ): Record<string, unknown> => {
   const payload: Record<string, unknown> = {
     projects: [projectGid],
@@ -156,6 +171,9 @@ const transformRecordToTaskPayload = (
 /**
  * Create tasks (records) in an Asana project.
  * Tasks are created sequentially since Asana does not support batch creation.
+ *
+ * The first task that is not created ends the call (see RecordCreation): a status below 500 other than 408 refuses it;
+ * after a server error, also in Asana's own form, or without an answer, it may exist (see sendWrite()).
  */
 export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, records, options) => {
   const { token } = getQoreContextRequiredValues({
@@ -170,15 +188,21 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
     throw new AsanaError('Table path is required to create records.');
   }
 
+  let projectGid: string;
+  let workspaceGid: string;
+  let customFieldMap: Map<
+    string,
+    { gid: string; type: string; enumOptions?: Array<{ gid: string; name: string }> }
+  >;
   try {
     // Parse table path to get project GID
-    const { projectGid, workspaceGid } = await getAsanaProjectByPath({ token, tablePath });
+    ({ projectGid, workspaceGid } = await getAsanaProjectByPath({ token, tablePath }));
 
     // Get custom field mapping
     const customFieldsMap = await getAsanaCustomFields({ token, workspaceGid });
 
     // Convert Map to format needed for transformation
-    const customFieldMap = new Map<string, { gid: string; type: string; enumOptions?: Array<{ gid: string; name: string }> }>();
+    customFieldMap = new Map();
     for (const [name, info] of customFieldsMap.entries()) {
       customFieldMap.set(name, {
         gid: info.gid,
@@ -186,32 +210,6 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
         enumOptions: info.enumOptions?.map((opt) => ({ gid: opt.gid, name: opt.name })),
       });
     }
-
-    // Convert column format to array of records
-    const recordsArray = mapColumnFormatToObject(records);
-    const createdRecords: Record<string, unknown>[] = [];
-
-    // Create each task sequentially (Asana has no batch create API)
-    for (const record of recordsArray) {
-      const taskPayload = transformRecordToTaskPayload(record, projectGid, customFieldMap);
-
-      // Ensure task has a name (required by Asana)
-      if (!taskPayload.name) {
-        throw new AsanaError('Task name is required');
-      }
-
-      const createdTask = await asanaClient.post<{ data: TAsanaTask }>(
-        'tasks',
-        { data: taskPayload },
-        { token }
-      );
-
-      if (createdTask?.data) {
-        createdRecords.push(transformTaskToRecord(createdTask.data));
-      }
-    }
-
-    return mapObjectToColumnFormat(createdRecords);
   } catch (error) {
     if (error instanceof AsanaError) {
       throw error;
@@ -219,4 +217,67 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
 
     throw new AsanaError(`Failed to create records: ${error}`);
   }
+
+  // Convert column format to array of records
+  const recordsArray = mapColumnFormatToObject(records);
+  const creation = new RecordCreation(tablePath, recordsArray.length);
+  const createdRecords: Record<string, unknown>[] = [];
+
+  // Create each task sequentially (Asana has no batch create API)
+  for (let i = 0; i < recordsArray.length && !creation.failed; ++i) {
+    const place = i + 1;
+    let taskPayload: Record<string, unknown>;
+    try {
+      taskPayload = transformRecordToTaskPayload(recordsArray[i], projectGid, customFieldMap);
+    } catch (error) {
+      creation.refused(place, error instanceof Error ? error.message : error);
+      break;
+    }
+
+    // Ensure task has a name (required by Asana)
+    if (!taskPayload.name) {
+      creation.refused(place, 'Task name is required');
+      break;
+    }
+
+    let createdTask: { data?: TAsanaTask } | undefined;
+    try {
+      const { response, text, data } = await startWrite(() =>
+        asanaClient.sendWrite('tasks', { data: taskPayload }, token)
+      );
+      if (!response.ok) {
+        // a status below 500 other than 408: Asana refused the task
+        creation.refused(
+          place,
+          getAsanaErrorText(data) ?? (text.trim() || `HTTP status ${response.status}`)
+        );
+        break;
+      }
+      createdTask = data;
+    } catch (error) {
+      // a server error, also in Asana's own form, or no answer: the task may exist
+      creation.sendFailed(place, error);
+      break;
+    }
+
+    const task = createdTask?.data;
+    if (typeof task?.gid !== 'string' || !isUsableCreatedId(task.gid)) {
+      creation.notConfirmed(place, 'the answer does not give the ID of the record');
+      break;
+    }
+
+    creation.created(place, task.gid);
+    try {
+      createdRecords.push(transformTaskToRecord(task));
+    } catch (error) {
+      creation.afterwards(
+        `formatting created task ${task.gid} failed: ${error instanceof Error ? error.message : error}`
+      );
+      break;
+    }
+  }
+
+  creation.finish(AsanaError);
+
+  return mapObjectToColumnFormat(createdRecords);
 };

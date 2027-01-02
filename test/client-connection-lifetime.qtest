@@ -19,6 +19,7 @@
 %requires json
 %requires HttpServer
 %requires Logger
+%requires Util
 %exec-class ClientConnectionLifetimeTest
 
 #! A token endpoint that accepts each refresh token once, and a resource that repeats the credential
@@ -421,11 +422,24 @@ hash<auto> sub ownGeneric(string app, hash<auto> opts) {
         assertEq(changed, p.callFunction("change", conns[0], "https://127.0.0.2:1"));
     }
 
+    #! The rest of a test needs a RestClient whose copies for a sandboxed caller report the logins that they renew
+    /** The versions before 2.54 and those since 2.63 do this
+
+        @param caller who makes the copy: \c "host" or \c "sandboxed"
+    */
+    private needsCopyReports(string caller) {
+        string version = get_module_hash().RestClient.version;
+        if (caller == "sandboxed" && compare_version(version, "2.54") >= 0 && compare_version(version, "2.63") < 0) {
+            testSkip("needs RestClient 2.63");
+        }
+    }
+
     copyTest(string caller) {
         Program p = getProgram(caller);
         foreach string how in ("copy", "copy of a copy") {
             ConnectionHost host(CodeApp, getOptions({"token": "access-0", "token_type": "Bearer"}));
             assertEq("Bearer access-0", p.callFunction("use", host.conn, how, rest_url).authorization, how);
+            needsCopyReports(caller);
             # the copy makes the refresh
             host = new ConnectionHost(CodeApp, getExpired());
             assertEq("Bearer access-1", p.callFunction("use", host.conn, how, rest_url).authorization, how);
@@ -525,6 +539,9 @@ hash<auto> sub ownGeneric(string app, hash<auto> opts) {
     releasedTest(string caller) {
         Program p = getProgram(caller);
         foreach string how in ("request", "copy") {
+            if (how == "copy") {
+                needsCopyReports(caller);
+            }
             ConnectionHost host(CodeApp, getExpired());
             object client = p.callFunction("client", host.conn);
             # the host has another connection now
@@ -538,6 +555,9 @@ hash<auto> sub ownGeneric(string app, hash<auto> opts) {
     deletedTest() {
         Program p = getProgram("sandboxed");
         foreach string how in ("request", "copy") {
+            if (how == "copy") {
+                needsCopyReports("sandboxed");
+            }
             ConnectionHost host(CodeApp, getExpired());
             object client = p.callFunction("client", host.conn);
             delete host.conn;

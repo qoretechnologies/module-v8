@@ -11,7 +11,7 @@
 %bcond_without docs
 %global _find_debuginfo_dwz_opts %{nil}
 Name: qore-v8-module
-Version: 2.7.0
+Version: 2.8.0
 Release: 1%{?dist}
 Summary: JavaScript and TypeScript integration for Qore
 License: LGPL-2.1-or-later AND MIT AND Apache-2.0
@@ -27,6 +27,8 @@ BuildRequires: libnode-devel >= 24.18.1
 BuildRequires: nodejs24-devel >= 24.18.0
 %endif
 BuildRequires: qore-devel >= 3.0.0~
+BuildRequires: qore-msgpack-module
+BuildRequires: qore-xml-module
 BuildRequires: qore-rpm-macros >= 3.0.0~
 BuildRequires: qore-process-module >= 2.3.0~
 BuildRequires: qore-uuid-module
@@ -141,6 +143,10 @@ qore-data-provider-i18n --no-color --check-tree --require-standard-locales \
 %doc %{_docdir}/%{name}-doc/
 %endif
 %changelog
+* Sat Jan 02 2027 David Nichols <david@qore.org> - 2.8.0-1
+- Build with qore-msgpack-module and qore-xml-module for DataProvider.
+- Update to version 2.8.0.
+
 * Fri Jan 01 2027 David Nichols <david@qore.org> - 2.7.0-1
 - Update to version 2.7.0.
 

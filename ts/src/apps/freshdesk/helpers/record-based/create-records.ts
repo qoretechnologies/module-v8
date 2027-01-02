@@ -8,12 +8,14 @@
  */
 
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
+import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { sendWrite } from '../../../../global/helpers/send-write';
 import {
   getQoreContextRequiredValues,
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { freshdeskClient } from '../../client';
+import { getFreshdeskBaseUrl } from '../../base-url';
 import {
   ENTITY_CONFIG,
   FreshdeskRecordError,
@@ -38,28 +40,61 @@ export const createFreshdeskRecords: TQoreCreateRecordsFunction = async (
   });
 
   const entity = resolveEntity(options?.table);
-  const config = ENTITY_CONFIG[entity];
+  const url = `${getFreshdeskBaseUrl(subdomain)}${ENTITY_CONFIG[entity].listPath}`;
 
   try {
     const recordsArray = mapColumnFormatToObject(records);
     const createdRecords: Record<string, unknown>[] = [];
 
-    for (const record of recordsArray) {
-      const payload = transformRecordToPayload(record, entity);
-
-      const created = await freshdeskClient.post<Record<string, unknown>>(
-        config.listPath,
-        payload,
-        {
-          token,
-          connectionOptions: { subdomain },
+    const creation = new RecordCreation(entity, recordsArray.length);
+    for (const [index, record] of recordsArray.entries()) {
+      const place = index + 1;
+      let body: string;
+      try {
+        const payload = transformRecordToPayload(record, entity);
+        body = JSON.stringify(payload);
+      } catch (error) {
+        creation.refused(place, error instanceof Error ? error.message : String(error));
+        break;
+      }
+      let answer;
+      try {
+        answer = await sendWrite(url, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body,
+        });
+      } catch (error) {
+        creation.notConfirmed(place, error instanceof Error ? error.message : String(error));
+        break;
+      }
+      const { response, text } = answer;
+      if (!response.ok) {
+        const reason = text || `HTTP ${response.status}`;
+        if (response.status >= 400 && response.status < 500) {
+          creation.refused(place, reason);
+        } else {
+          creation.notConfirmed(place, reason);
         }
-      );
-
-      if (created) {
+        break;
+      }
+      const created = answer.data;
+      const id = created?.id;
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+        creation.notConfirmed(place, 'the answer does not give a record ID');
+        break;
+      }
+      creation.created(place, id);
+      try {
         createdRecords.push(transformEntityToRecord(created, entity));
+      } catch (error) {
+        creation.afterwards(
+          `converting the created record failed: ${error instanceof Error ? error.message : error}`
+        );
+        break;
       }
     }
+    creation.finish(FreshdeskRecordError);
 
     return mapObjectToColumnFormat(createdRecords);
   } catch (error) {

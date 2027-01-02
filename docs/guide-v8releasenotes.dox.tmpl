@@ -4,6 +4,19 @@
 
     @tableofcontents
 
+    @section v8_2_8 v8 Module Version 2.8
+    - an error of Zoho CRM about a whole request, such as an invalid login, gives Zoho CRM's text; before, it gave the
+      answer as JSON
+    - @b Behaviour @b change: "create or update" of records in a Zoho CRM table ends with an error that says which
+      records were refused, written, not confirmed or not sent, also for a refusal inside an answer with a success
+      status; before, a refused record was given as "unchanged"
+      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
+    - @b Behaviour @b change: creating records in ActiveCampaign, Airtable, Asana, Attio, BambooHR, ClickUp, Freshdesk,
+      Jira, Mailchimp, monday.com, NetSuite, Notion, Pipedrive, QuickBooks, Shopify, Trello, Zendesk or Zoho CRM ends
+      with an error if a record is not created, with \c created and \c not_created in its arguments; a record that
+      may exist is in neither list (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
+    - this version comes with TypeScriptActionInterface 1.9
+
     @section v8_2_7 v8 Module Version 2.7
     - new method @ref V8::JavaScriptProgram::isRunningInThread() "JavaScriptProgram::isRunningInThread()": tells if the
       current thread runs code of the program, in which case it cannot wait for work of the program

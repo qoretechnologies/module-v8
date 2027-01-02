@@ -482,8 +482,12 @@ exports.actionsCatalogue = {
     checkedTest(string way) {
         list<auto> info = Ways{way};
         code make = object sub () { return host.callFunction("make", "Checked", config("own", info[0])); };
+        # the client of a child of a Google app is checked by Qore, too: ConnectionProvider 3.41
+        # makes the check of the module before that of the connection
+        string err = way == "a child of a Google app" && isRefused(info[0])
+            ? "(TEST-CHECK|APP-SANDBOX-ACCESS-DENIED)" : "TEST-CHECK";
         foreach string caller in ("all under the rules", "the provider under the rules") {
-            refused(auto sub () { return call(caller, info, make); }, caller, "TEST-CHECK");
+            refused(auto sub () { return call(caller, info, make); }, caller, err);
         }
     }
 

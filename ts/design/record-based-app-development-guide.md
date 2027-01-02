@@ -383,9 +383,41 @@ If a request was sent and its result is not known, for example after a time limi
 neither list, and say in the message that they may exist and must be looked up first. Never advise the caller to create
 such records again.
 
+`RecordCreation` in `src/global/helpers/record-creation.ts` does this: tell it for each record that was sent whether it
+was created (with its ID), refused (with the service's reason) or not confirmed; `finish()` gives the IDs in the order
+of the records, or throws the app's error with both lists and a text that names the first failure and each group of
+records. A record of which nothing is told was not sent if something failed before it; without a failure, it may exist.
+`afterwards(reason)` takes a failure after a record was created, such as reading it back: the app then sends no more
+records.
+
+Decide between refused and not confirmed by the status of the answer, not by the form of its text: a service also
+gives a server error in its own error form. A status below 500 other than 408 refuses the request; after a server
+error, a status of 408 or no answer, its records may exist. A client library's error can lose the status (the
+toolkit's `QorusRequest` does for an answer with a JSON body), so send a request that creates records with `sendWrite()`
+in `src/global/helpers/send-write.ts`: it gives the status and the body of any answer, and throws
+`UnconfirmedRequestError` when the service did not confirm the request. A service that gives a server error with the
+status 200, as monday.com does with its code `INTERNAL_SERVER_ERROR`, needs a list of such codes, also for the error of
+a single record. Read what the result needs before the first record is sent, such as the fields of the table: a failure
+after the records were created must not hide what became of them; use `afterwards()` for what can only come after.
+
+An error can also be raised while the request is made, for example by a value that has no JSON form; its records were
+not sent and do not exist. Make the request in the function that you give to `startWrite()`, and give the error that
+you catch to `sendFailed()`: it tells a record that was not sent from one that may exist. The function must not be an
+`async` function. If a library makes the body after it has returned its promise, call `JSON.stringify()` with the body
+in this function first.
+
+```typescript
+try {
+  answer = await startWrite(() => sendWrite(url, { method: 'POST', body: JSON.stringify(record) }));
+} catch (error) {
+  creation.sendFailed(place, error);
+  break;
+}
+```
+
 The caller gets them in the args of the error. They are given only if every value is of these types, with at most
-100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else is
-checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.
+100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else
+is checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.
 
 ---
 

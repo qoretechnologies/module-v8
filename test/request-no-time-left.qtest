@@ -1,0 +1,193 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright (C) 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The request of an action with a REST schema is not sent if the call that makes it has no time left, and the error says
+# so.  The time that a call has left is private to the module: the test loads a copy of the module that has a public
+# class for it, so that the time is over before the action starts, however fast the machine is
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%requires DataProvider
+%requires HttpServer
+%requires Mime
+%requires Util
+%requires v8
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+
+%exec-class RequestNoTimeLeftTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! Counts the requests by their method
+class CountingHandler inherits AbstractHttpRequestHandler {
+    private {
+        hash<string, int> requests = {};
+        Mutex m();
+    }
+
+    hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            AutoLock al(m);
+            requests{hdr.method} = (requests{hdr.method} ?? 0) + 1;
+        }
+        return makeResponse(200, make_json({"name": "made-up"}), {"Content-Type": MimeTypeJson});
+    }
+
+    hash<string, int> get() {
+        AutoLock al(m);
+        return requests;
+    }
+}
+
+class RequestNoTimeLeftTest inherits QUnit::Test {
+    private {
+        #! The public class of the copy
+        const Access = '
+#! Gives a test a tenant call with a given end
+public class ModuleAccess {
+    static auto request(AbstractDataProvider action, date deadline) {
+        *hash<auto> old_call = _tenant_call;
+        _tenant_call = {"tenant": "a", "connection": "own", "deadline": deadline};
+        on_exit _tenant_call = old_call;
+        return action.doRequest({});
+    }
+}
+';
+
+        #! The code that uses it
+        const Code = '
+%requires v8
+%requires DataProvider
+%requires TypeScriptActionInterface
+
+# registers an app with an action for each method, and returns the actions
+hash<string, AbstractDataProvider> sub get_actions(string app, string url, string schema, list<string> methods) {
+    DataProvider::checkStaticInit();
+    JavaScriptProgramPool pool("", "request-no-time-left.js", sub (V8::JavaScriptProgram js) {});
+    TypeScriptActionInterface::registerApp({"name": app, "display_name": app, "short_desc": app, "desc": app,
+        "groups": ("Other",), "logo": make_base64_string(<00>), "logo_file_name": "test.svg",
+        "logo_mime_type": "image/svg+xml", "dynamic": True, "rest": {"url": url, "data": "json"},
+        "openapi": schema}, pool);
+    DataProviderActionCatalog::getAppEx(app);
+    hash<string, AbstractDataProvider> rv();
+    TypeScriptAppRestConnection conn({"name": "own", "url": "tsrest-" + app + "://",
+        "opts": {"ssl_verify_cert": False}});
+    foreach string method in (methods) {
+        TypeScriptActionInterface::registerAction({"app": app, "action": method, "display_name": method,
+            "short_desc": method, "desc": method, "action_code": DPAT_API, "openapi_path": "/items/" + method}, pool);
+    }
+    foreach string method in (methods) {
+        rv{method} = TypeScriptActionInterface::getDataProvider(app, conn).getChildProviderEx(method);
+    }
+    return rv;
+}
+
+auto sub request(AbstractDataProvider action, date deadline) {
+    return ModuleAccess::request(action, deadline);
+}
+';
+
+        const App = "no-time-left";
+
+        #! The first one can change something, the other one only reads
+        const Methods = ("POST", "GET");
+
+        TmpDir dir();
+        HttpServer server;
+        CountingHandler handler();
+        Program pgm;
+        hash<string, AbstractDataProvider> actions;
+    }
+
+    constructor() : Test("a request without time left", "1.0", \ARGV) {
+        foreach string method in (Methods) {
+            addTestCase("no time is left for the request: " + method, \requestTest(), (method,));
+        }
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        string base = dir.path + "/";
+        writeFile(base + "openssl.cnf", "[req]\ndistinguished_name = dn\n[dn]\n");
+        assertEq(0, system(sprintf("openssl req -config %sopenssl.cnf -x509 -newkey rsa:2048 -keyout %skey.pem "
+            "-out %scert.pem -days 1 -nodes -subj /CN=localhost 2>/dev/null", base, base, base)),
+            "openssl creates the fixture's key and certificate");
+        server = new HttpServer(<HttpServerOptionInfo>{});
+        server.setDefaultHandler("service", handler);
+        int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
+            "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(base + "key.pem")),
+            "cert": new SSLCertificate(ReadOnlyFile::readTextFile(base + "cert.pem")), "enable_h3": False}).port;
+        string url = sprintf("https://127.0.0.1:%d", port);
+
+        hash<auto> operation = {"responses": {"200": {"description": "ok", "content": {"application/json": {
+            "schema": {"type": "object", "properties": {"name": {"type": "string"}}}}}}}};
+        writeFile(base + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
+            "servers": ({"url": url},), "paths": {"/items": map {$1.lwr(): operation}, Methods}}));
+
+        string src = normalize_dir(get_script_dir() + "/../qlib/TypeScriptActionInterface");
+        string target = base + "TypeScriptActionInterface";
+        mkdir(target);
+        Dir d();
+        d.chdir(src);
+        foreach string file in (d.listFiles()) {
+            writeFile(target + "/" + file, ReadOnlyFile::readTextFile(src + "/" + file)
+                + (file == "TypeScriptActionInterface.qc" ? Access : ""));
+        }
+        pgm = new Program(PO_NEW_STYLE);
+        pgm.parse(sprintf("%%modern\n%%prepend-module-path %y\n%s", dir.path, Code), "request-no-time-left-code");
+        assertRegex("^" + dir.path, get_module_hash().TypeScriptActionInterface.filename, "the copy is loaded");
+        actions = pgm.callFunction("get_actions", App, url, base + "schema.json", Methods);
+    }
+
+    globalTearDown() {
+        delete server;
+    }
+
+    private requestTest(string method) {
+        # the same call with enough time makes its request
+        auto answer = pgm.callFunction("request", actions{method}, now_us() + 1h);
+        assertEq("made-up", answer.name ?? answer.body.name);
+        assertEq(1, handler.get(){method});
+
+        # the end of the call is over before the action starts
+        *hash<ExceptionInfo> error;
+        try {
+            pgm.callFunction("request", actions{method}, now_us() - 1s);
+        } catch (hash<ExceptionInfo> ex) {
+            error = ex;
+        }
+        assertEq("TS-TENANT-TIMEOUT", error.err, error.desc);
+        assertRegex("was not sent: no time was left for it", error.desc ?? "");
+        assertNRegex("may have carried it out", error.desc ?? "");
+        assertEq({"timeout_ms": 0, "may_have_completed": False, "binding": "module"}, error.arg);
+        assertEq(1, handler.get(){method}, "the service got no request");
+
+        # the next call makes its own request only
+        pgm.callFunction("request", actions{method}, now_us() + 1h);
+        assertEq(2, handler.get(){method});
+    }
+
+    private writeFile(string file, string text) {
+        File f();
+        f.open2(file, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        f.write(text);
+    }
+}
+%else
+class RequestNoTimeLeftTest inherits QUnit::Test {
+    constructor() : Test("a request without time left", "1.0", \ARGV) {
+        addTestCase("external dependencies", sub () { testSkip("json, process and uuid modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif

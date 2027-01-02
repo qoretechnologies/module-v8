@@ -112,7 +112,7 @@ DEFAULT_MEMORY = 3072
 RESERVED_MEMORY = 1024
 # MiB: what a job uses if it has no limit
 UNLIMITED_MEMORY = 16384
-MAX_JOBS = 4
+MAX_JOBS = 5
 CPUS_PER_JOB = 2
 
 # seconds

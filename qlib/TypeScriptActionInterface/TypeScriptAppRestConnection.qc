@@ -160,6 +160,11 @@ public class TypeScriptAppRestClient inherits RestClient {
         transient bool login_storing = False;
         #! The logins that threads are taking, by the thread ID; see takeLogin()
         transient hash<string, hash<auto>> login_takers = {};
+        #! The newest value of each option that the callback has: those that the client was created with, and those
+        #! that were queued for the callback since; see removeGivenOptions()
+        transient *hash<auto> login_given;
+        #! The options that the app's function returned after the newest refresh, and the token of that login
+        transient *hash<auto> login_function;
     }
 
     #! calls the base class HTTPClient constructor and optionally connects to the REST server
@@ -178,6 +183,13 @@ public class TypeScriptAppRestClient inherits RestClient {
             # the header that carries the token is a credential, as it is for RestClient when it is given the option
             addSensitiveHeaders(token_header);
         }
+        # the login in the client's options is the one that the owner of the connection has stored
+        login_given = map {$1.key: $1.value}, {
+            "token": token,
+            "token_type": token_type,
+            "oauth2_refresh_token": refresh_token,
+            "oauth2_token_expiry": oauth2_token_expiry,
+        }.pairIterator(), exists $1.value;
         # a client that belongs to the module gets its mask when it is constructed: see finishCreated()
         if (conn.hasSecretUrlPath() && self.hasCallableMethod("setUrlPathMask")
             && (!opts{TsaiProcessState::FinishClient} || SandboxManager::isObjectOwnedByCaller(self))) {
@@ -1138,7 +1150,17 @@ public class TypeScriptAppRestClient inherits RestClient {
             string type = getTokenType();
             h.token_type = type.val() ? type : "Bearer";
         }
-        return refresh ? gotRefreshedLogin(h) : takeLogin(h, False);
+        if (refresh) {
+            return gotRefreshedLogin(h);
+        }
+        hash<auto> rv;
+        {
+            # code that the client called meanwhile (its logger) can have left a login of this client to this thread
+            on_error storeLeftOptions();
+            rv = takeLogin(h, False);
+        }
+        storeLeftOptions();
+        return rv;
     }
 
     #! Takes the login of a refresh, which the provider may give only once
@@ -1155,6 +1177,7 @@ public class TypeScriptAppRestClient inherits RestClient {
     private:internal hash<auto> gotRefreshedLogin(hash<auto> h) {
         *hash<auto> new_opts;
         hash<auto> rv;
+        bool reported;
         {
             # code that the client called meanwhile (its logger) can have left a login of this client to this thread
             on_error storeLeftOptions();
@@ -1162,11 +1185,12 @@ public class TypeScriptAppRestClient inherits RestClient {
                 if (update_options) {
                     new_opts = RestClient::getUpdateOptionsAfterLogin(h.OAuth ? h.OAuth : h, True);
                 }
-                return takeLogin(h, True);
+                return takeLogin(h, True, \reported);
             });
         }
-        # as after a first login, the function is called only for a client with a callback for its options
-        if (storeLeftOptions() && post_auth_code && update_options) {
+        # as after a first login, the function is called only if RestClient reports the login to the callback, which
+        # gets its options: it does not for a client without one, and not for some copies of a client that was lent
+        if (storeLeftOptions() && post_auth_code && reported) {
             try {
                 *hash<auto> opts = makePostAuthCall(post_auth_code, rv, new_opts, True);
                 if (opts && queueLoginOptions(opts, rv.access_token)) {
@@ -1183,19 +1207,22 @@ public class TypeScriptAppRestClient inherits RestClient {
     /** This is kept in the client, not in the thread: the client calls its logger while it takes the login, and the
         logger can use another client, or this one, in the same thread.
 
+        The options of the login are only queued; the caller stores them after this call.  RestClient would give them to
+        the callback with a stop deferred, or when the token request has ended, which is after the app's function; the
+        options of this login that it gives then are dropped (see doUpdateOptions()).
+
         @param h the token answer
-        @param refresh if the login is that of a refresh; its options are only queued, and the caller stores them after
-        this call
+        @param refresh if the login is that of a refresh
+        @param reported set to @ref True if \c RestClient reports the login to the callback of this client
     */
-    private:internal hash<auto> takeLogin(hash<auto> h, bool refresh) {
+    private:internal hash<auto> takeLogin(hash<auto> h, bool refresh, *reference<bool> reported) {
         string tid = gettid().toString();
         *hash<auto> outer = defer_thread_cancel(*hash<auto> sub () {
             AutoLock al(login_lock);
             *hash<auto> rv = login_takers{tid};
-            login_takers{tid} = {
-                "token": (h.OAuth ? h.OAuth : h).access_token,
-                "later": refresh || rv.later,
-            };
+            # with values of any type: noteTakenOptions() adds the options
+            hash<auto!> taker = {"token": (h.OAuth ? h.OAuth : h).access_token, "refresh": refresh};
+            login_takers{tid} = taker;
             return rv;
         });
         on_exit defer_thread_cancel(sub () {
@@ -1206,12 +1233,114 @@ public class TypeScriptAppRestClient inherits RestClient {
                 remove login_takers{tid};
             }
         });
-        return RestClient::gotOAuth2LoginInfo(h, refresh);
+        hash<auto> rv = RestClient::gotOAuth2LoginInfo(h, refresh);
+        reported = defer_thread_cancel(bool sub () { return queueTakenLogin(tid); });
+        return rv;
+    }
+
+    #! Queues the options of the login that the thread has taken, if \c RestClient has asked for them
+    /** It does that only for a login that is reported to the callback of this client.  The login of a refresh is queued
+        as a whole, also what has not changed: the callback can have failed for an earlier one
+
+        @param tid the ID of this thread
+
+        @return @ref True if \c RestClient has asked for the options
+    */
+    private:internal bool queueTakenLogin(string tid) {
+        *hash<auto> opts;
+        {
+            AutoLock al(login_lock);
+            *hash<auto> taker = login_takers{tid};
+            if (!taker.noted) {
+                return False;
+            }
+            opts = taker.opts;
+            # for a login that another one has replaced, queueLoginOptions() keeps only what the client still has
+            if (taker.token == token) {
+                if (taker.refresh) {
+                    opts = getWholeLogin() + opts;
+                    remove login_function;
+                }
+                # other code has given the client another refresh token meanwhile
+                if (opts.oauth2_refresh_token && opts.oauth2_refresh_token != refresh_token) {
+                    remove opts.oauth2_refresh_token;
+                }
+            }
+        }
+        queueLoginOptions(opts);
+        return True;
+    }
+
+    #! Returns the options with the login that the client has; called with @ref login_lock held
+    private:internal hash<auto> getWholeLogin() {
+        return map {$1.key: $1.value}, {
+            "token": token,
+            # the service can write it in another way, which some services do not accept
+            "token_type": login_given.token_type ?? token_type,
+            "oauth2_refresh_token": refresh_token,
+            "oauth2_token_expiry": oauth2_token_expiry,
+        }.pairIterator(), exists $1.value;
+    }
+
+    #! Remembers the options of a login that this thread takes; see takeLogin()
+    private:internal noteTakenOptions(hash<auto> h, *hash<auto> opts) {
+        defer_thread_cancel(sub () {
+            string tid = gettid().toString();
+            AutoLock al(login_lock);
+            if (login_takers{tid} && login_takers{tid}.token == h.access_token) {
+                login_takers{tid} += {"noted": True, "opts": opts};
+            }
+        });
+    }
+
+    #! Returns the options that \c RestClient reports without those that the callback has already
+    /** \c RestClient reports a renewed login as a whole, and a login that this client has reported itself again.  An
+        option is left out only if the callback was given this value, or the client was created with it: the
+        client can have a token or a refresh token that was not reported yet, from a login whose thread was stopped, and
+        a service can give a new refresh token with the same access token
+    */
+    private:internal *hash<auto> removeGivenOptions(hash<auto> new_opts) {
+        return defer_thread_cancel(*hash<auto> sub () {
+            AutoLock al(login_lock);
+            if (!new_opts.token) {
+                return new_opts;
+            }
+            # what the app's function returned after the login replaces the values of the login
+            bool replaced = login_function && login_function.token == new_opts.token;
+            # while the login is taken, or afterwards
+            *hash<auto> taker = login_takers{gettid().toString()};
+            *hash<auto> given = taker.noted && taker.token == new_opts.token
+                ? login_given + taker.opts
+                : (replaced || login_given.token == new_opts.token ? login_given : NOTHING);
+            if (!given) {
+                return new_opts;
+            }
+            if (replaced) {
+                new_opts -= keys login_function.opts;
+            }
+            return map {$1.key: $1.value}, new_opts.pairIterator(),
+                !TypeScriptAppRestClient::isGiven($1.key, $1.value, given{$1.key});
+        });
+    }
+
+    #! Returns @ref True if the callback has the value of an option already
+    /** The expiry of a token is calculated from the lifetime in the answer each time that it is reported, so it is a
+        little later in a later report of the same login: a stored expiry that is less than a minute early is kept
+    */
+    private:internal static bool isGiven(string option, auto value, auto given) {
+        if (value === given) {
+            return True;
+        }
+        if (option != "oauth2_token_expiry" || value.typeCode() != NT_DATE || given.typeCode() != NT_DATE) {
+            return False;
+        }
+        return value >= given && value < given + 1m;
     }
 
     #! Gives options to the \c update_options callback
     private doUpdateOptions(*LoggerInterface logger, hash<auto> new_opts) {
-        if (queueLoginOptions(new_opts)) {
+        # also without anything new: options are still in the client if no thread could be started to store them
+        if (queueLoginOptions(removeGivenOptions(new_opts), NOTHING, new_opts.token)) {
             storeLoginOptions(logger);
         }
     }
@@ -1224,14 +1353,16 @@ public class TypeScriptAppRestClient inherits RestClient {
         @param new_opts the options, if any
         @param access_token the token of the login that the options belong to, if they are not of the login that this
         thread is taking
+        @param report_token the token of the login that \c RestClient reported, as \a new_opts can be without it
 
         @return @ref True if the caller must call storeLoginOptions()
     */
-    private:internal bool queueLoginOptions(*hash<auto> new_opts, *string access_token) {
+    private:internal bool queueLoginOptions(*hash<auto> new_opts, *string access_token,
+            *string report_token) {
         return defer_thread_cancel(bool sub () {
             AutoLock al(login_lock);
             *hash<auto> taker = login_takers{gettid().toString()};
-            auto login_token = access_token ?? taker.token ?? new_opts.token;
+            auto login_token = access_token ?? taker.token ?? report_token ?? new_opts.token;
             if (exists login_token && login_token != token) {
                 new_opts = (refresh_token && new_opts.oauth2_refresh_token == refresh_token)
                     ? {"oauth2_refresh_token": refresh_token}
@@ -1243,8 +1374,12 @@ public class TypeScriptAppRestClient inherits RestClient {
             }
             if (new_opts) {
                 login_options += new_opts;
+                login_given += new_opts;
+                if (access_token && access_token == token) {
+                    login_function = {"token": access_token, "opts": new_opts};
+                }
             }
-            if (!login_options || login_storing || taker.later) {
+            if (!login_options || login_storing || taker) {
                 return False;
             }
             return login_storing = True;
@@ -1552,6 +1687,7 @@ hash<auto> metadata = client.introspectOAuth2Token(
             rv += makePostAuthCall(post_auth_code, h, rv, refresh);
         }
         LoggerWrapper::debug("Connection %y app %y post-auth options: %y", conn.name, conn.getAppName(), keys rv);
+        noteTakenOptions(h, rv);
         return rv;
     }
 

@@ -42,6 +42,30 @@ describe('the text of an error of Zoho CRM', () => {
     expect(extractZohoCrmErrorMessage({ data } as never)).toBe('The request failed');
   });
 
+  // Zoho CRM answers an error of the whole request with one entry, not with a list
+  test.each([
+    [
+      { code: 'INTERNAL_ERROR', message: 'internal error', status: 'error' },
+      'Internal server error. Please contact support.',
+    ],
+    [
+      { code: 'INVALID_TOKEN', details: {}, message: 'invalid oauth token', status: 'error' },
+      'invalid oauth token',
+    ],
+    [{ code: 'INVALID_TOKEN', status: 'error' }, 'INVALID_TOKEN'],
+  ])('an error of the whole request: %j', (answer, text) => {
+    expect(extractZohoCrmErrorMessage({ message: JSON.stringify(answer) })).toBe(text);
+  });
+
+  // an answer that says nothing of its own stays as it is
+  test.each([[{}], [{ code: '', message: '' }], [{ status: 'error' }], [[1, 2]]])(
+    'an answer without a code and a message: %j',
+    (answer) => {
+      const message = JSON.stringify(answer);
+      expect(extractZohoCrmErrorMessage({ message })).toBe(message);
+    }
+  );
+
   test('an error without a text does not show its request', () => {
     const error = { message: '', config: { headers: { Authorization: 'Zoho-oauthtoken secret' } } };
     expect(extractZohoCrmErrorMessage(error as never)).toBe('The request failed');

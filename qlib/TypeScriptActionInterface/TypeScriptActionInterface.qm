@@ -64,7 +64,7 @@
 %endtry
 
 module TypeScriptActionInterface {
-    version = "1.8";
+    version = "1.9";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -275,7 +275,6 @@ api.registerApp({ ...myApp, external_io: true });
     @ref DataProvider::DataProviderActionCatalog::getInitializationFailures()
     "DataProviderActionCatalog::getInitializationFailures()":
     @code{.py}
-%modern
 %requires DataProvider
 %requires TypeScriptActionInterface
 
@@ -485,8 +484,11 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     (@ref TypeScriptActionInterface::TsTenantLimits::max_timeout "TsTenantLimits::max_timeout") if their code runs in
     no call. A long upload or download can reach the limit: raise it for such actions. The error is
     \c REQUEST-TIMEOUT-ERROR, or \c TS-TENANT-TIMEOUT for a tenant's code. It says that the service may have carried out
-    the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. A login that the
-    connection makes before the request is not part of this time; it has the limits of the connection's client.
+    the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. If no time is
+    left when the request would start, it is not sent: the error says so, and the key is @ref False. The key is about
+    the action's own request only: a \c request_data_converter function of the action has already run then, and a
+    request that it made itself is not covered. A login that the connection makes before the request is not part of this
+    time; it has the limits of the connection's client.
 
     The argument of these errors is a hash. Its key \c may_have_completed tells if the action may have been carried out:
 
@@ -495,8 +497,9 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     |\c TS-ACTION-TIMEOUT|the child process did not answer in time|@ref True
     |\c RESPONSE-CONVERSION-ERROR|the service has answered, but the answer could not be converted|@ref True
     |\c TS-TENANT-TIMEOUT|a time limit of a tenant was reached|@ref False only if the function of the call has not \
-        started, or if the request of the action only reads
-    |\c REQUEST-TIMEOUT-ERROR|the request of an action reached its time limit|@ref True unless the request only reads
+        started, or if the request of the action only reads or was not sent
+    |\c REQUEST-TIMEOUT-ERROR|the request of an action reached its time limit|@ref True unless the request only \
+        reads or was not sent
     |the error of the start of a child process, such as \c CHILD-ERROR|no child process has run the action|@ref False
 
     An error without this key does not tell if the action was carried out. The start error of a call that only reads has
@@ -1159,6 +1162,17 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_9 TypeScriptActionInterface v1.9
+    - a path of a REST schema that ends with \c ":" is not taken without it any more: \c "items:" raises
+      \c INVALID-HTTP-METHOD, and \c "items:GET:" does not name \c GET of \c "items"
+    - the error of an action with a REST schema whose request is not sent, as its call has no time left, says so, and
+      \c may_have_completed in its argument is @ref False
+    - an app whose start failed keeps its module in the data provider catalog, and the actions that other modules
+      registered for it, until its next start (with DataProvider 3.79)
+    - a stop of the thread that starts an app is not recorded as an initialization failure of the app
+    - a first login that changes the options of a connection reports each change once, also with RestClient 2.59 or
+      later; a stopped thread does not wait until it is stored
 
     @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
     - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its

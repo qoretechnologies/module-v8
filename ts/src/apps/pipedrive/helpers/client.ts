@@ -1,6 +1,7 @@
 // Copyright 2026 Qore Technologies, s.r.o.
 // SPDX-License-Identifier: MIT
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { sendWrite } from '../../../global/helpers/send-write';
 import { get } from 'lodash';
 import { Debugger } from '../../../utils/Debugger';
 import { PIPEDRIVE_APP_NAME } from '../base-constants';
@@ -51,6 +52,17 @@ const formatPath = (path: string): string => {
 
   return `/${formattedPath}`;
 };
+
+/**
+ * Sends a request that writes itself, so that the status of the answer is known: the library's error loses it.  See
+ * sendWrite(): a server error or no answer throws UnconfirmedRequestError, any other answer is given with its status.
+ */
+export const sendPipedriveWrite = (options: { token: string; path: string; body: unknown }) =>
+  sendWrite(`https://api.pipedrive.com${formatPath(options.path)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${options.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(options.body),
+  });
 
 export const pipedriveApiClient = async <ResponseType = unknown>(
   options: TPipedriveRequestOptions

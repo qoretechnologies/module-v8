@@ -1,6 +1,6 @@
+import { isUsableCreatedId, RecordCreation } from '../../../global/helpers/record-creation';
 import { MondayError } from '../constants';
-import { Debugger } from '../../../utils/Debugger';
-import { callMondayAPI } from './client';
+import { sendMondayWrite } from './client';
 import { getMondayBoardFields } from './get-board-fields';
 
 export { callMondayAPI, fetchAllMondayPages, type TMondayApiDynamicOptions } from './client';
@@ -34,37 +34,99 @@ type TRecordResponse = {
   }[];
 };
 
-type TBatchCreateResponse = {
-  data: {
-    [key: string]: TRecordResponse | null;
+type TMondayError = {
+  message?: string;
+  path?: string[];
+  extensions?: {
+    code?: string;
+    status_code?: number;
+    error_data?: { column_id?: string; column_name?: string };
   };
-  errors:
-    | {
-        message: string;
-        path: string[];
-        extensions: {
-          error_data: { column_id: string; column_name: string };
-        };
-      }[]
-    | null;
 };
 
-export const batchCreateMondayItems = async (
+type TBatchCreateResponse = {
+  data?: {
+    [key: string]: TRecordResponse | null;
+  } | null;
+  errors?: TMondayError[] | null;
+  /** the older form of an error of a whole request */
+  error_message?: string;
+  error_code?: string;
+  status_code?: number;
+};
+
+/** monday.com's codes of an error after which a request may have been carried out; it can come with the status 200 */
+const MONDAY_SERVER_ERROR_CODES = ['INTERNAL_SERVER_ERROR'];
+
+/** If an error of monday.com, of the whole request or of one item, is a server error rather than a refusal */
+const isMondayServerError = (error: TMondayError | TBatchCreateResponse | undefined): boolean => {
+  const own = error as any;
+  const code = own?.error_code ?? own?.extensions?.code;
+  const status = Number(own?.status_code ?? own?.extensions?.status_code);
+  return MONDAY_SERVER_ERROR_CODES.includes(code) || status === 408 || status >= 500;
+};
+
+/** The text of monday.com's errors, with the column that an error names */
+const getMondayErrorText = (errors: TMondayError[]): string =>
+  errors
+    .map((error) => {
+      const column = error?.extensions?.error_data?.column_name;
+      return [
+        error?.message,
+        column ? `(Column: ${column} - ${error.extensions!.error_data!.column_id})` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    })
+    .filter(Boolean)
+    .join('; ') || 'refused';
+
+/**
+ * Creates items, 20 with one request, and gives them in the order of the items
+ *
+ * Each item of a request is a field of its own (createItem<n>): monday.com gives the created item there, or null and
+ * an error with the field in its path, if it refused the item.  An answer without data refuses the whole request.  A
+ * server error may have left items created: a status of 500 or more or 408 (see sendWrite()), no answer, and an error
+ * with one of MONDAY_SERVER_ERROR_CODES or such a status inside it, also with the status 200, as the error of the whole
+ * request or of one item.  The first request with an item that was not
+ * created ends the call with an error that says what became of each item (see RecordCreation); no other request is
+ * sent.
+ *
+ * @param table the name of the board, for the text of the error
+ */
+export async function batchCreateMondayItems(
   items: TBatchCreateItem[],
   token: string,
-  groupId?: string
-): Promise<TRecordResponse[]> => {
+  groupId: string | undefined,
+  table: string
+): Promise<TRecordResponse[]>;
+export async function batchCreateMondayItems<T>(
+  items: TBatchCreateItem[],
+  token: string,
+  groupId: string | undefined,
+  table: string,
+  format: (items: TRecordResponse[]) => T
+): Promise<T>;
+export async function batchCreateMondayItems<T = TRecordResponse[]>(
+  items: TBatchCreateItem[],
+  token: string,
+  groupId: string | undefined,
+  table: string,
+  format?: (items: TRecordResponse[]) => T
+): Promise<T> {
   const BATCH_SIZE = 20;
+  const creation = new RecordCreation(table, items.length);
   const results: TRecordResponse[] = [];
 
-  for (let i = 0; i < items.length; i += BATCH_SIZE) {
+  for (let i = 0; i < items.length && !creation.failed; i += BATCH_SIZE) {
     const batch = items.slice(i, i + BATCH_SIZE);
 
     const mutationParts: string[] = [];
     const variableDefinitions: string[] = [];
     const variables: Record<string, any> = {};
 
-    batch.forEach((item, index) => {
+    for (let index = 0; index < batch.length; ++index) {
+      const item = batch[index];
       const alias = `createItem${i + index}`;
       const boardVar = `$boardId${i + index}`;
       const groupVar = `$groupId${i + index}`;
@@ -86,9 +148,14 @@ export const batchCreateMondayItems = async (
       }
 
       if (item.column_values) {
-        variableDefinitions.push(`${columnValuesVar}: JSON`);
-        variables[`columnValues${i + index}`] = JSON.stringify(item.column_values);
-        params.push(`column_values: ${columnValuesVar}`);
+        try {
+          variableDefinitions.push(`${columnValuesVar}: JSON`);
+          variables[`columnValues${i + index}`] = JSON.stringify(item.column_values);
+          params.push(`column_values: ${columnValuesVar}`);
+        } catch (error) {
+          creation.refused(i + index + 1, error instanceof Error ? error.message : String(error));
+          break;
+        }
       }
 
       const mutationPart = `
@@ -113,7 +180,10 @@ export const batchCreateMondayItems = async (
       `;
 
       mutationParts.push(mutationPart);
-    });
+    }
+    if (creation.failed) {
+      break;
+    }
 
     const query = `
       mutation CreateItems(${variableDefinitions.join(', ')}) {
@@ -121,41 +191,73 @@ export const batchCreateMondayItems = async (
       }
     `;
 
-    const batchResult = await callMondayAPI<TBatchCreateResponse>({
-      query,
-      variables,
-      token,
+    let batchResult: TBatchCreateResponse | undefined;
+    let answerText = '';
+    let status: number;
+    try {
+      const { response, text, data } = await sendMondayWrite({ query, variables, token });
+      batchResult = data;
+      answerText = text.trim();
+      status = response.status;
+    } catch (error) {
+      // a server error, or no answer: the items may have been created
+      batch.forEach((_, index) =>
+        creation.notConfirmed(i + index + 1, error instanceof Error ? error.message : error)
+      );
+      break;
+    }
+
+    const errors = Array.isArray(batchResult?.errors) ? batchResult.errors : [];
+    const data = batchResult?.data;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      // nothing of the request was carried out, unless monday.com gave a server error
+      const text =
+        (errors.length && getMondayErrorText(errors)) ||
+        (typeof batchResult?.error_message === 'string' && batchResult.error_message) ||
+        (status >= 400 && (answerText || `HTTP status ${status}`));
+      const unclear = !text || isMondayServerError(batchResult) || errors.some(isMondayServerError);
+      batch.forEach((_, index) =>
+        unclear
+          ? creation.notConfirmed(i + index + 1, text || 'the answer has no data')
+          : creation.refused(i + index + 1, text)
+      );
+      break;
+    }
+
+    batch.forEach((_, index) => {
+      const place = i + index + 1;
+      const alias = `createItem${i + index}`;
+      const item = data[alias];
+      const own = errors.filter((error) => Array.isArray(error?.path) && error.path[0] === alias);
+      if (item && isUsableCreatedId(item.id)) {
+        creation.created(place, item.id);
+        results[place - 1] = item;
+      } else if (own.length && !own.some(isMondayServerError)) {
+        creation.refused(place, getMondayErrorText(own));
+      } else {
+        creation.notConfirmed(
+          place,
+          errors.length ? getMondayErrorText(errors) : 'the answer does not give the ID of the item'
+        );
+      }
     });
-
-    const errorMessages: string[] = [];
-
-    if (batchResult.errors) {
-      errorMessages.push(
-        ...batchResult.errors.map((err) => {
-          const columnValue =
-            err?.path[0] && err?.extensions?.error_data
-              ? `Record: ${err.path[0]} (Column: ${err.extensions.error_data.column_name} - ${err.extensions.error_data.column_id})`
-              : '';
-          return `${err.message} ${columnValue}`;
-        })
-      );
-
-      Debugger.log(`Errors were returned during batch creation. ${errorMessages.join('; ')}`);
-    }
-
-    const records = Object.values(batchResult.data).filter((item) => item !== null);
-
-    if (!records.length) {
-      throw new MondayError(
-        `No items were created in the batch operation. ${errorMessages.join('; ')}`
-      );
-    }
-
-    results.push(...records);
   }
 
-  return results;
-};
+  let formatted: T | undefined;
+  if (!creation.failed && format) {
+    try {
+      formatted = format(results);
+    } catch (error) {
+      creation.afterwards(
+        `formatting the created items failed: ${error instanceof Error ? error.message : error}`
+      );
+    }
+  }
+
+  creation.finish(MondayError);
+
+  return format ? (formatted as T) : (results as unknown as T);
+}
 
 export const formatMondayRecords = async (options: {
   records: Record<string, any>[];

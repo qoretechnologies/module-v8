@@ -32,6 +32,19 @@ function bundle(): Record<string, any> {
   }));
 }
 
+
+/** Pipedrive's answer to each creation: the created record; the creation sends its requests with fetch() */
+const mockCreation = (record: object) =>
+  jest
+    .spyOn(global, 'fetch')
+    .mockImplementation(async () => new Response(JSON.stringify({ success: true, data: record }), { status: 201 }));
+
+/** The address and the body of the first creation */
+const getCreation = (post: jest.SpiedFunction<typeof fetch>) => {
+  const [url, init] = post.mock.calls[0];
+  return { url: String(url), body: JSON.parse(String(init?.body)) };
+};
+
 describe('Pipedrive API migration', () => {
   afterEach(() => jest.restoreAllMocks());
   const ctx = { conn_opts: { token: 'synthetic-token' } };
@@ -469,7 +482,7 @@ describe('Pipedrive API migration', () => {
   });
 
   it('validates every deal probability before creating or updating any record', async () => {
-    const post = jest.spyOn(QorusRequest, 'post').mockResolvedValue({ data: { data: { id: 1, title: 'A' } } });
+    const post = mockCreation({ id: 1, title: 'A' });
     await expect(createPipedriveRecords(ctx, { title: ['A', 'B'], probability: [50, 101] }, { table: 'deals' }))
       .rejects.toThrow('Deal probability must be an integer from 0 to 100 or null');
     expect(post).not.toHaveBeenCalled();
@@ -930,7 +943,7 @@ describe('Pipedrive API migration', () => {
     expect(pipedriveRecordBody('organizations', { postal_address: other }, 'update')).toEqual({ postal_address: other });
     expect(pipedriveRecordBody('deals', { address: other }, 'update')).toEqual({ address: other });
     // every record is checked before any is created
-    const post = jest.spyOn(QorusRequest, 'post').mockResolvedValue({ data: { data: { id: 1 } } });
+    const post = mockCreation({ id: 1 });
     await expect(createPipedriveRecords(ctx, { name: ['Acme', 'Beta'], address: [{ value: 'Main 1' }, { country: 'CZ' }] },
       { table: 'organizations' })).rejects.toThrow('address needs the full address in value');
     expect(post).not.toHaveBeenCalled();
@@ -1034,14 +1047,14 @@ describe('Pipedrive API migration', () => {
   });
 
   it('validates every deal record before creating any and follows the deletion contract on update', async () => {
-    const post = jest.spyOn(QorusRequest, 'post').mockResolvedValue({ data: { data: { id: 1, title: 'A' } } });
+    // the creation sends its requests itself, to know the status of the answer
+    const post = mockCreation({ id: 1, title: 'A' });
     await expect(createPipedriveRecords(ctx, { title: ['A', 'B'], is_deleted: [false, true] }, { table: 'deals' }))
       .rejects.toThrow(/cannot be created as deleted/);
     expect(post).not.toHaveBeenCalled();
     expect(await createPipedriveRecords(ctx, { title: ['A'], is_deleted: [false] }, { table: 'deals' }))
       .toEqual({ id: [1], title: ['A'] });
-    expect(post.mock.calls[0][0]).toMatchObject({ path: '/api/v2/deals', data: { title: 'A' } });
-    expect(Object.hasOwn(post.mock.calls[0][0].data as object, 'is_deleted')).toBe(false);
+    expect(getCreation(post)).toEqual({ url: 'https://api.pipedrive.com/api/v2/deals', body: { title: 'A' } });
     const patch = jest.spyOn(QorusRequest, 'patch').mockResolvedValue({ data: { data: { id: 1 } } });
     await expect(updatePipedriveRecords(ctx, { is_deleted: true }, undefined, { table: 'deals' }))
       .rejects.toThrow(/only be set to false/);
@@ -1185,9 +1198,9 @@ describe('Pipedrive API migration', () => {
     expect(pipedriveRecordBody('leads', { custom_fields: { [custom]: 2 } }, 'create')).toEqual({ [custom]: 2 });
     expect(() => pipedriveTablePath('../deals')).toThrow(/supported/);
     expect(() => pipedriveRecordBody('deals', { custom_fields: [] }, 'update')).toThrow(/object/);
-    const post = jest.spyOn(QorusRequest, 'post').mockResolvedValue({ data: { data: { id: 1 } } });
+    const post = mockCreation({ id: 1 });
     await createPipedriveRecords(ctx, { title: ['Lead'] }, { table: 'leads' });
-    expect(post.mock.calls[0][0]).toMatchObject({ path: '/v1/leads', data: { title: 'Lead' } });
+    expect(getCreation(post)).toEqual({ url: 'https://api.pipedrive.com/v1/leads', body: { title: 'Lead' } });
     expect(await createPipedriveRecords(ctx, {}, { table: 'deals' })).toEqual({});
     jest.spyOn(QorusRequest, 'get').mockResolvedValue(reply([{ id: 1 }]));
     const put = jest.spyOn(QorusRequest, 'put').mockResolvedValue({ data: { data: { id: 1 } } });

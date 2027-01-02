@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { IQoreAllowedValue, QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { sendWrite } from '../../../global/helpers/send-write';
 import axios from 'axios';
 import { get } from 'lodash';
 import { nextListPositionIfAny } from '../../../global/helpers/list-position';
@@ -58,6 +59,22 @@ const formatPath = (path: string): string => {
 
   return `/${clean}`;
 };
+
+/**
+ * Sends a request that writes itself, so that the status of the answer is known: the library's error loses it.  See
+ * sendWrite(): a server error or no answer throws UnconfirmedRequestError, any other answer is given with its status.
+ */
+export const sendZendeskWrite = (options: {
+  token: string;
+  url: string;
+  path: string;
+  body: unknown;
+}) =>
+  sendWrite(`${options.url}${formatPath(options.path)}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${options.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(options.body),
+  });
 
 export const zendeskApiClient = async <ResponseType = unknown>(
   options: TZendeskRequestOptions

@@ -1,0 +1,95 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+
+/*
+    Copyright (C) 2026 Qore Technologies, s.r.o., all rights reserved
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+    Offline regression tests for TypeScriptActionInterface::getOptimizedSchema()
+    trailing-colon handling in REST path/method specs.
+*/
+
+%enable-all-warnings
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires Util
+%requires RestSchemaValidator
+%requires TypeScriptActionInterface
+
+%exec-class TsaiSchemaPathSplitTest
+
+public class TsaiSchemaPathSplitTest inherits QUnit::Test {
+    private {
+        const SwaggerYaml = "swagger: '2.0'\n"
+            "info:\n"
+            "  title: PathSplitTest\n"
+            "  version: '1.0'\n"
+            "paths:\n"
+            "  /items:\n"
+            "    get:\n"
+            "      responses:\n"
+            "        '200':\n"
+            "          description: ok\n"
+            "    post:\n"
+            "      responses:\n"
+            "        '200':\n"
+            "          description: created\n";
+    }
+
+    constructor() : Test("TsaiSchemaPathSplitTest", "1.0") {
+        addTestCase("getOptimizedSchema preserves trailing colon in path specs", \pathSplitTest());
+        set_return_value(main());
+    }
+
+    pathSplitTest() {
+        string schema_file = tmp_location() + "/tsai-path-split-" + getpid() + ".yaml";
+        {
+            File f();
+            f.open2(schema_file, O_CREAT | O_WRONLY | O_TRUNC);
+            f.write(SwaggerYaml);
+        }
+        on_exit unlink(schema_file);
+        string loc = "file://" + schema_file;
+
+        # Valid "items:GET" retains GET /items and drops POST /items
+        AbstractRestSchemaValidator ok_schema = TypeScriptActionInterface::getRestSchema(
+            "PathSplitApp", loc, NOTHING, ("items:GET",));
+        hash<string, list<string>> ok_ops = ok_schema.getPathOperationHash();
+        assertEq(("get",), ok_ops.items);
+
+        # Trailing colon with empty method ("items:", ":") raises INVALID-HTTP-METHOD
+        foreach string bad_method_spec in (("items:", ":")) {
+            assertThrows("INVALID-HTTP-METHOD", \TypeScriptActionInterface::getRestSchema(),
+                ("PathSplitApp", loc, NOTHING, (bad_method_spec,)),
+                sprintf("spec %y rejects empty trailing method", bad_method_spec));
+        }
+
+        # Extra trailing colon ("items:GET:"), middle empty ("items::GET"), and leading colon (":GET")
+        # must NOT match /items
+        foreach string non_matching in (("items:GET:", "items::GET", ":GET")) {
+            AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema(
+                "PathSplitApp", loc, NOTHING, (non_matching,));
+            hash<string, list<string>> ops = schema.getPathOperationHash();
+            assertFalse(ops.hasKey("items"),
+                sprintf("spec %y must not match /items", non_matching));
+        }
+    }
+}

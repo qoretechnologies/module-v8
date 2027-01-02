@@ -25,6 +25,8 @@
 %requires ConnectionProvider
 %endif
 
+%include transient-data.qc
+
 %exec-class TsConnectionSerializeAgainTest
 
 %ifndef MISSING_EXTERNAL_MODULE
@@ -124,9 +126,15 @@ public class TsConnectionSerializeAgainTest inherits QUnit::Test {
         hash<SerializationInfo> data = c.serializeToData();
         string key = data._data._index;
         string cls = getClassKey(data);
-        # a value of another type is refused as for any other member
+        # a value of another type is refused, or ignored by a Qore that takes no transient members from the data
         data._index{key}._class_data{cls}.info = "text";
-        assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), data);
+        if (TransientDataProbe::isIgnored()) {
+            TypeScriptAppRestConnection restored = Serializable::deserialize(data);
+            check(c, restored, "restored");
+            checkDescription(restored, "the description is the app's");
+        } else {
+            assertThrows("RUNTIME-TYPE-ERROR", \Serializable::deserialize(), data);
+        }
     }
 
     #! Returns the data that an earlier version wrote: with the description of the app's connections in the member

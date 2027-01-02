@@ -1,4 +1,5 @@
 import { QorusRequest } from '@qoretechnologies/ts-toolkit';
+import { sendWrite } from '../../../global/helpers/send-write';
 import {
   MONDAY_API_VERSION,
   MONDAY_APP_NAME,
@@ -13,6 +14,24 @@ type TCallMondayApiOptions = {
   variables?: TMondayApiDynamicOptions;
   token: string;
 };
+
+/**
+ * Sends a query that writes itself, so that the status of the answer is known: the library's error loses it.  See
+ * sendWrite(): a server error or no answer throws UnconfirmedRequestError, any other answer is given with its status.
+ */
+export const sendMondayWrite = (options: TCallMondayApiOptions) =>
+  sendWrite('https://api.monday.com/v2', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'API-Version': MONDAY_API_VERSION,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      query: options.query,
+      ...(options.variables && { variables: options.variables }),
+    }),
+  });
 
 export const callMondayAPI = async <ResponseType = unknown>(
   options: TCallMondayApiOptions

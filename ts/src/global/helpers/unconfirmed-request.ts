@@ -244,19 +244,30 @@ const NO_CONTENT = 204;
 
 /**
  * Fails if the answer to a request that writes does not say what became of it: libraries make a result of some.  JSON
- * is never empty: no library reads such an answer, except one with the status 204.
+ * is never empty: no library reads such an answer, except one with the status 204 or an explicit caller opt-in for
+ * bodyless creation answers (allowEmptyOk).
+ *
+ * @param onlyJson the service gives only JSON: another type is checked, too
+ * @param allowEmptyOk allow a bodyless 2xx response even when Content-Type is JSON; non-empty invalid JSON still fails
  */
-export const checkAnswer = async (response: Response): Promise<void> => {
+export const checkAnswer = async (
+  response: Response,
+  onlyJson = false,
+  allowEmptyOk = false
+): Promise<void> => {
   if (isUnconfirmedStatus(response.status)) {
     throw new UnconfirmedRequestError(response.status);
   }
   if (
     response.ok &&
     response.status !== NO_CONTENT &&
-    JSON_TYPE.test(response.headers.get('content-type') ?? '')
+    (onlyJson || JSON_TYPE.test(response.headers.get('content-type') ?? ''))
   ) {
     try {
-      JSON.parse(await response.clone().text());
+      const text = await response.clone().text();
+      if (!allowEmptyOk || text.trim()) {
+        JSON.parse(text);
+      }
     } catch {
       throw new UnconfirmedRequestError(response.status, UNREADABLE);
     }

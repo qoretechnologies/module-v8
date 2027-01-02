@@ -89,8 +89,10 @@ export interface JiraSearchResponse {
  * Jira bulk create response from API
  */
 export interface JiraBulkCreateResponse {
+  /** the created issues, in the order of the issues of the request that were not refused */
   issues: Array<{ id: string; key: string; self: string }>;
-  errors: Array<{ status: number; elementErrors: unknown }>;
+  /** the refused issues: failedElementNumber is the place of the issue in the request, from 0 */
+  errors: Array<{ status: number; elementErrors: unknown; failedElementNumber?: number }>;
 }
 
 /**

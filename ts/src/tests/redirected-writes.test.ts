@@ -364,6 +364,21 @@ describe('fetchConfirmedJson()', () => {
     expect(await response.text()).toBe(answer.body);
   });
 
+  it.each(['application/json', 'text/plain'])(
+    'reads an answer of the type %s once',
+    async (type) => {
+      const { url } = await serve([{ status: 200, type, body: '{"id":"1"}' }]);
+      const clone = jest.spyOn(Response.prototype, 'clone');
+      try {
+        const response = await fetchConfirmedJson(url, { method: 'POST', body: BODY });
+        expect(await response.json()).toEqual({ id: '1' });
+        expect(clone).toHaveBeenCalledTimes(1);
+      } finally {
+        clone.mockRestore();
+      }
+    }
+  );
+
   it('is what the clients of Claude and Patreon send with', async () => {
     const { requests, url } = await serve([PAGE]);
     const claude = createClaudeClient('invented').withOptions({ baseURL: url, maxRetries: 0 });

@@ -116,6 +116,7 @@ class AppInitializationTest inherits QUnit::Test {
         addTestCase("action failures retain their action identity", \actionFailureTest());
         addTestCase("an app is usable after its initialization is cancelled", \cancelTest());
         addTestCase("the catalogue gets no argument of an error, also of a stop", \catalogueArgumentTest());
+        addTestCase("a stop of the start of all apps", \bulkStopTest());
         addTestCase("a stop while the default value of a type is read", \typeStopTest());
         addTestCase("the actions of an app are registered after its own initialization", \actionOrderTest());
         addTestCase("the next user registers the actions that a cancelled call left", \actionCancelTest());
@@ -381,6 +382,43 @@ class AppInitializationTest inherits QUnit::Test {
             assertEq((), failures, kind);
             assertEq(app, DataProviderActionCatalog::getAppEx(app).name, kind);
         }
+    }
+
+    #! A stop while all apps are started is raised to the caller and is no failure of the app that was starting
+    private bulkStopTest() {
+        JavaScriptProgramPool pool("", "bulk-stop.js", sub (JavaScriptProgram pgm) {});
+        list<string> names = map $1 + get_random_string(8), ("StoppedBulk", "AfterStoppedBulk");
+        on_exit map TypeScriptActionInterface::deregisterDynamicApp($1), names;
+        CancellationScope scope();
+        bool first = True;
+        foreach string name in (names) {
+            hash<auto> info = appInfo(name);
+            info.schema_metadata = hash<auto> sub () {
+                if (first) {
+                    first = False;
+                    Counter done(1);
+                    background sub () {
+                        on_exit done.dec();
+                        scope.cancel("the caller stops");
+                    }();
+                    defer_thread_cancel(\done.waitForZero());
+                }
+                return {};
+            };
+            TypeScriptActionInterface::registerApp(info, pool);
+            TypeScriptActionInterface::registerAction(actionInfo(name), pool);
+        }
+        bool own = False;
+        try {
+            TypeScriptActionInterface::initAllApps();
+        } catch (hash<ExceptionInfo> ex) {
+            own = scope.isOwn(ex);
+        }
+        scope.release();
+        assertTrue(own);
+        assertEq((), DataProviderActionCatalog::getInitializationFailures(names));
+        TypeScriptActionInterface::initAllApps();
+        assertEq(names, (map DataProviderActionCatalog::getAppEx($1).name, names));
     }
 
     #! The error of a type is made without the values in its text; a cancellation of the caller stays as it is

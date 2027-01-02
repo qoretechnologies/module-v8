@@ -8,6 +8,7 @@
  */
 
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
+import { RecordCreation } from '../../../../global/helpers/record-creation';
 import {
   getQoreContextRequiredValues,
   mapColumnFormatToObject,
@@ -16,9 +17,17 @@ import {
 import { bambooHRClient } from '../../client';
 import { BambooHRError } from '../../constants';
 import { IBambooHRConnectionOptions, IBambooHREmployee } from '../../types';
-import { transformBambooHRResponseToOutput, transformInputToBambooHRFormat } from '../dynamic-types';
+import {
+  transformBambooHRResponseToOutput,
+  transformInputToBambooHRFormat,
+} from '../dynamic-types';
 import { getAllFieldsString, getBambooHRFields } from '../get-fields';
-import { BambooHRRecordError, buildNormalizedToAliasMap, denormalizeRecordKeys, EMPLOYEES_TABLE } from './constants';
+import {
+  BambooHRRecordError,
+  buildNormalizedToAliasMap,
+  denormalizeRecordKeys,
+  EMPLOYEES_TABLE,
+} from './constants';
 
 /**
  * Create new employees in BambooHR.
@@ -49,58 +58,65 @@ export const createBambooHRRecords: TQoreCreateRecordsFunction = async (ctx, rec
   const allFields = await getBambooHRFields(connectionOptions);
   const normalizedToAlias = buildNormalizedToAliasMap(allFields);
 
-  // Create employees sequentially (no batch create in BambooHR API)
-  for (const record of recordsArray) {
-    // Reverse-normalize field names for BambooHR API (first_name → firstName)
-    const denormalizedRecord = denormalizeRecordKeys(record, normalizedToAlias);
-    const apiData = transformInputToBambooHRFormat(denormalizedRecord);
-
-    // Create the employee
-    const response = await bambooHRClient.post<{
-      data: Record<string, unknown>;
-      headers: Record<string, string>;
-    }>(
-      'employees',
-      apiData,
-      {
+  const creation = new RecordCreation(EMPLOYEES_TABLE, recordsArray.length);
+  for (const [index, record] of recordsArray.entries()) {
+    const place = index + 1;
+    let body: string;
+    try {
+      const apiData = transformInputToBambooHRFormat(
+        denormalizeRecordKeys(record, normalizedToAlias)
+      );
+      body = JSON.stringify(apiData);
+    } catch (error) {
+      creation.refused(place, error instanceof Error ? error.message : String(error));
+      break;
+    }
+    let answer;
+    try {
+      answer = await bambooHRClient.postEmployee(body, {
         token,
         connectionOptions: { company_domain },
-        includeHeaders: true,
-      }
-    );
-
-    // Extract employee ID from Location header
-    const location = response.headers?.location || response.headers?.Location;
-    let employeeId: string | undefined;
-
-    if (location) {
-      const match = /employees\/(\d+)/.exec(location);
-      if (match) {
-        employeeId = match[1];
-      }
+      });
+    } catch (error) {
+      creation.notConfirmed(place, error instanceof Error ? error.message : String(error));
+      break;
     }
-
+    const { response, text } = answer;
+    if (!response.ok) {
+      const reason = text || `HTTP ${response.status}`;
+      if (response.status >= 400 && response.status < 500) {
+        creation.refused(place, reason);
+      } else {
+        creation.notConfirmed(place, reason);
+      }
+      break;
+    }
+    const location = response.headers.get('location')?.split(/[?#]/, 1)[0];
+    const employeeId = location && /(?:^|\/)employees\/(\d{1,1000})\/?$/.exec(location)?.[1];
     if (!employeeId) {
-      throw new BambooHRRecordError('Failed to get created employee ID from response');
+      creation.notConfirmed(place, 'the Location header does not give the employee ID');
+      break;
     }
-
-    // Fetch the created employee to return full data
-    const fieldsParam = await getAllFieldsString(connectionOptions);
-    const createdEmployee = await bambooHRClient.get<IBambooHREmployee>(
-      `employees/${employeeId}`,
-      {
+    creation.created(place, employeeId);
+    try {
+      const fields = await getAllFieldsString(connectionOptions);
+      const employee = await bambooHRClient.get<IBambooHREmployee>(`employees/${employeeId}`, {
         token,
         connectionOptions: { company_domain },
-        params: {
-          fields: fieldsParam,
-        },
+        params: { fields },
+      });
+      if (String(employee?.id) !== employeeId) {
+        throw new BambooHRRecordError('the answer does not identify the created employee');
       }
-    );
-
-    // Transform response to user-friendly format
-    const transformed = await transformBambooHRResponseToOutput(connectionOptions, createdEmployee);
-    createdRecords.push(transformed);
+      createdRecords.push(await transformBambooHRResponseToOutput(connectionOptions, employee));
+    } catch (error) {
+      creation.afterwards(
+        `reading the created employee back failed: ${error instanceof Error ? error.message : error}`
+      );
+      break;
+    }
   }
+  creation.finish(BambooHRRecordError);
 
   return mapObjectToColumnFormat(createdRecords);
 };

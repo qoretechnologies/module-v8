@@ -384,7 +384,7 @@ hash<auto> ref_cache;
 code callback = sub (auto v) {
     # save reference to value in cache, so it doesn't go out of scope
     ref_cache{v.uniqueHash()} = v;
-}
+};
 v8pgm.setSaveReferenceCallback(callback);
     @endcode
 

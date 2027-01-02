@@ -8,6 +8,7 @@
  * Copyright 2026 Qore Technologies, s.r.o.
  */
 
+import { sendWrite } from '../../global/helpers/send-write';
 import { BaseRequestOptions, QoreApiClient } from '../../global/helpers/QoreApiClient';
 import { TRELLO_APP_NAME } from './constants';
 
@@ -32,6 +33,16 @@ export class TrelloApiClient extends QoreApiClient {
       baseUrl: 'https://api.trello.com',
       appName: TRELLO_APP_NAME,
     });
+  }
+
+  /** Keep the HTTP status even when the service's error body has no status of its own. */
+  createCard(options: TrelloRequestOptions) {
+    const url = new URL(this.formatPath('cards'), this.getBaseUrl(options));
+    for (const [name, value] of Object.entries(this.addAuthParams(options))) {
+      url.searchParams.set(name, String(value));
+    }
+
+    return sendWrite(url.href, { method: 'POST', headers: this.buildHeaders(options.token) });
   }
 
   /**

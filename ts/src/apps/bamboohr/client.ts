@@ -11,6 +11,7 @@
  */
 
 import { QoreApiClient, BaseRequestOptions } from '../../global/helpers/QoreApiClient';
+import { sendWrite } from '../../global/helpers/send-write';
 import { BAMBOOHR_APP_NAME, BAMBOOHR_BASE_URL } from './constants';
 import { IBambooHRConnectionOptions, TQoreFile } from './types';
 
@@ -72,6 +73,19 @@ export class BambooHRApiClient extends QoreApiClient {
     return super.get<ResponseType>(this.formatPathWithOptions(path, options), options);
   }
 
+  /** Keep the HTTP status and Location even when the creation answer has no body (including Content-Type: application/json). */
+  postEmployee(body: unknown, options: BaseRequestOptions) {
+    return sendWrite(
+      this.getAddress('employees', options),
+      {
+        method: 'POST',
+        headers: this.buildHeaders(options.token, { 'Content-Type': 'application/json' }),
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+      },
+      { allowEmptyOk: true }
+    );
+  }
+
   /**
    * Override post to include company domain in path.
    */
@@ -97,6 +111,11 @@ export class BambooHRApiClient extends QoreApiClient {
 
     // Return the full path including company domain - base class will prepend baseUrl
     return `${companyDomain}/v1/${clean}`;
+  }
+
+  /** The whole address of a request that this class sends itself, with the company domain */
+  private getAddress(path: string, options?: BaseRequestOptions): string {
+    return `${BAMBOOHR_BASE_URL}/${this.formatPathWithOptions(path, options)}`;
   }
 
   /**
@@ -132,7 +151,6 @@ export class BambooHRApiClient extends QoreApiClient {
     formFields: Record<string, string>,
     options: BaseRequestOptions
   ): Promise<ResponseType> {
-    const fullPath = this.formatPathWithOptions(path, options);
     const headers = this.buildHeaders(options.token);
 
     // Decode base64 content to Buffer
@@ -166,7 +184,7 @@ export class BambooHRApiClient extends QoreApiClient {
 
     const body = Buffer.concat(parts);
 
-    const response = await fetch(`${BAMBOOHR_BASE_URL}/${fullPath}`, {
+    const response = await fetch(this.getAddress(path, options), {
       method: 'POST',
       headers: {
         ...headers,
@@ -216,10 +234,9 @@ export class BambooHRApiClient extends QoreApiClient {
     path: string,
     options: BaseRequestOptions
   ): Promise<{ content: string; mime_type: string; name?: string }> {
-    const fullPath = this.formatPathWithOptions(path, options);
     const headers = this.buildHeaders(options.token);
 
-    const response = await fetch(`${BAMBOOHR_BASE_URL}/${fullPath}`, {
+    const response = await fetch(this.getAddress(path, options), {
       method: 'GET',
       headers,
     });
