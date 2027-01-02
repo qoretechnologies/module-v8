@@ -13,7 +13,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { asanaClient } from '../../client';
 import {
   AsanaError,
@@ -37,7 +41,10 @@ const getAsanaErrorText = (answer: any): string | undefined =>
 const transformRecordToTaskPayload = (
   record: Record<string, unknown>,
   projectGid: string,
-  customFieldMap: Map<string, { gid: string; type: string; enumOptions?: Array<{ gid: string; name: string }> }>
+  customFieldMap: Map<
+    string,
+    { gid: string; type: string; enumOptions?: Array<{ gid: string; name: string }> }
+  >
 ): Record<string, unknown> => {
   const payload: Record<string, unknown> = {
     projects: [projectGid],
@@ -235,10 +242,8 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
 
     let createdTask: { data?: TAsanaTask } | undefined;
     try {
-      const { response, text, data } = await asanaClient.sendWrite(
-        'tasks',
-        { data: taskPayload },
-        token
+      const { response, text, data } = await startWrite(() =>
+        asanaClient.sendWrite('tasks', { data: taskPayload }, token)
       );
       if (!response.ok) {
         // a status below 500 other than 408: Asana refused the task
@@ -251,7 +256,7 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
       createdTask = data;
     } catch (error) {
       // a server error, also in Asana's own form, or no answer: the task may exist
-      creation.notConfirmed(place, error instanceof Error ? error.message : error);
+      creation.sendFailed(place, error);
       break;
     }
 

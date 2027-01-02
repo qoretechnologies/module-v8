@@ -10,7 +10,11 @@ import { extractPipedriveError, PipedriveError } from '../../constants';
 import { sendPipedriveWrite } from '../client';
 import { pipedriveRecordBody, pipedriveTablePath } from './constants';
 import { omit } from 'lodash';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 
 /**
  * Creates records one after the other
@@ -47,7 +51,9 @@ export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
   // one record after the other: the first one that is not created ends the call
   for (let i = 0; i < bodies.length && !creation.failed; ++i) {
     try {
-      const { response, text, data } = await sendPipedriveWrite({ token, path, body: bodies[i] });
+      const { response, text, data } = await startWrite(() =>
+        sendPipedriveWrite({ token, path, body: bodies[i] })
+      );
       if (!response.ok) {
         // a status below 500 other than 408: Pipedrive refused the record
         const reason = [data?.error, data?.error_info]
@@ -66,7 +72,7 @@ export const createPipedriveRecords: TQoreCreateRecordsFunction = async (
       }
     } catch (error) {
       // a server error, also in Pipedrive's own form, or no answer: the record may exist
-      creation.notConfirmed(i + 1, extractPipedriveError(error));
+      creation.sendFailed(i + 1, error, extractPipedriveError(error));
     }
   }
 

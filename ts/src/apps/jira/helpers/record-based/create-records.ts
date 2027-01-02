@@ -44,7 +44,8 @@ const getJiraErrorText = (errors: any): string | undefined => {
  * Create new Jira issues (records) using bulk create API.
  *
  * Jira creates the issues of a request that it does not refuse, and names each refused one by its place in the
- * request; if it refuses all of them, it answers with an error status and the same body.  Any other answer with a
+ * request; if it refuses all of them, it answers with an error status and the same body.  An issue whose own status is
+ * 500 or more, or 408, may exist.  Any other answer with a
  * status below 500 other than 408 refuses the whole request; after a server error, also in Jira's own error form, or
  * without an answer, the issues may exist (see sendWrite()).  The
  * first request with an issue that was not created ends the call with an error that says what became of each issue
@@ -137,17 +138,22 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
     const issues = Array.isArray(response?.issues) ? response.issues : [];
     const errors = Array.isArray(response?.errors) ? response.errors : [];
     const refused = new Map<number, string>();
+    /** the issues for which Jira's own status is a server error or a time limit: they may exist */
+    const unclear = new Set<number>();
     for (const entry of errors) {
       if (!entry || typeof entry !== 'object') {
         continue;
       }
-      const { failedElementNumber, elementErrors } = entry;
+      const { failedElementNumber, elementErrors, status } = entry;
       if (
         Number.isInteger(failedElementNumber) &&
         failedElementNumber! >= 0 &&
         failedElementNumber! < batch.length
       ) {
         refused.set(failedElementNumber!, getJiraErrorText(elementErrors) ?? 'refused');
+        if (Number(status) >= 500 || Number(status) === 408) {
+          unclear.add(failedElementNumber!);
+        }
       }
     }
     // the created issues stand for the issues that were not refused, in their order
@@ -168,7 +174,11 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
       );
       break;
     }
-    refused.forEach((reason, i) => creation.refused(start + i + 1, reason));
+    refused.forEach((reason, i) =>
+      unclear.has(i)
+        ? creation.notConfirmed(start + i + 1, reason)
+        : creation.refused(start + i + 1, reason)
+    );
     others.forEach((i, n) => {
       creation.created(start + i + 1, issues[n].id);
       keys[start + i] = issues[n].key;

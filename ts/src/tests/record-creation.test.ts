@@ -4,7 +4,9 @@
 import {
   getRecordPlaces,
   isUsableCreatedId,
+  NotSentError,
   RecordCreation,
+  startWrite,
 } from '../global/helpers/record-creation';
 
 class AppError extends Error {
@@ -219,5 +221,36 @@ describe('isUsableCreatedId', () => {
     [],
   ])('rejects %p', (id) => {
     expect(isUsableCreatedId(id)).toBe(false);
+  });
+});
+
+describe('startWrite', () => {
+  it('gives the answer of the request', async () => {
+    await expect(startWrite(async () => 'answer')).resolves.toBe('answer');
+  });
+
+  it('gives an error that was raised before the request was sent as a NotSentError', async () => {
+    const cause = new TypeError('no JSON form');
+    const error = await startWrite(() => {
+      throw cause;
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(NotSentError);
+    expect(error).toMatchObject({ message: 'no JSON form', cause });
+  });
+
+  it('gives the error of a request that was sent as it is', async () => {
+    const error = new Error('no answer');
+    await expect(startWrite(() => Promise.reject(error))).rejects.toBe(error);
+  });
+
+  it('tells a record that was not sent from one without an answer', () => {
+    const creation = new RecordCreation('t', 4);
+    creation.created(1, 'a');
+    creation.sendFailed(2, new NotSentError('no JSON form'), 'not used');
+    creation.sendFailed(3, new Error('no answer'));
+    creation.sendFailed(4, new Error('no answer'), 'the text of the app');
+    const { error } = finish(creation);
+    expect(error!.not_created).toEqual([2]);
+    expect(error!.message).toContain('the first failure: record 2: no JSON form; refused: 2; may');
   });
 });

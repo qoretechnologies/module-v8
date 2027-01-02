@@ -12,7 +12,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { isUnconfirmedRequest } from '../../../../global/helpers/unconfirmed-request';
 import { QuickbooksError } from '../../constants';
 import { createQuickbooksClient, getQuickbooksErrorMessage } from '../constants';
@@ -137,7 +141,11 @@ export const createQuickbooksRecords: TQoreCreateRecordsFunction = async (
 
     let batchResponse: Record<string, unknown> | undefined;
     try {
-      batchResponse = (await client.batch(batchItems)) as Record<string, unknown>;
+      batchResponse = (await startWrite(() => {
+        // the library makes the body after it has returned its promise
+        JSON.stringify(batchItems);
+        return client.batch(batchItems);
+      })) as Record<string, unknown>;
     } catch (batchError) {
       const { refused, reason } = classifyBatchRequestError(batchError);
       batch.forEach((_, idx) => {
@@ -145,7 +153,7 @@ export const createQuickbooksRecords: TQoreCreateRecordsFunction = async (
         if (refused) {
           creation.refused(place, reason);
         } else {
-          creation.notConfirmed(place, reason);
+          creation.sendFailed(place, batchError, reason);
         }
       });
       break;

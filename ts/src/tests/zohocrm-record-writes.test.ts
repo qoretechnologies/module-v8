@@ -414,6 +414,41 @@ describe('Zoho CRM: creating several records', () => {
   });
 
   // Zoho CRM's documentation does not say that a record with an internal error was not written
+  it.each([
+    ['an internal error', { status: 'error', code: 'INTERNAL_ERROR', message: 'internal error' }],
+    ['a refusal', { status: 'error', code: 'INVALID_DATA', message: 'invalid data' }],
+  ])(
+    'gives no record as not created if a refusal has an entry for only one of them: %s',
+    async (_name, entry) => {
+      const reply = () => ({ status: 400, body: { data: [entry] } });
+      const { error } = await create(getNames(2), { reply });
+      expect(error.created).toEqual([]);
+      expect(error.not_created).toEqual([]);
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 1-2'
+      );
+      const outcome = await upsert(getNames(2), { reply });
+      expect(outcome.error!.message).toContain('1-2: none of them was confirmed as written');
+      expect(outcome.error!.message).not.toContain('refused:');
+    }
+  );
+
+  it('keeps the created record of an answer with the status of a refusal', async () => {
+    const { error } = await create(getNames(2), {
+      reply: () => ({
+        status: 400,
+        body: {
+          data: [
+            { status: 'success', code: 'SUCCESS', details: { id: '7' } },
+            { status: 'error', code: 'INVALID_DATA', message: 'invalid data' },
+          ],
+        },
+      }),
+    });
+    expect(error.created).toEqual([{ record: 1, id: '7' }]);
+    expect(error.not_created).toEqual([2]);
+  });
+
   it('gives a record whose entry is an internal error as possibly created', async () => {
     const { error } = await runCreation(
       {

@@ -31,8 +31,8 @@ export const isZohoCrmRefusedEntry = (entry: TZohoCrmEntry | undefined): boolean
  * their order, or the text of its refusal of the whole request.
  *
  * An answer with a status below 500 other than 408 (a server error or no answer throws) has an entry for each record,
- * or refuses the whole request, as an invalid login does; only an internal error of Zoho CRM leaves it open what was
- * written.  An answer with entries gives them, also if they do not fit the request.
+ * or refuses the whole request, as an invalid login does.  An internal error of Zoho CRM, or entries for only some of
+ * the records, leave it open what was written.
  */
 export const readZohoCrmWriteAnswer = (
   { response, text, data }: IWriteAnswer,
@@ -42,14 +42,11 @@ export const readZohoCrmWriteAnswer = (
   if (response.ok) {
     return { entries };
   }
-  if (
-    Array.isArray(entries) &&
-    entries.length === size &&
-    entries.every((entry) => isZohoCrmStatus(entry, 'error'))
-  ) {
-    // Zoho CRM refused every record, each with its own reason
+  const hasEntries = Array.isArray(entries) && entries.length > 0;
+  if (hasEntries && entries.length === size) {
+    // each record has its own result, also if the status is the one of a refusal
     return { entries };
   }
   const reason = getEntryText(data) ?? (text.trim() || `HTTP status ${response.status}`);
-  return data?.code === 'INTERNAL_ERROR' ? { unclear: reason } : { refusal: reason };
+  return hasEntries || data?.code === 'INTERNAL_ERROR' ? { unclear: reason } : { refusal: reason };
 };

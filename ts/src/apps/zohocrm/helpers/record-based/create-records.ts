@@ -7,7 +7,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { ZOHOCRM_DUPLICATE_ERROR_CODE, ZohoCrmError } from '../../constants';
 import { sendZohoCrmWrite } from '../constants';
 import { getEntryText } from '../extract-error';
@@ -63,7 +67,9 @@ export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, 
     let entries: TZohoCrmEntry[] | undefined;
     try {
       const answer = readZohoCrmWriteAnswer(
-        await sendZohoCrmWrite({ path: tableName, token, url, body: { data: batch } }),
+        await startWrite(() =>
+          sendZohoCrmWrite({ path: tableName, token, url, body: { data: batch } })
+        ),
         batch.length
       );
       if (answer.refusal !== undefined || answer.unclear !== undefined) {
@@ -77,9 +83,7 @@ export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, 
       entries = answer.entries;
     } catch (error) {
       // a server error, also in Zoho CRM's own form, or no answer: the records may exist
-      batch.forEach((_, i) =>
-        creation.notConfirmed(start + i + 1, error instanceof Error ? error.message : error)
-      );
+      batch.forEach((_, i) => creation.sendFailed(start + i + 1, error));
       break;
     }
 

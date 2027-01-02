@@ -10,7 +10,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { ATTIO_APP_API_URL, AttioError, extractAttioErrorMessage } from '../../constants';
 import { apiPath } from '../../../../global/helpers/path-id';
 import { sendWrite } from '../../../../global/helpers/send-write';
@@ -70,11 +74,13 @@ export const createAttioRecords: TQoreCreateRecordsFunction = async (context, re
         response: answer,
         text,
         data,
-      } = await sendWrite(address, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-      });
+      } = await startWrite(() =>
+        sendWrite(address, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+        })
+      );
       if (!answer.ok) {
         // a status below 500 other than 408: Attio refused the record
         isDuplicate ||= data?.code === 'uniqueness_conflict';
@@ -87,7 +93,7 @@ export const createAttioRecords: TQoreCreateRecordsFunction = async (context, re
       response = data?.data;
     } catch (error) {
       // a server error, also in Attio's own form, or no answer: the record may exist
-      creation.notConfirmed(place, error instanceof Error ? error.message : error);
+      creation.sendFailed(place, error);
       break;
     }
 

@@ -400,6 +400,21 @@ status 200, as monday.com does with its code `INTERNAL_SERVER_ERROR`, needs a li
 a single record. Read what the result needs before the first record is sent, such as the fields of the table: a failure
 after the records were created must not hide what became of them; use `afterwards()` for what can only come after.
 
+An error can also be raised while the request is made, for example by a value that has no JSON form; its records were
+not sent and do not exist. Make the request in the function that you give to `startWrite()`, and give the error that
+you catch to `sendFailed()`: it tells a record that was not sent from one that may exist. The function must not be an
+`async` function. If a library makes the body after it has returned its promise, call `JSON.stringify()` with the body
+in this function first.
+
+```typescript
+try {
+  answer = await startWrite(() => sendWrite(url, { method: 'POST', body: JSON.stringify(record) }));
+} catch (error) {
+  creation.sendFailed(place, error);
+  break;
+}
+```
+
 The caller gets them in the args of the error. They are given only if every value is of these types, with at most
 100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else
 is checked: a place beyond the last record, or a record in both lists, reaches the caller as the app gave it.

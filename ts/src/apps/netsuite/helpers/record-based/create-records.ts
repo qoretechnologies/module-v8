@@ -15,7 +15,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { RecordCreation, startWrite } from '../../../../global/helpers/record-creation';
 import { apiPath } from '../../../../global/helpers/path-id';
 import { sendWrite } from '../../../../global/helpers/send-write';
 import { Debugger } from '../../../../utils/Debugger';
@@ -117,15 +117,17 @@ export const createNetsuiteRecords: TQoreCreateRecordsFunction = async (
     const { id: _id, ...payload } = record;
 
     try {
-      const { response, text, data } = await sendWrite(postUrl, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+      const { response, text, data } = await startWrite(() =>
+        sendWrite(postUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(payload),
+        })
+      );
 
       if (!response.ok) {
         const reason = getNetsuiteErrorReason(response, data, text);
@@ -152,7 +154,7 @@ export const createNetsuiteRecords: TQoreCreateRecordsFunction = async (
       createdEntries.push({ id: createdId, payload });
     } catch (error) {
       Debugger.log(`Failed to create ${recordType} record: ${error}`);
-      creation.notConfirmed(place, error instanceof Error ? error.message : String(error));
+      creation.sendFailed(place, error);
       break;
     }
 

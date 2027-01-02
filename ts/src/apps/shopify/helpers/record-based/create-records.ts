@@ -13,7 +13,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { createShopifyClient } from '../constants';
 import {
   extractNumericId,
@@ -135,8 +139,10 @@ export const createShopifyRecords: TQoreCreateRecordsFunction = async (ctx, reco
         // Keep the HTTP status that the general GraphQL helper drops.
         const client = createShopifyClient(ctx as Parameters<typeof createShopifyClient>[0]);
         stage = 'send';
-        const response = await client.request(createMutation, {
-          variables: { input: productInput },
+        const response = await startWrite(() => {
+          // the library makes the body after it has returned its promise
+          JSON.stringify(productInput);
+          return client.request(createMutation, { variables: { input: productInput } });
         });
         const result = response.data?.productCreate;
         const product = result?.product as TShopifyProduct | undefined;
@@ -180,7 +186,7 @@ export const createShopifyRecords: TQoreCreateRecordsFunction = async (ctx, reco
         } else if (stage === 'prepare') {
           creation.refused(place, reason);
         } else {
-          creation.notConfirmed(place, reason);
+          creation.sendFailed(place, error);
         }
       }
       if (creation.failed) break;

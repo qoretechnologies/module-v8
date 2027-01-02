@@ -14,7 +14,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { activeCampaignClient } from '../constants';
 import {
   ActiveCampaignRecordError,
@@ -96,10 +100,12 @@ export const createActiveCampaignRecords: TQoreCreateRecordsFunction = async (
       const { standardPayload, customFields } = transformRecordToPayload(record, tableName);
 
       stage = 'send';
-      const { response, text, data } = await activeCampaignClient.createRecord(
-        entityConfig.apiPath,
-        { [entityConfig.itemKey]: standardPayload },
-        { token, baseUrl: instance_url }
+      const { response, text, data } = await startWrite(() =>
+        activeCampaignClient.createRecord(
+          entityConfig.apiPath,
+          { [entityConfig.itemKey]: standardPayload },
+          { token, baseUrl: instance_url }
+        )
       );
 
       if (!response.ok) {
@@ -130,7 +136,7 @@ export const createActiveCampaignRecords: TQoreCreateRecordsFunction = async (
       } else if (stage === 'prepare') {
         creation.refused(place, reason);
       } else {
-        creation.notConfirmed(place, reason);
+        creation.sendFailed(place, error);
       }
     }
     if (creation.failed) break;

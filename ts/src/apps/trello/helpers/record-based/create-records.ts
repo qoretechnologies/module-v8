@@ -12,7 +12,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { trelloClient } from '../../client';
 import {
   getCustomFieldsForBoard,
@@ -89,11 +93,9 @@ export const createTrelloRecords: TQoreCreateRecordsFunction = async (ctx, recor
 
         // Create the card
         stage = 'send';
-        const { response, text, data } = await trelloClient.createCard({
-          token,
-          key,
-          params: cardParams,
-        });
+        const { response, text, data } = await startWrite(() =>
+          trelloClient.createCard({ token, key, params: cardParams })
+        );
 
         if (!response.ok) {
           creation.refused(place, text || response.statusText);
@@ -138,7 +140,7 @@ export const createTrelloRecords: TQoreCreateRecordsFunction = async (ctx, recor
         } else if (stage === 'prepare') {
           creation.refused(place, reason);
         } else {
-          creation.notConfirmed(place, reason);
+          creation.sendFailed(place, error);
         }
       }
       if (creation.failed) break;

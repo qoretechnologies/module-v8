@@ -122,6 +122,30 @@ describe('Jira: creating several issues', () => {
     }
   );
 
+  it.each([500, 503, 408])(
+    'gives an issue as possibly created if its own status is %i, whatever became of the others',
+    async (status) => {
+      const { error } = await run(getNames(3), (stored) => ({
+        reply: () => ({
+          status: 201,
+          body: {
+            issues: [{ id: stored.add('n1'), key: 'PRJ-1', self: '' }],
+            errors: [
+              { status, elementErrors: { errorMessages: ['No result.'] }, failedElementNumber: 1 },
+              { status: 400, elementErrors: { errorMessages: ['Bad.'] }, failedElementNumber: 2 },
+            ],
+          },
+        }),
+      }));
+      expect(error.message).toContain('the first failure: record 2: No result.');
+      expect(error.message).toContain(
+        'may have been created, look them up before creating them again: 2'
+      );
+      expect(error.created).toEqual([{ record: 1, id: '1' }]);
+      expect(error.not_created).toEqual([3]);
+    }
+  );
+
   it("gives the issues of a request without Jira's answer as possibly created", async () => {
     const { error } = await run(getNames(3), () => ({ write: () => 'close' }));
     expect(error.message).toContain(

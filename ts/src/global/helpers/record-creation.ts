@@ -36,6 +36,40 @@ export interface ICreatedRecord {
 /** The class of an app's error: a message and, for some apps, a code */
 export type TRecordCreationErrorClass = new (message: string, code?: string) => Error;
 
+/** An error that was raised while a request was made, before it was sent: the service did not get it */
+export class NotSentError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = 'NotSentError';
+  }
+}
+
+/**
+ * Sends a request that writes, and tells an error that was raised before it was sent, such as the one of a value that
+ * has no JSON form, from an error of the request: the former is a NotSentError.
+ *
+ * @param send makes the request and returns the promise of its answer.  It must not be an async function, as the
+ * promise of such a function does not say when its error was raised; a library that makes the body of the request
+ * after it has returned its promise needs a check in this function, such as JSON.stringify() of the body
+ *
+ * @example
+ * try {
+ *   answer = await startWrite(() => sendWrite(url, { method: 'POST', body: JSON.stringify(record) }));
+ * } catch (error) {
+ *   creation.sendFailed(place, error);
+ * }
+ */
+export const startWrite = async <T>(send: () => Promise<T>): Promise<T> => {
+  let answer: Promise<T>;
+  try {
+    answer = send();
+  } catch (error) {
+    throw new NotSentError(error);
+  }
+
+  return answer;
+};
+
 /** The places of records, from 1, in ranges: "1-3, 5" */
 export const getRecordPlaces = (places: number[]): string => {
   const sorted = [...places].sort((a, b) => a - b);
@@ -128,6 +162,20 @@ export class RecordCreation {
     const text = cleanReason(reason);
     this.unclear.set(record, text);
     this.first ??= { record, reason: text };
+  }
+
+  /**
+   * The request with the record at this place, from 1, ended with this error instead of an answer: the record does not
+   * exist if the request was not sent (see startWrite()), otherwise it is not confirmed
+   *
+   * @param reason the text of an error of a request that was sent; the message of the error if it is not given
+   */
+  sendFailed(record: number, error: unknown, reason?: unknown): void {
+    if (error instanceof NotSentError) {
+      this.refused(record, error.message);
+    } else {
+      this.notConfirmed(record, reason ?? (error instanceof Error ? error.message : error));
+    }
   }
 
   /** If a record was refused or not confirmed: the app sends no more records */

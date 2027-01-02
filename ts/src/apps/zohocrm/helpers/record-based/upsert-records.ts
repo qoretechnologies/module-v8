@@ -3,7 +3,11 @@ import {
   TQoreUpsertRecordsResultCode,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues, mapColumnFormatToObject } from '../../../../global/helpers';
-import { getRecordPlaces } from '../../../../global/helpers/record-creation';
+import {
+  getRecordPlaces,
+  NotSentError,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { ZohoCrmError } from '../../constants';
 import { sendZohoCrmWrite } from '../constants';
 import { getEntryText } from '../extract-error';
@@ -81,13 +85,13 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
     const end = start + batch.length;
 
     /** Ends the call: the records before this batch were written, those after it were not sent */
-    const fail = (reason: string, outcome: string[]): never => {
+    const fail = (reason: string, outcome: string[], lastSent = end): never => {
       const parts = [cleanReason(reason), ...outcome];
       if (start) {
         parts.push(`written before: ${getRecordPlaces(getRange(1, start))}`);
       }
-      if (end < total) {
-        parts.push(`not sent: ${getRecordPlaces(getRange(end + 1, total))}`);
+      if (lastSent < total) {
+        parts.push(`not sent: ${getRecordPlaces(getRange(lastSent + 1, total))}`);
       }
       throw new ZohoCrmError(
         `Not all records were written in table ${tableName}: ${parts.join('; ')}`
@@ -98,18 +102,23 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
     let answer: ReturnType<typeof readZohoCrmWriteAnswer>;
     try {
       answer = readZohoCrmWriteAnswer(
-        await sendZohoCrmWrite({
-          path: `${tableName}/upsert`,
-          token,
-          url,
-          body: {
-            data: batch,
-            ...(duplicateCheckFields && { duplicate_check_fields: duplicateCheckFields }),
-          },
-        }),
+        await startWrite(() =>
+          sendZohoCrmWrite({
+            path: `${tableName}/upsert`,
+            token,
+            url,
+            body: {
+              data: batch,
+              ...(duplicateCheckFields && { duplicate_check_fields: duplicateCheckFields }),
+            },
+          })
+        ),
         batch.length
       );
     } catch (error) {
+      if (error instanceof NotSentError) {
+        return fail(error.message, [], start);
+      }
       // a server error, also in Zoho CRM's own form, or no answer: the records may have been written
       return fail(error instanceof Error ? error.message : String(error), [
         `${getRecordPlaces(getRange(start + 1, end))}: none of them was confirmed as written`,

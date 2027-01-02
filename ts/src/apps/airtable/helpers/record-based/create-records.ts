@@ -7,7 +7,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { AirtableError } from '../../constants';
 import { apiPath } from '../../../../global/helpers/path-id';
 import { sendWrite } from '../../../../global/helpers/send-write';
@@ -98,13 +102,12 @@ export const createAirtableRecords: TQoreCreateRecordsFunction = async (
     let createdBatch: TAirtableRecord[] | undefined;
     try {
       // sent here, as the library's error loses the status of the answer
-      const { response, text, data } = await sendWrite(
-        `${AIRTABLE_API_URL}${apiPath`/v0/${resolvedBaseId}/${tableId}`}`,
-        {
+      const { response, text, data } = await startWrite(() =>
+        sendWrite(`${AIRTABLE_API_URL}${apiPath`/v0/${resolvedBaseId}/${tableId}`}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ records: batch, typecast: true }),
-        }
+        })
       );
       if (!response.ok) {
         // a status below 500 other than 408: Airtable refused the batch
@@ -116,9 +119,7 @@ export const createAirtableRecords: TQoreCreateRecordsFunction = async (
       createdBatch = (data as TAirtableCreateRecordsResponse | undefined)?.records;
     } catch (error) {
       // a server error, also in Airtable's own form, or no answer: the records may exist
-      batch.forEach((_, i) =>
-        creation.notConfirmed(start + i + 1, error instanceof Error ? error.message : error)
-      );
+      batch.forEach((_, i) => creation.sendFailed(start + i + 1, error));
       break;
     }
 

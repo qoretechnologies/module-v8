@@ -6,7 +6,11 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { isUsableCreatedId, RecordCreation } from '../../../../global/helpers/record-creation';
+import {
+  isUsableCreatedId,
+  RecordCreation,
+  startWrite,
+} from '../../../../global/helpers/record-creation';
 import { NotionError } from '../../constants';
 import {
   createNotionClient,
@@ -74,12 +78,16 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
     const batch = formattedRecords.slice(start, start + BATCH_SIZE);
     const outcomes = await Promise.allSettled(
       batch.map((properties) =>
-        notion.pages.create({
-          parent: {
-            type: 'data_source_id',
-            data_source_id: dataSource.id,
-          },
-          properties,
+        startWrite(() => {
+          // the library makes the body after it has returned its promise
+          JSON.stringify(properties);
+          return notion.pages.create({
+            parent: {
+              type: 'data_source_id',
+              data_source_id: dataSource.id,
+            },
+            properties,
+          });
         })
       )
     );
@@ -98,7 +106,7 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
         ) {
           creation.refused(record, reason);
         } else {
-          creation.notConfirmed(record, reason);
+          creation.sendFailed(record, error);
         }
         return;
       }
