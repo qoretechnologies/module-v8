@@ -231,6 +231,59 @@ describe('Zendesk: creating several users', () => {
     ]);
     expect(error.not_created).toEqual([]);
   });
+
+  it('marks a bodyless 204 create_many batch as possibly created and later batches as not sent', async () => {
+    const { error, writes } = await run(getNames(BATCH_SIZE + 2), 'users', () => ({
+      write: (count) => (count === 1 ? 'bare 204' : 200),
+    }));
+    expect(writes).toHaveLength(1);
+    expect(error.name).toBe('ZendeskError');
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([BATCH_SIZE + 1, BATCH_SIZE + 2]);
+    expect(error.message).toContain(
+      `may have been created, look them up before creating them again: 1-${BATCH_SIZE}`
+    );
+    expect(error.message).toContain(`not sent: ${BATCH_SIZE + 1}-${BATCH_SIZE + 2}`);
+  });
+
+  it('marks a record with duplicate job result indexes as possibly created', async () => {
+    const { error } = await run(getNames(2), 'users', () => ({
+      reply: () => ({ status: 200, body: { job_status: { id: 'job-dup', status: 'queued' } } }),
+      answer: (_method, url) =>
+        url.includes('job_statuses')
+          ? {
+              job_status: {
+                id: 'job-dup',
+                status: 'completed',
+                results: [
+                  { index: 0, id: 10, success: true },
+                  { index: 0, id: 20, success: true },
+                  { index: 1, id: 30, success: true },
+                ],
+              },
+            }
+          : {},
+    }));
+    expect(error.name).toBe('ZendeskError');
+    expect(error.created).toEqual([{ record: 2, id: 30 }]);
+    expect(error.not_created).toEqual([]);
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1'
+    );
+  });
+
+  it('reads back more than 500 created users in bounded show_many batches', async () => {
+    const names = getNames(520);
+    const { result, error, reads } = await run(names, 'users');
+    expect(error).toBeUndefined();
+    expect(result.name).toEqual(names);
+    const showManyReads = reads.filter((read) => read.includes('show_many'));
+    expect(showManyReads.length).toBeGreaterThanOrEqual(6);
+    showManyReads.forEach((read) => {
+      const ids = decodeURIComponent(/ids=([^&\s]*)/.exec(read)![1]).split(',');
+      expect(ids.length).toBeLessThanOrEqual(BATCH_SIZE);
+    });
+  });
 });
 
 describe('Zendesk: creating several records of a custom object', () => {
@@ -249,6 +302,18 @@ describe('Zendesk: creating several records of a custom object', () => {
     const { error } = await run(getNames(1), 'things', () => ({ write: () => 'close' }));
     expect(error.created).toEqual([]);
     expect(error.not_created).toEqual([]);
+  });
+
+  it('marks a bodyless 204 custom-object answer as possibly created even with a sibling refusal', async () => {
+    const { error } = await run(['n1', 'bad2'], 'things', () => ({
+      write: (count) => (count === 1 ? 'bare 204' : 200),
+    }));
+    expect(error.name).toBe('ZendeskError');
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([2]);
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1'
+    );
   });
 
   it.each(['', '   '])(

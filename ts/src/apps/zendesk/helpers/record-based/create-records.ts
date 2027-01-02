@@ -107,6 +107,8 @@ const prepareRecordsForCreate = (options: {
 
 /** The greatest number of records of one request of create_many */
 const BATCH_SIZE = 100;
+/** The greatest number of IDs of one request of show_many */
+const SHOW_MANY_BATCH_SIZE = 100;
 
 /**
  * Sends a request that creates records and gives Zendesk's answer; for a refused request, or one that Zendesk did not
@@ -121,6 +123,10 @@ const sendCreation = async (
   try {
     const { response, text, data } = await sendZendeskWrite(options);
     if (response.ok) {
+      if (data === undefined) {
+        places.forEach((place) => creation.notConfirmed(place, 'the answer has no body'));
+        return {};
+      }
       return { data };
     }
     const refusal = getZendeskErrorText(data) ?? (text.trim() || `HTTP status ${response.status}`);
@@ -253,13 +259,22 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
 
       // the result of each record, by its place in the request
       const byIndex = new Map<number, (typeof results)[number]>();
+      const duplicateIndexes = new Set<number>();
       results.forEach((result, i) => {
         const index = Number.isInteger(result?.index) ? result.index! : i;
         if (index >= 0 && index < batch.length) {
-          byIndex.set(index, result);
+          if (byIndex.has(index)) {
+            duplicateIndexes.add(index);
+          } else {
+            byIndex.set(index, result);
+          }
         }
       });
       places.forEach((place, i) => {
+        if (duplicateIndexes.has(i)) {
+          creation.notConfirmed(place, 'the answer has more than one result for the record');
+          return;
+        }
         const result = byIndex.get(i);
         const id = result?.id as unknown;
         if (result?.error || result?.success === false) {
@@ -277,16 +292,24 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
 
     if (!creation.failed) {
       try {
-        const read = await fetchZendeskPaginatedRecords<Record<string, any>[], Record<string, any>>(
-          {
+        const byId = new Map<string, Record<string, any>>();
+        for (let start = 0; start < ids.length; start += SHOW_MANY_BATCH_SIZE) {
+          const chunk = ids.slice(start, start + SHOW_MANY_BATCH_SIZE);
+          const read = await fetchZendeskPaginatedRecords<
+            Record<string, any>[],
+            Record<string, any>
+          >({
             token,
             url,
             path: `${tableName}/show_many.json`,
-            params: { ids: ids.join(',') },
+            params: { ids: chunk.join(',') },
             object: tableName,
+            maxResults: chunk.length,
+          });
+          for (const record of read) {
+            byId.set(String(record?.id), record);
           }
-        );
-        const byId = new Map(read.map((record) => [String(record?.id), record]));
+        }
         ids.forEach((id, i) => {
           createdRecords[i] = byId.get(String(id))!;
         });
