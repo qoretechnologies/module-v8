@@ -12,6 +12,7 @@ import {
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
+import { RecordCreation } from '../../../../global/helpers/record-creation';
 import { trelloClient } from '../../client';
 import {
   getCustomFieldsForBoard,
@@ -51,64 +52,98 @@ export const createTrelloRecords: TQoreCreateRecordsFunction = async (ctx, recor
     const createdRecords: Record<string, unknown>[] = [];
 
     // Create cards sequentially (Trello doesn't support batch create)
-    for (const record of recordsArray) {
-      const { cardPayload, customFieldUpdates } = transformRecordToCardPayload(
-        record,
-        customFieldDefs
-      );
-
-      // Build card params
-      const cardParams: Record<string, string> = {
-        idList: listId,
-        name: (cardPayload.name as string) || 'Untitled Card',
-      };
-
-      if (cardPayload.desc) {
-        cardParams.desc = cardPayload.desc as string;
-      }
-      if (cardPayload.due) {
-        cardParams.due = cardPayload.due as string;
-      }
-      if (cardPayload.start) {
-        cardParams.start = cardPayload.start as string;
-      }
-      if (cardPayload.pos) {
-        cardParams.pos = String(cardPayload.pos);
-      }
-      if (cardPayload.idMembers) {
-        cardParams.idMembers = (cardPayload.idMembers as string[]).join(',');
-      }
-      if (cardPayload.idLabels) {
-        cardParams.idLabels = (cardPayload.idLabels as string[]).join(',');
-      }
-
-      // Create the card
-      const createdCard = await trelloClient.post<TrelloCard>('cards', undefined, {
-        token,
-        key,
-        params: cardParams,
-      });
-
-      // Set custom field values
-      for (const cfUpdate of customFieldUpdates) {
-        await trelloClient.put(
-          `cards/${createdCard.id}/customField/${cfUpdate.fieldId}/item`,
-          typeof cfUpdate.value === 'string'
-            ? { idValue: cfUpdate.value }
-            : { value: cfUpdate.value },
-          { token, key }
+    const creation = new RecordCreation(tablePath, recordsArray.length);
+    for (const [index, record] of recordsArray.entries()) {
+      const place = index + 1;
+      let stage: 'prepare' | 'send' | 'created' = 'prepare';
+      try {
+        const { cardPayload, customFieldUpdates } = transformRecordToCardPayload(
+          record,
+          customFieldDefs
         );
+
+        // Build card params
+        const cardParams: Record<string, string> = {
+          idList: listId,
+          name: (cardPayload.name as string) || 'Untitled Card',
+        };
+
+        if (cardPayload.desc) {
+          cardParams.desc = cardPayload.desc as string;
+        }
+        if (cardPayload.due) {
+          cardParams.due = cardPayload.due as string;
+        }
+        if (cardPayload.start) {
+          cardParams.start = cardPayload.start as string;
+        }
+        if (cardPayload.pos) {
+          cardParams.pos = String(cardPayload.pos);
+        }
+        if (cardPayload.idMembers) {
+          cardParams.idMembers = (cardPayload.idMembers as string[]).join(',');
+        }
+        if (cardPayload.idLabels) {
+          cardParams.idLabels = (cardPayload.idLabels as string[]).join(',');
+        }
+
+        // Create the card
+        stage = 'send';
+        const { response, text, data } = await trelloClient.createCard({
+          token,
+          key,
+          params: cardParams,
+        });
+
+        if (!response.ok) {
+          creation.refused(place, text || response.statusText);
+          break;
+        }
+        const createdCard = data as TrelloCard;
+        if (typeof createdCard?.id !== 'string' || !createdCard.id.trim()) {
+          creation.notConfirmed(place, 'the answer does not give the ID of the card');
+          break;
+        }
+        creation.created(place, createdCard.id);
+        stage = 'created';
+        // Set custom field values
+        for (const cfUpdate of customFieldUpdates) {
+          await trelloClient.put(
+            `cards/${createdCard.id}/customField/${cfUpdate.fieldId}/item`,
+            typeof cfUpdate.value === 'string'
+              ? { idValue: cfUpdate.value }
+              : { value: cfUpdate.value },
+            { token, key }
+          );
+        }
+
+        // Fetch the complete card with custom fields
+        const completeCard = await trelloClient.get<TrelloCard>(`cards/${createdCard.id}`, {
+          token,
+          key,
+          params: { customFieldItems: 'true' },
+        });
+
+        if (completeCard?.id !== createdCard.id) {
+          creation.afterwards('the card read back does not have the created ID');
+          break;
+        }
+        createdRecords.push(transformCardToRecord(completeCard, customFieldDefs));
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        if (stage === 'created') {
+          creation.afterwards(
+            'setting custom fields or reading the created card failed: ' + reason
+          );
+        } else if (stage === 'prepare') {
+          creation.refused(place, reason);
+        } else {
+          creation.notConfirmed(place, reason);
+        }
       }
-
-      // Fetch the complete card with custom fields
-      const completeCard = await trelloClient.get<TrelloCard>(`cards/${createdCard.id}`, {
-        token,
-        key,
-        params: { customFieldItems: 'true' },
-      });
-
-      createdRecords.push(transformCardToRecord(completeCard, customFieldDefs));
+      if (creation.failed) break;
     }
+    creation.finish(TrelloRecordError);
 
     return mapObjectToColumnFormat(createdRecords);
   } catch (error) {
