@@ -6,7 +6,9 @@ import {
 import { QueryBuilder } from 'patreon-api.ts';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { PatreonError } from '../constants';
-import { createPatreonClient } from './constants';
+import { createPatreonClient, toPatreonChoicePage } from './constants';
+import { readChoices } from '../../../global/helpers/choice-list';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 type PatreonPost = {
   id: string;
@@ -49,19 +51,26 @@ export const getPatreonPostAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: PatreonError,
   });
 
+  const campaign = encodePathId(campaignId, 'campaignId', PatreonError);
+
   try {
     const client = createPatreonClient(token);
-    const query = QueryBuilder.campaignPosts
-      .setAttributes({
-        post: ['title', 'content', 'published_at', 'url', 'is_paid', 'is_public'],
-      })
-      .setRequestOptions({
-        count: 100,
-      });
+    const getQuery = (cursor?: string) =>
+      QueryBuilder.campaignPosts
+        .setAttributes({
+          post: ['title', 'content', 'published_at', 'url', 'is_paid', 'is_public'],
+        })
+        .setRequestOptions({
+          count: 100,
+          ...(cursor && { cursor }),
+        });
 
-    const response = await client.fetchCampaignPosts(campaignId, query);
-
-    return response.data.map(mapPatreonPostToAllowedValue);
+    return await readChoices(
+      'Patreon, posts of a campaign',
+      async (position) =>
+        toPatreonChoicePage(await client.fetchCampaignPosts(campaign, getQuery(position))),
+      mapPatreonPostToAllowedValue
+    );
   } catch (error) {
     throw new PatreonError('Failed to fetch post allowed values: ' + error);
   }

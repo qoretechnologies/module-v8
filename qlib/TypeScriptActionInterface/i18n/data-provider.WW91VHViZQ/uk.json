@@ -360,8 +360,8 @@
           "message": "ID списку відтворення, до якого потрібно додати відео"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cGxheWxpc3RJZA.desc": {
-          "source": "The unique identifier of the YouTube playlist where the video will be added",
-          "message": "Унікальний ідентифікатор списку відтворення YouTube, куди буде додано відео"
+          "source": "The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist",
+          "message": "Унікальний ідентифікатор списку відтворення YouTube, куди буде додано відео. Для вибору доступні щонайбільше перші 1000 списків відтворення; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку відтворення"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.display_name": {
           "source": "Video ID",
@@ -372,8 +372,8 @@
           "message": "ID відео, яке потрібно додати до списку відтворення"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to be added to the playlist",
-          "message": "Унікальний ідентифікатор відео YouTube, яке потрібно додати до списку відтворення"
+          "source": "The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "Унікальний ідентифікатор відео YouTube, яке потрібно додати до списку відтворення. Для вибору доступні щонайбільше перші 1000 відео; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого відео"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cG9zaXRpb24.display_name": {
           "source": "Position",
@@ -940,8 +940,8 @@
           "message": "Канал, для якого потрібно отримати аналітику"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.Y2hhbm5lbA.desc": {
-          "source": "The YouTube channel ID to retrieve analytics data for",
-          "message": "ID каналу YouTube, для якого потрібно отримати аналітичні дані"
+          "source": "The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "ID каналу YouTube, для якого потрібно отримати аналітичні дані. Для вибору доступні щонайбільше перші 1000 каналів; для іншого введіть його ID"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.bWF4UmVzdWx0cw.display_name": {
           "source": "Maximum results",
@@ -1060,8 +1060,8 @@
           "message": "ID відео, для якого потрібно отримати коментарі"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to retrieve comments from",
-          "message": "Унікальний ідентифікатор відео YouTube, для якого потрібно отримати коментарі"
+          "source": "The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "Унікальний ідентифікатор відео YouTube, для якого потрібно отримати коментарі. Для вибору доступні щонайбільше перші 1000 відео; для іншого введіть його ID"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.b3JkZXI.display_name": {
           "source": "Sort order",
@@ -1244,8 +1244,8 @@
           "message": "Відео для оновлення"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.desc": {
-          "source": "The YouTube video to update",
-          "message": "Відео YouTube для оновлення"
+          "source": "The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "Відео YouTube для оновлення. Для вибору доступні щонайбільше перші 1000 відео; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого відео"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Y2F0ZWdvcnk.display_name": {
           "source": "Category",
@@ -1592,8 +1592,8 @@
           "message": "Відео YouTube для відстеження коментарів"
         },
         "app.WW91VHViZQ.action.bmV3X3ZpZGVvX2NvbW1lbnQ.option.dmlkZW8.desc": {
-          "source": "Select the YouTube video to monitor for new comments",
-          "message": "Виберіть відео YouTube для відстеження нових коментарів"
+          "source": "Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "Виберіть відео YouTube для відстеження нових коментарів. Для вибору доступні щонайбільше перші 1000 відео; для іншого введіть його ID"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.display_name": {
           "source": "New channel video",
@@ -1616,8 +1616,8 @@
           "message": "Канал YouTube для відстеження"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbA.desc": {
-          "source": "Select the YouTube channel to monitor for new video uploads",
-          "message": "Виберіть канал YouTube для відстеження нових завантажених відео"
+          "source": "Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "Виберіть канал YouTube для відстеження нових завантажених відео. Для вибору доступні щонайбільше перші 1000 каналів; для іншого введіть його ID"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",
@@ -1676,8 +1676,8 @@
           "message": "Канал YouTube для відстеження прямих трансляцій"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbA.desc": {
-          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.",
-          "message": "Необов'язково фільтрувати прямі трансляції за певним каналом. Залиште порожнім, щоб відстежувати всі прямі трансляції."
+          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.",
+          "message": "Необов'язково фільтрувати прямі трансляції за певним каналом. Залиште порожнім, щоб відстежувати всі прямі трансляції. Для вибору доступні щонайбільше перші 1000 каналів; для іншого введіть його ID."
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",

@@ -615,6 +615,16 @@ export const getOptionalOdooId = (value: unknown, option: string): number | unde
     : getOdooId(value, option);
 
 /**
+ * Returns an optional option that is a list of IDs of Odoo records; there is none if it is not set, or is empty text
+ *
+ * @throws OdooError when one of them is not a positive integer
+ */
+export const getOptionalOdooIds = (value: unknown, option: string): number[] | undefined =>
+  value === undefined || value === null || value === ''
+    ? undefined
+    : (Array.isArray(value) ? value : [value]).map((id) => getOdooId(id, option));
+
+/**
  * Returns an option that is a quantity
  *
  * @throws OdooError when it is not a number, or (unless zero is allowed) not more than zero

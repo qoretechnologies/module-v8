@@ -322,8 +322,9 @@ public class TypeScriptActionInterface {
         #! Current canonical TypeScript provider-schema boundary version
         const ProviderSchemaVersion = 1;
 
-        #! Catalogue protocol supporting retryable schema metadata, connection-only registration and single polls
-        const CatalogueProtocolVersion = 3;
+        #! Catalogue protocol supporting retryable schema metadata, connection-only registration, single polls, and the
+        #! trigger attributes webhook_single and webhook_find
+        const CatalogueProtocolVersion = 4;
 
         #! Stable owner identity for qualified discovery inventory
         const DiscoveryInventoryProviderName = "TypeScriptActionInterface";
@@ -641,10 +642,11 @@ public class TypeScriptActionInterface {
 
     #! Sets the time limit for calls of app and action functions
     /** The limit applies to each call of an app's or action's function, such as an action's API function, a
-        record operation, or a webhook registration, unless the app or action sets its own limit with
-        \c io_timeout_secs.  A call that has not completed when the limit is reached fails with an error.  Each call
-        for a block of the records of a search has the limit; see @ref typescriptactioninterface_time_limits.  Event
-        functions have no limit; they run until their events are stopped.
+        record operation, or a webhook registration, and to the request of an action with a REST schema, unless the app
+        or action sets its own limit with \c io_timeout_secs.  A call that has not completed when the limit is reached
+        fails with an error.  Each call for a block of the records of a search has the limit; see
+        @ref typescriptactioninterface_time_limits.  Event functions have no limit; they run until their events are
+        stopped.
 
         The limit applies to calls made after it is set, including calls run in \c ts-proxy child processes that
         are started afterwards.  When the module is loaded, the limit is taken from the
@@ -3691,11 +3693,11 @@ TypeScriptActionInterface::registerDiscoveryInventory((
         if (exists (*hash<auto> h = remove app0.google_app)) {
             if (has_schema) {
                 throw "APP-ERROR", sprintf("App %y cannot define both the \"google_app\" (%y) and \"openapi\" "
-                    "attributes", app.name, google_app);
+                    "attributes", app.name, h);
             }
             if (has_schema_map) {
                 throw "APP-ERROR", sprintf("App %y cannot define both the \"google_app\" (%y) and "
-                    "\"openapi_schema_map\" attributes", app.name, google_app);
+                    "\"openapi_schema_map\" attributes", app.name, h);
             }
             if (h.api.typeCode() != NT_STRING) {
                 throw "APP-ERROR", sprintf("App %y google_app.api must be a string; got type %y instead",
@@ -3946,7 +3948,8 @@ TypeScriptActionInterface::registerDiscoveryInventory((
             throw "TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR", sprintf(
                 "App %y has unsupported metadata keys %y (module catalogue protocol %d). "
                 "Rebuild and install the Qore module and JS dist from the same source revision, "
-                "including Qorus's qlib directory.", app.name, keys unknown, CatalogueProtocolVersion);
+                "also each copy of it in the module directory of an application.", app.name, keys unknown,
+                CatalogueProtocolVersion);
         }
         TypeScriptActionInterface::convertDataTerms(\app0);
         rv.app_info = cast<hash<DataProviderAppInfo>>(app0);
@@ -5596,8 +5599,19 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "attribute; got type %y; expecting \"string\"", action.app, action.action,
                     webhook_assume_json.fullType());
             }
+            auto webhook_single = remove action.webhook_single;
+            if (exists webhook_single && (webhook_single.typeCode() != NT_BOOLEAN)) {
+                throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"webhook_single\" "
+                    "attribute; got type %y; expecting \"bool\"", action.app, action.action,
+                    webhook_single.fullType());
+            }
             *hash<AsyncCallInfo> format_event_data = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
                 "format_event_data", "format event data", pool, call_timeout, action.app, action.action);
+            *hash<AsyncCallInfo> webhook_find = TypeScriptActionInterface::tryGetAsyncAttribute(\action,
+                "webhook_find", "webhook search", pool,
+                call_timeout && call_timeout < TypeScriptActionWebhookEventDataProvider::FindTimeout
+                    ? call_timeout : TypeScriptActionWebhookEventDataProvider::FindTimeout,
+                action.app, action.action);
             TsaiProcessState::registerAsyncCall(\webhook_register, "app", app.name, action.action);
             TsaiProcessState::registerAsyncCall(\webhook_deregister, "app", app.name, action.action);
             if (format_event_data) {
@@ -5608,7 +5622,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 get_example_event_data, get_dynamic_type, fctx, method, webhook_register, webhook_deregister,
                 webhook_auth, webhook_perms, webhook_event_loc, webhook_echo_header, webhook_echo_body_keys,
                 webhook_confirmation_key_loc, webhook_confirmation_value, webhook_confirmation_url_loc,
-                webhook_confirmation_method, webhook_assume_json, format_event_data);
+                webhook_confirmation_method, webhook_assume_json, format_event_data, webhook_single ?? False,
+                webhook_find);
             rv = AES_WH_EVENT;
         } else {
             auto event_function = remove action.event_function;
@@ -5701,7 +5716,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
         - API closures: api_function, get_dynamic_request_type, get_dynamic_response_type,
           request_data_converter, response_data_converter
         - Event closures: get_dynamic_type, get_example_event_data, format_event_data, event_function
-        - Webhook closures: webhook_register, webhook_deregister
+        - Webhook closures: webhook_register, webhook_deregister, webhook_find
         - Option closures: get_allowed_values, get_element_allowed_values, get_default_value,
           get_dependent_options, get_dependent_response_options, get_dynamic_type
         - The closures of the action's override options; see registerOverrideOptionCalls()
@@ -5760,8 +5775,8 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
             TsaiProcessState::registerAsyncCall(\call, "app", app, act);
         }
 
-        # Webhook closures (type = "webhook_register" / "webhook_deregister")
-        foreach string attr in ("webhook_register", "webhook_deregister") {
+        # Webhook closures (type = "webhook_register" / "webhook_deregister" / "webhook_find")
+        foreach string attr in ("webhook_register", "webhook_deregister", "webhook_find") {
             if (action{attr}.callp()) {
                 hash<AsyncCallInfo> call = <AsyncCallInfo>{
                     "app": app,
@@ -6046,6 +6061,9 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
 
             google_action = h;
         }
+        # for each function of the action, and for its request if it has a REST schema
+        *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
+            sprintf("app %y action %y", action.app, action.action));
         hash<AsyncCallInfo> api;
         {
             auto api_function = remove action.api_function;
@@ -6054,8 +6072,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "invalid \"api_function\" attribute; got type %y; expecting a callable value", action.app,
                     action.action, api_function.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             if (api_function) {
                 api = <AsyncCallInfo>{
                     "app": app.name,
@@ -6075,8 +6091,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "\"get_dynamic_request_type\" attribute; got type %y; expecting a callable value", action.app,
                     action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             get_dynamic_request_type = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6095,8 +6109,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                     "\"get_dynamic_response_type\" attribute; got type %y; expecting a callable value", action.app,
                     action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             get_dynamic_response_type = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6114,8 +6126,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"request_data_converter\" "
                     "attribute; got type %y; expecting a callable value", action.app, action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             request_data_converter = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6133,8 +6143,6 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 throw "TYPESCRIPT-ACTION-ERROR", sprintf("App %y action %y has an invalid \"response_data_converter\" "
                     "attribute; got type %y; expecting a callable value", action.app, action.action, js_api.fullType());
             }
-            *date call_timeout = TypeScriptActionInterface::getCallTimeoutFor(remove action.io_timeout_secs,
-                sprintf("app %y action %y", action.app, action.action));
             response_data_converter = <AsyncCallInfo>{
                 "app": app.name,
                 "action": action.action,
@@ -6220,7 +6228,7 @@ AbstractRestSchemaValidator schema = TypeScriptActionInterface::getRestSchema("M
                 (map {$1: True}, independent_path_vars), app_conn_opt_map{appname},
                 remove action.override_options, remove action.ignore_options, openapi_fctx, get_dynamic_request_type,
                 get_dynamic_response_type, request_data_converter, response_data_converter, request_type,
-                response_type, include_response_headers, double_encoded_path_vars);
+                response_type, include_response_headers, double_encoded_path_vars, call_timeout);
             child = dp;
 
             action.output_type = child.getResponseType();

@@ -6,7 +6,9 @@ import http from 'http';
 import { AddressInfo } from 'net';
 import { Readable } from 'stream';
 import { sendConfirmed } from '../global/helpers/google-write-once';
-import { fetchConfirmed, getNextHop } from '../global/helpers/redirected-write';
+import { createClaudeClient } from '../apps/claude/helpers/constants';
+import { createPatreonClient } from '../apps/patreon/helpers/constants';
+import { fetchConfirmed, fetchConfirmedJson, getNextHop } from '../global/helpers/redirected-write';
 
 const TEXT =
   "The service didn't confirm the request. It may have been carried out: check before you send it again.";
@@ -18,7 +20,13 @@ interface IRequest {
   body: string;
   headers: http.IncomingHttpHeaders;
 }
-type TAnswer = { status: number; location?: string; body?: string; delay?: number };
+type TAnswer = {
+  status: number;
+  location?: string;
+  body?: string;
+  delay?: number;
+  type?: string;
+};
 
 const servers: http.Server[] = [];
 /** A service that answers the requests in their order; the last answer is repeated */
@@ -40,7 +48,7 @@ const serve = async (answers: TAnswer[], beforeAnswer?: (server: http.Server) =>
       setTimeout(() => {
         response.writeHead(answer.status, {
           Connection: 'close',
-          'Content-Type': 'application/json',
+          'Content-Type': answer.type ?? 'application/json',
           ...(answer.location !== undefined && { Location: answer.location }),
         });
         response.end(answer.body ?? '{"id":"1"}');
@@ -325,5 +333,47 @@ describe('fetchConfirmed() with a Request object', () => {
     const { requests, url } = await serve([{ status: 200 }]);
     const response = await fetchConfirmed(new Request(url, { headers: LOGIN }));
     expect([response.status, requests.map(({ method }) => method)]).toEqual([200, ['GET']]);
+  });
+});
+
+describe('fetchConfirmedJson()', () => {
+  const PAGE = { status: 200, type: 'text/html', body: '<html>Please sign in</html>' };
+  const UNCONFIRMED = /may have been carried out/;
+
+  it.each([PAGE, { ...PAGE, body: '' }, { status: 201, body: '{"id":' }])(
+    'does not take %j for a request that writes, and sends it once',
+    async (answer) => {
+      const { requests, url } = await serve([answer]);
+      await expect(fetchConfirmedJson(url, { method: 'POST', body: BODY })).rejects.toThrow(
+        UNCONFIRMED
+      );
+      expect(requests).toHaveLength(1);
+    }
+  );
+
+  it.each([
+    [{ status: 200, type: 'text/plain', body: '{"id":"1"}' }, 'POST'],
+    [{ status: 204, body: '' }, 'DELETE'],
+    // the library makes its error of a refusal
+    [{ ...PAGE, status: 404 }, 'POST'],
+    [PAGE, 'GET'],
+  ])('gives the library %j for %s', async (answer, method) => {
+    const { url } = await serve([answer]);
+    const response = await fetchConfirmedJson(url, { method });
+    expect(response.status).toBe(answer.status);
+    expect(await response.text()).toBe(answer.body);
+  });
+
+  it('is what the clients of Claude and Patreon send with', async () => {
+    const { requests, url } = await serve([PAGE]);
+    const claude = createClaudeClient('invented').withOptions({ baseURL: url, maxRetries: 0 });
+    const error = await fail(
+      claude.messages.create({ model: 'invented', max_tokens: 1, messages: [] })
+    );
+    expect(`${error} ${(error as any).cause}`).toMatch(UNCONFIRMED);
+    expect(requests).toHaveLength(1);
+
+    const patreon: any = createPatreonClient('invented');
+    expect(patreon.oauth.rest.options.fetch).toBe(fetchConfirmedJson);
   });
 });

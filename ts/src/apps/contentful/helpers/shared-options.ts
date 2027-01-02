@@ -7,6 +7,7 @@ export const contentfulSpaceOption = {
   space_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getContentfulSpaceAllowedValues,
     on_change: ['refetch'],
   },
@@ -16,6 +17,7 @@ export const contentfulEnvironmentOption = {
   environment_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getContentfulEnvironmentAllowedValues,
     depends_on: ['space_id'],
     default_value: 'master',
@@ -26,6 +28,7 @@ export const contentfulContentTypeOption = {
   content_type_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getContentfulContentTypeAllowedValues,
     depends_on: ['space_id'],
     on_change: ['refetch'],

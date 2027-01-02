@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
@@ -64,13 +64,19 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, taskList, task } = getQoreContextRequiredValues({
+    const {
+      token,
+      taskList: givenTaskList,
+      task: givenTask,
+    } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       connectionFields: ['token'],
       optionFields: ['taskList', 'task'],
       ErrorClass: GoogleTasksError,
     });
 
+    const taskList = idText(givenTaskList, 'taskList', GoogleTasksError);
+    const task = idText(givenTask, 'task', GoogleTasksError);
     const client = createGoogleTasksClient(token);
     const { previous, parent, notes, due, title, status } = obj || {};
 
@@ -78,8 +84,8 @@ const updateTask = QoreAppCreator.createLocalizedAction<typeof options>({
       // a patch keeps the values that are not given; an update would clear them
       const response = await client.tasks.patch(
         {
-          tasklist: checkPathId(taskList, 'taskList', GoogleTasksError),
-          task: checkPathId(task, 'task', GoogleTasksError),
+          tasklist: taskList,
+          task,
           ...(previous && { previous }),
           requestBody: {
             id: task,

@@ -112,10 +112,18 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         #! The declared functions, if the provider has functions of an answer; see keepDeclaredFunctions()
         *hash<string, *hash<string, hash<AsyncCallInfo>>> declared_functions;
 
+        #! True in a \c ts-proxy child process; see setProxyChild()
+        static bool proxy_child = False;
+
+        #! True if a call in this \c ts-proxy child process has reached its time limit; see isCallLimitReached()
+        static bool call_limit_reached = False;
+
         #! Gives the unchecked implementations of the checked methods to the module's own code
         static bool internal_set = TsaiProcessState::setInternal({
             "execAsyncValueDirect": \TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(),
             "clearAppCache": \TypeScriptActionDataProviderBase::clearAppCacheUnchecked(),
+            "endEventStart": \TypeScriptActionDataProviderBase::endEventStart(),
+            "isCalledByApp": \TypeScriptActionDataProviderBase::isCalledByApp(),
             "getLogins": \TypeScriptActionDataProviderBase::getLogins(),
             "getCleanText": \TypeScriptActionDataProviderBase::getCleanText(),
             "baseCheckCallerAccess": \TypeScriptActionDataProviderBase::checkCallerAccessInternal(),
@@ -164,6 +172,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 "subst": '$1<masked>',
             },
         );
+
+        #! The keys of the functions of an action that only read or convert data; see checkNestedCall()
+        const NestedReadKeys = "-(get_dynamic_request_type|get_dynamic_response_type|request_data_converter|"
+            "response_data_converter)-api_function$";
 
         #! The names of the options of a connection that hold a login, and the exceptions
         const LoginOption = "(?i)pass|secret|token|key|auth|credential|cookie";
@@ -702,38 +714,58 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
 
         # an event function holds its program until its events are stopped: it runs in a program of its own, as with
         # the in-process pool, so that the other calls of the catalogue do not wait for it (qoretechnologies/qore#10082)
-        if (api.type == "event_function" && api.unlimited) {
+        # the stop of a webhook trigger does not wait for another call of the catalogue, such as the registration of an
+        # update: its call has a program of its own, too
+        if ((api.type == "event_function" && api.unlimited) || api.type == "webhook_deregister") {
             if (*JavaScriptProgramPool pool = TsaiProcessState::app_pools{api.app}) {
-                return TypeScriptActionDataProviderBase::execEventFunctionDirect(logger, pool, api, args);
+                return TypeScriptActionDataProviderBase::execInOwnProgram(logger, pool, api, args);
             }
+            # as in execInOwnProgram()
+            TypeScriptActionDataProviderBase::endEventStart();
         }
 
         return execAsyncValueDirectUnchecked(logger, api, args);
     }
 
-    #! Runs an event function in a program of its own, made from the pool of the app's catalogue
+    #! Ends the start of an event function that the calling thread runs: the thread that starts it goes on
+    /** Called before this thread waits for a program that another thread can have: the caller of the start can have
+        it, and both would wait for each other.  The start does not raise an error of the event function from then on.
+        Does nothing in a thread that runs no event function, or whose start has ended
+    */
+    private:internal static endEventStart() {
+        if (*code started = _ts_event_called) {
+            started();
+        }
+    }
+
+    #! Runs an event function or the removal of a webhook in a program of its own, made from the pool of the catalogue
     /** Used without a process server or an in-process pool: the event function holds its program for as long as it
         runs, and in the catalogue's own program it would block every other call of the catalogue
         (qoretechnologies/qore#10082).  The program is made as those of the in-process pool are, with the same
         catalogue, its initialization and its options; an app that the master catalogue loads on demand is loaded into
         it.  Each running event function costs the memory of one program of its catalogue.
 
+        The function that removes a webhook at the service runs in such a program until its call ends, so that it does
+        not wait for the calls in the catalogue's program.  If no program can be made for it, the call is made in the
+        catalogue's program: the webhook must not be left at the service.
+
         When the event function ends, also by an error or by a cancellation of the thread, the program is terminated,
         so that no thread waits for it any more, and removed from the program map.
 
         An event function that such a program does not have, as the pool's initialization does not register its app
-        (the app was registered in the catalogue's program by other code), runs in the catalogue's program, as before;
-        this is noted for the pool, the load path of the app and the call, so that no program is made for it again
-        until the app has another load path.
+        (the app was registered in the catalogue's program by other code), runs in the catalogue's program, without a
+        limit; each start of it logs a warning that names the app, as the catalogue's program is held while the event
+        function runs.  This is noted for the pool, the load path of the app and the call, so that no program is made
+        for it again until the app has another load path.
 
         @param logger optional logger for post-processing callbacks
         @param pool the pool of the app's catalogue
-        @param api the event function
+        @param api the event function, or the function that removes a webhook
         @param args the arguments of the call
 
-        @return the result of the event function
+        @return the result of the function
     */
-    private:internal static auto execEventFunctionDirect(*LoggerInterface logger, JavaScriptProgramPool pool,
+    private:internal static auto execInOwnProgram(*LoggerInterface logger, JavaScriptProgramPool pool,
             hash<AsyncCallInfo> api, *softlist<auto> args) {
         # with the load path of the app: a path that is recorded later can give the program the app
         string shared_key = sprintf("%s-%s-%s", TsaiProcessState::Internal.poolUniqueHash(pool),
@@ -743,21 +775,53 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             AutoLock al(event_program_lock);
             shared = shared_event_calls{shared_key} ?? False;
         }
-        *hash<auto> own = shared ? NOTHING : TypeScriptActionDataProviderBase::makeEventProgram(pool, api);
+        bool event = api.type == "event_function";
+        *hash<auto> own;
+        *hash<ExceptionInfo> error;
+        if (!shared) {
+            try {
+                own = TypeScriptActionDataProviderBase::makeOwnProgram(pool, api);
+            } catch (hash<ExceptionInfo> ex) {
+                if (event || WebhookDelivery::isStop(ex)) {
+                    rethrow;
+                }
+                error = ex;
+            }
+        }
+        if (error) {
+            try {
+                TSAI::warn("%y: app %y: no program can be made for the removal of a webhook, so it waits for the other "
+                    "calls in the catalogue's program: %s", api.label, api.app, TSAI::getExceptionText(error));
+            } catch () {
+                # the webhook is removed also when the message cannot be logged
+            }
+            return execAsyncValueDirectUnchecked(logger, api, args);
+        }
         if (!own) {
             if (!shared) {
-                TSAI::info("%y: the programs of the catalogue's pool do not have the event function; it runs in the "
-                    "catalogue's program", api.label);
                 AutoLock al(event_program_lock);
                 shared_event_calls{shared_key} = True;
             }
+            try {
+                TSAI::warn(event
+                    ? "%y: app %y: the programs of the catalogue's pool do not have the event function, so it "
+                        "runs in the catalogue's program, which is held while the event function runs: the catalogue's "
+                        "other calls wait for it"
+                    : "%y: app %y: the programs of the catalogue's pool do not have the function that removes a "
+                        "webhook, so it runs in the catalogue's program and waits for the other calls there",
+                    api.label, api.app);
+            } catch () {
+                # the function is called also when the message cannot be logged
+            }
+            # the catalogue's program can be in use, also by the caller of the start of an event function
+            TypeScriptActionDataProviderBase::endEventStart();
             return execAsyncValueDirectUnchecked(logger, api, args);
         }
         JavaScriptProgram pgm = own.pgm;
         on_exit TypeScriptActionDataProviderBase::endEventProgram(pgm);
         @debug {
             # TEST: gives the program to a test (test/on-demand-app-programs.qtest)
-            *code hook = test_event_program_hook;
+            *code hook = event ? test_event_program_hook : NOTHING;
             if (hook) {
                 hook(pgm);
             }
@@ -766,11 +830,11 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return execAsyncValueDirectUnchecked(logger, api, args);
     }
 
-    #! Makes the program of an event function; see execEventFunctionDirect()
-    /** @return a hash with the program (\c pgm) and the event function in it (\c call), or @ref nothing if the program
-        does not have the event function; the program is ended then
+    #! Makes the program of an event function or of the removal of a webhook; see execInOwnProgram()
+    /** @return a hash with the program (\c pgm) and the function in it (\c call), or @ref nothing if the program does
+        not have the function; the program is ended then
     */
-    private:internal static *hash<auto> makeEventProgram(JavaScriptProgramPool pool, hash<AsyncCallInfo> api) {
+    private:internal static *hash<auto> makeOwnProgram(JavaScriptProgramPool pool, hash<AsyncCallInfo> api) {
         JavaScriptProgram pgm;
         *hash<string, code> calls;
         {
@@ -832,6 +896,48 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return TypeScriptActionDataProviderBase::execAsyncValueDirectUnchecked(logger, api, args);
     }
 
+    #! Tells the module that this process is a \c ts-proxy child process, which its parent replaces
+    /** @see isCallLimitReached()
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+    */
+    static setProxyChild() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("declare the process a TypeScript action child process");
+        proxy_child = True;
+    }
+
+    #! Returns @ref True if a call in this \c ts-proxy child process has reached its time limit
+    /** The child tells its parent with its reply, and the parent ends the child: the code of the call can still be
+        waiting in the program of its app, and must not go on during a later call
+
+        @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the setting is
+        process-wide
+    */
+    static bool isCallLimitReached() [dom=PROCESS_CONTROL] {
+        TsaiProcessState::checkHostScope("read the state of a TypeScript action child process");
+        return call_limit_reached;
+    }
+
+    #! Takes the program of a call that has reached its time limit out of use
+    /** The code of the call can still be waiting there, and goes on when the program runs again.  A program of an
+        in-process pool is terminated, and the pool replaces it; a \c ts-proxy child process is replaced by its
+        parent.  In any other process, the program serves every call of its catalogue, and stays in use
+
+        @param js the program of the call
+
+        @return @ref True if the program must not run again
+    */
+    private:internal static bool retireProgram(JavaScriptProgram js) {
+        if (TsaiProcessState::Internal.retirePoolProgram(js)) {
+            return True;
+        }
+        if (proxy_child) {
+            call_limit_reached = True;
+        }
+        return proxy_child;
+    }
+
     #! Runs the callbacks that are ready in a program after a call has ended
     /** An error here is not an error of the call, which has its result or its error already: it comes from work that is
         left in the program.  It is not raised, and one message without its details is logged.  A thread with too little
@@ -875,6 +981,58 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         }
     }
 
+    #! Refuses a call that would wait for the code that makes it, before the function is started
+    /** For the functions of a catalogue that can change something; one that only reads or converts data is started, as
+        it can return a value at once (see throwNestedCall())
+
+        @throw JAVASCRIPT-PROGRAM-ERROR the current thread runs code of the function's program
+    */
+    private:internal static checkNestedCall(hash<AsyncCallInfo> api) {
+        if (api.type =~ /^get_/ || api.type == "search_records" || api.type == "format_event_data"
+            # trusted code can make a call that is not registered and has no key
+            || regex(api.key ?? "", NestedReadKeys)) {
+            return;
+        }
+        *JavaScriptProgramPool pool = TsaiProcessState::app_pools{api.app};
+        # a function of another program, as of an in-process pool, is not the one in the call map
+        if (pool && TsaiProcessState::acmap{api.key}.async_call == api.async_call
+            && TsaiProcessState::Internal.poolGetProgram(pool).isRunningInThread()) {
+            TypeScriptActionDataProviderBase::throwNestedCall(api, "The function was not started");
+        }
+    }
+
+    #! Returns True if an app's function has called the code that the thread runs, in a program that other calls use
+    /** Such code must not wait for another thread that can need the program: that of a catalogue, or one of the
+        in-process pool.  The program that an event function has for itself is not one of them
+    */
+    private:internal static bool isCalledByApp() {
+        if (*JavaScriptInProcessPool ip = TsaiProcessState::in_process_server) {
+            if (TsaiProcessState::Internal.poolRunsInThread(ip)) {
+                return True;
+            }
+        }
+        # most apps have the same pool
+        hash<string, bool> checked;
+        foreach JavaScriptProgramPool pool in (TsaiProcessState::app_pools.iterator()) {
+            string key = TsaiProcessState::Internal.poolUniqueHash(pool);
+            if (!checked{key}) {
+                checked{key} = True;
+                if (TsaiProcessState::Internal.poolGetProgram(pool).isRunningInThread()) {
+                    return True;
+                }
+            }
+        }
+        return False;
+    }
+
+    #! Throws the error of a call that would wait for the code that makes it
+    private:internal static throwNestedCall(hash<AsyncCallInfo> api, string state) {
+        throw "JAVASCRIPT-PROGRAM-ERROR", sprintf("%s: Cannot wait for a call in code that an app of the same "
+            "catalogue has called: the app's code goes on only when that code has returned.  %s.  Make the call after "
+            "the code has returned, for example in another thread that gets the data from a queue, or use the process "
+            "server or the in-process pool", api.label, state);
+    }
+
     #! The unchecked implementation of execAsyncValueDirect(), for the module's own code
     private:internal static auto execAsyncValueDirectUnchecked(*LoggerInterface logger, hash<AsyncCallInfo> api,
             *softlist<auto> args, *code take_update = NOTHING) {
@@ -885,6 +1043,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         on_exit TSAI::debug("perf: %y direct async value: %y (args: %y)", api.label, now_us() - start,
             TypeScriptProxy::valueNames(args));
         on_error TSAI::error("%s", TypeScriptActionDataProviderBase::getLoggedException($1, args, api.app));
+
+        checkNestedCall(api);
 
         # another thread can use the app's program, such as one that waits for an event function in it: each wait of
         # this call to enter the program ends with JAVASCRIPT-PROGRAM-BUSY at the call's time limit
@@ -907,9 +1067,16 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         try {
             JavaScriptEntryLimit entry_limit = TypeScriptActionDataProviderBase::getEntryLimit(entry_end);
             # the function is the app's own only for some calls; see guardCall() and guardTableChange() for the others
-            TsaiProcessState::spinBeforeCall(api.async_call, api.label);
+            TsaiProcessState::spinBeforeCall(api.async_call);
             v = call_function_args(api.async_call, args);
             called = True;
+            # tells the start of an event function that it runs, unless it has ended with an error already
+            if (api.unlimited && _ts_event_called && (v instanceof JavaScriptPromise
+                ? cast<JavaScriptPromise>(v).getState() != V8::Rejected
+                : !TypeScriptActionDataProviderBase::isErrorValue(v))) {
+                code event_called = _ts_event_called;
+                event_called();
+            }
             # a result that is not a promise is converted within the call's limit
             if (!(v instanceof JavaScriptPromise)) {
                 if (TypeScriptActionDataProviderBase::isErrorValue(v)) {
@@ -923,6 +1090,10 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             }
         } catch (hash<ExceptionInfo> ex) {
             if (called) {
+                if (ex.err == "JAVASCRIPT-PROGRAM-BUSY" && v instanceof JavaScriptObject) {
+                    # as for a promise: another thread has the program, and the function can have left code in it
+                    TypeScriptActionDataProviderBase::retireProgram(v.getProgram());
+                }
                 TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
             }
             bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
@@ -938,6 +1109,22 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # nothing of the app's program is read here
         } else if (v instanceof JavaScriptPromise) {
             JavaScriptProgram js = v.getProgram();
+            # the promise is settled only when this thread has left the program
+            if (js.isRunningInThread()) {
+                # nothing waits for the promise: an error of the function is not one of the program
+                v.doCatch(sub (auto e) {});
+                TypeScriptActionDataProviderBase::throwNestedCall(api, "The function was started, and its result is "
+                    "not known");
+            }
+            # set by the timer of the call's time limit: an app can give an error of its own the same text
+            bool limit_reached = False;
+            # the program references it weakly: this variable keeps it until the call has ended
+            code on_limit = sub () { limit_reached = True; };
+            # True when the program has been taken out of use after the call reached its limit
+            bool retired = False;
+            # True when this thread was stopped while it waited for the call
+            bool stopped = False;
+            TsaiCallWait call_wait();
             # an unlimited call (an event function) runs until its events are stopped
             if (!api.unlimited) {
                 try {
@@ -945,8 +1132,15 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                     code run = js.getGlobal().runWithTimeout.toData();
                     int ms = (api.to ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
                     TSAI::debug("%y: running Promise with async timeout: %dms", api.label, ms);
-                    v = run(v, ms);
+                    # a tenant's program is not told about the function: the program ends with its call
+                    v = js.isRestricted()
+                        ? run(v, ms)
+                        : run(v, ms, on_limit);
                 } catch (hash<ExceptionInfo> ex) {
+                    if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+                        # the app's function was called, and its code is left in the program
+                        TypeScriptActionDataProviderBase::retireProgram(js);
+                    }
                     TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
                     bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api,
                         args, "error running async JavaScript request");
@@ -1014,10 +1208,14 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             # an exception of work that is left in the program does not turn a call that has its result into an error,
             # and a stop of the program does so only during this pass; see spinAfterCall()
             # the thread that waits for the I/O holds the program for as long as it waits: a caller that leaves the wait
-            # for the result early must not enter the program, or it would stay until the call's time limit
-            *int wait_tid;
-            on_exit if (!wait_tid && !js.isTerminated()) {
+            # for the result early must not enter the program, or it would stay until the other thread has left it; nor
+            # is a program entered that is taken out of use after the time limit of the call: its code would go on
+            on_exit if (!stopped && !retired && !js.isTerminated()) {
                 TypeScriptActionDataProviderBase::spinAfterCall(js, api.label);
+            }
+            # before the pass above: the error of the call has been read from the program, which can be terminated here
+            on_exit if (limit_reached) {
+                retired = TypeScriptActionDataProviderBase::retireProgram(js);
             }
 
             try {
@@ -1032,7 +1230,7 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # wait for the IO in the background - this will only complete when the I/O is complete; if the wait
                 # fails (the program was terminated: a time limit, or a stop of an event function), no callback runs,
                 # and the error is the result, so that the call does not wait forever
-                wait_tid = background sub () {
+                background call_wait.run(sub () {
                     try {
                         # the thread that waits for the result of a call with a time limit waits for the program
                         # within it too; the one of an event function waits for as long as it runs
@@ -1068,15 +1266,30 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                             "errstr": "JAVASCRIPT-PROGRAM-ERROR: the promise was settled without a result",
                         },
                     });
-                }();
-                TSAI::debug("Waiting for result");
-                # returns the first value when the thread that waits for the I/O has left the program
-                rv = q.get();
-                remove wait_tid;
+                });
+                {
+                    # this thread was cancelled or reached a limit of its sandbox: the other one is not left waiting,
+                    # and the program is taken out of use as after a time limit; a tenant's program, and what waits
+                    # there, ends with its call
+                    on_error {
+                        stopped = True;
+                        if (!js.isRestricted()) {
+                            defer_thread_cancel(sub () {
+                                call_wait.stop();
+                                TypeScriptActionDataProviderBase::retireProgram(js);
+                            });
+                        }
+                    }
+                    TSAI::debug("Waiting for result");
+                    # returns the first value when the thread that waits for the I/O has left the program
+                    rv = q.get();
+                }
                 if (rv.ex) {
                     throw rv.ex.err, rv.ex.desc, rv.ex.arg;
                 }
                 if (rv.busy) {
+                    # the call's time limit has ended the wait for the program
+                    limit_reached = True;
                     TypeScriptActionDataProviderBase::throwBusyAfterCall(api.label);
                 }
                 if (rv.call_err) {
@@ -1091,6 +1304,9 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
                 # also the error of a conversion of the result (rv.ex above)
                 bool had_update = TypeScriptActionDataProviderBase::takeThrownUpdate(\ex, take_update, api, args,
                     "error waiting for async JavaScript request");
+                if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+                    limit_reached = True;
+                }
                 TypeScriptActionDataProviderBase::checkBusyAfterCall(ex, api.label);
                 if (ex.err == "JAVASCRIPT-EXCEPTION") {
                     rethrow ex.err, TypeScriptActionDataProviderBase::getThrownErrorText(ex, had_update),
@@ -1231,6 +1447,18 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
     private:internal static checkBusyAfterCall(hash<ExceptionInfo> ex, string label) {
         if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
             TypeScriptActionDataProviderBase::throwBusyAfterCall(label);
+        }
+    }
+
+    #! Raises the error of a part of an app's error that cannot be read because another thread has the program
+    /** An error that a function returns without a promise is read after the call has left the program: if another
+        thread has it until the call's limit, the error would be raised without its text, and changed options would be
+        lost without a word.  The caller raises JAVASCRIPT-CALL-BUSY in its place (checkBusyAfterCall()); any other
+        error of a part leaves that part out
+    */
+    private:internal static checkErrorReadBusy(hash<ExceptionInfo> ex) {
+        if (ex.err == "JAVASCRIPT-PROGRAM-BUSY") {
+            throw ex.err, ex.desc, ex.arg;
         }
     }
 
@@ -1547,7 +1775,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         return TypeScriptActionDataProviderBase::getErrorValues(v);
     }
 
-    #! Returns what processError() needs of a thrown value; never raises an exception for a property
+    #! Returns what processError() needs of a thrown value; raises an exception for a property only if another thread
+    #! has the program (checkErrorReadBusy())
     private:internal static hash<auto> getErrorValues(auto v) {
         hash<auto!> rv = {
             "name": TypeScriptActionDataProviderBase::getErrorString(v, "name", MaxErrorName),
@@ -1562,7 +1791,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         } else if (exists rv.message || exists rv.stack) {
             try {
                 rv.errstr = TypeScriptActionDataProviderBase::cutErrorText(v.toString());
-            } catch () {
+            } catch (hash<ExceptionInfo> ex) {
+                TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
                 # the error has no text of its own
             }
         }
@@ -1630,7 +1860,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         try {
             rv += TypeScriptActionDataProviderBase::getCreationArg(
                 map {$1: TypeScriptActionDataProviderBase::getCreationList(err, $1)}, ("created", "not_created"));
-        } catch () {
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
             # a list that is not plain data is left out
         }
         return rv;
@@ -1681,7 +1912,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
             int left = MaxErrorDataValues;
             return TypeScriptActionDataProviderBase::cutErrorText(
                 sprintf("%y", TypeScriptActionDataProviderBase::getPlainData(v, \left)));
-        } catch () {
+        } catch (hash<ExceptionInfo> ex) {
+            TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
             return "<data that cannot be read>";
         }
     }
@@ -1751,7 +1983,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         } else if (err instanceof JavaScriptObject) {
             try {
                 listed = map {$1: True}, err.getPropertyList();
-            } catch () {
+            } catch (hash<ExceptionInfo> ex) {
+                TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
                 return False;
             }
         }
@@ -1772,7 +2005,8 @@ public class TypeScriptActionDataProviderBase inherits AbstractDataProvider, Act
         if (err instanceof JavaScriptObject) {
             try {
                 return err.getProperty(key);
-            } catch () {
+            } catch (hash<ExceptionInfo> ex) {
+                TypeScriptActionDataProviderBase::checkErrorReadBusy(ex);
                 # the other properties are given
             }
         }
@@ -2587,12 +2821,59 @@ hashdecl DynamicTypeInfo {
     *AbstractDataProviderType resolved_type;
 }
 
+#! Runs the code that waits for the promise of a call in a thread of its own, which the thread of the call can stop
+class TsaiCallWait {
+    private:internal {
+        Mutex m();
+        #! The waiting thread, from its start to its end: its number can be given to another thread afterwards
+        *int tid;
+        bool stopped = False;
+    }
+
+    #! Runs the code, which gives the result or the error of the wait to the thread of the call
+    run(code wait) {
+        {
+            AutoLock al(m);
+            if (stopped) {
+                return;
+            }
+            tid = gettid();
+        }
+        on_exit defer_thread_cancel(\end());
+        wait();
+    }
+
+    #! Ends the wait: the thread is cancelled, also in a call that it makes
+    stop() {
+        AutoLock al(m);
+        stopped = True;
+        if (exists tid) {
+            cancel_thread(tid);
+        }
+    }
+
+    private:internal end() {
+        AutoLock al(m);
+        remove tid;
+    }
+}
+
 thread_local *bool _ts_no_io;
 
 #! the functions of a tenant's program, by call key, while TenantActionRunner runs a record action for the tenant
 /** Every call of the provider code is made with the tenant's own function; module-internal
 */
 thread_local *hash<string, code> _ts_tenant_calls;
+
+#! Called once when the event function of an event provider has been called, in the thread of its run; module-internal
+/** See TypeScriptActionEventDataProvider::startEventThread()
+*/
+thread_local *code _ts_event_called;
+
+#! In the thread of an event function until it has ended: called with the in-process pool in which the thread waits for
+#! a program, with the lock of the pool held; returns True if the event function has been stopped
+thread_local *code _ts_event_stopped;
+
 class NoIoHelper {
     private {
         *bool old_no_io;

@@ -76,6 +76,14 @@ export const checkPathId = (
 export const idText = (id: unknown, name: string, ErrorClass: TPathIdErrorClass = Error): string =>
   checkPathId(id, name, ErrorClass).trim();
 
+/** The same for the ID of a field that is not required: there is none if the field is not set, or is empty */
+export const optionalIdText = (
+  id: unknown,
+  name: string,
+  ErrorClass: TPathIdErrorClass = Error
+): string | undefined =>
+  id === undefined || id === null || id === '' ? undefined : idText(id, name, ErrorClass);
+
 /**
  * Checks the ID of a service whose IDs are whole numbers from 1 on, and returns it as a number.
  *

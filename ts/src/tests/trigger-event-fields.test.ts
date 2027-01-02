@@ -94,6 +94,9 @@ const ANSWERS: [RegExp, TValues][] = [
 
 /** Values that have to have a form of their own; all others are a text */
 const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
+  'Brevo.new_company': { opts: { linkedContactsId: 7 } },
+  'Brevo.new_contact': { opts: { listIds: [7] } },
+  'Brevo.new_deal': { opts: { linkedContactsId: [7] } },
   'GoogleAds.new_lead_form_submission': {
     conn_opts: { login_customer_id: '1234567890' },
     opts: {
@@ -111,9 +114,11 @@ const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   'GoogleChat.new_message': { opts: { spaceId: 'spaces/fixture' } },
   'Notion.new_database_item': { opts: { filter_properties: {} } },
   'Notion.updated_database_item': { opts: { filter_properties: {} } },
+  'Odoo.new_lead': { opts: { user_id: 8, tag_ids: [9] } },
   'Odoo.new_purchase_order': { opts: { partner_id: 7 } },
   'Odoo.new_sale_order': { opts: { partner_id: 7 } },
   'Odoo.new_transfer': { opts: { partner_id: 7 } },
+  'Odoo.updated_lead': { opts: { user_id: 8, tag_ids: [9] } },
   'Odoo.updated_purchase_order': { opts: { partner_id: 7 } },
   'Odoo.updated_sale_order': { opts: { partner_id: 7 } },
   'Odoo.updated_transfer': { opts: { partner_id: 7 } },

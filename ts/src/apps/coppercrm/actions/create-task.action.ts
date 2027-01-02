@@ -15,6 +15,7 @@ import {
   mapCopperCrmCustomFieldsResponseArrayToObject,
   TCopperCrmCustomFieldValue,
 } from '../helpers/get-custom-fields';
+import { withTypedIds } from '../helpers/typed-id';
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmTaskResponseType } from '../response-types/task';
@@ -51,6 +52,7 @@ const options = {
   },
   assignee_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmUserAllowedValues,
     preselected: true,
   },
@@ -124,7 +126,9 @@ const CreateTask = QoreAppCreator.createLocalizedAction<typeof options>({
       ? mapCopperCrmCustomFieldsObjectToArray(obj.custom_fields)
       : [];
 
-    const baseFields = omit(obj, ['custom_fields']);
+    const baseFields = withTypedIds<Record<string, any>>(omit(obj, ['custom_fields']), [
+      'assignee_id',
+    ]);
 
     const body = {
       ...baseFields,

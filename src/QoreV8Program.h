@@ -387,6 +387,16 @@ public:
         return terminated.load();
     }
 
+    //! Returns true if the current thread runs code of the program: Qore code that the program called asks for it
+    DLLLOCAL bool isRunningInThread() {
+        if (qore_v8_forked_child()) {
+            return false;
+        }
+        // the isolate exists while a thread is counted, and a thread that runs code of the program is counted
+        AutoLocker al(m);
+        return opcount && v8::Locker::IsLocked(isolate);
+    }
+
     //! Raises an exception and returns true if the program was terminated
     /** Called after each step of a conversion that can run JavaScript code (a getter, a proxy, toString()): the
         termination ends the code that it hits, once, so that the code of the next step would run without a limit

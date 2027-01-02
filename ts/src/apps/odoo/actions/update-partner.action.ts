@@ -22,7 +22,7 @@ import {
   getOdooActionError,
   resolveOdooPartnerTitleId,
 } from '../helpers/records';
-import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
+import { getOdooId, getOptionalOdooIds, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   partner_id: {
@@ -92,6 +92,7 @@ const options = {
         },
         state_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooStateIdAllowedValues,
         },
       },
@@ -127,6 +128,7 @@ const options = {
         },
         user_id: {
           type: 'integer',
+          allowed_values_creatable: true,
           get_allowed_values: getOdooUserIdAllowedValues,
         },
       },
@@ -138,6 +140,7 @@ const options = {
       type: 'list',
       element_type: 'integer',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getOdooPartnerCategoryAllowedValues,
     required: false,
   },
@@ -208,7 +211,8 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
         partnerData.image_1920 = obj.image_1920 === null ? false : obj.image_1920;
       }
       if (obj?.category_ids !== undefined) {
-        partnerData.category_id = [[6, 0, obj.category_ids ?? []]];
+        const ids = getOptionalOdooIds(obj.category_ids, 'category_ids') ?? [];
+        partnerData.category_id = [[6, 0, ids]];
       }
 
       const rawTitle = obj?.contact_info?.title;
@@ -230,7 +234,10 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
         if (city !== undefined) partnerData.city = city === null ? false : city;
         if (zip !== undefined) partnerData.zip = zip === null ? false : zip;
         if (country_id !== undefined) partnerData.country_id = normalizeRelational(country_id);
-        if (state_id !== undefined) partnerData.state_id = normalizeRelational(state_id);
+        if (state_id !== undefined) {
+          partnerData.state_id =
+            getOptionalOdooId(state_id, 'address_info.state_id') ?? normalizeRelational(state_id);
+        }
       }
 
       if (obj?.business_info) {
@@ -247,7 +254,10 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
             getOptionalOdooId(parent_id, 'relationship_info.parent_id') ??
             normalizeRelational(parent_id);
         }
-        if (user_id !== undefined) partnerData.user_id = normalizeRelational(user_id);
+        if (user_id !== undefined) {
+          partnerData.user_id =
+            getOptionalOdooId(user_id, 'relationship_info.user_id') ?? normalizeRelational(user_id);
+        }
       }
 
       if (Object.keys(partnerData).length === 0) {

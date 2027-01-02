@@ -5,6 +5,7 @@ import { createBrevoClient } from '../helpers/constants';
 import { BrevoContactFilterOption } from '../helpers/get-contact-attributes-allowed-values';
 import { getBrevoContactsListResponseType } from '../helpers/get-contacts-dynamic-response-type';
 import { getBrevoListAllowedValues } from '../helpers/get-list-allowed-values';
+import { optionalNumbers } from '../helpers/typed-id';
 
 const action = 'list_contacts';
 
@@ -30,6 +31,7 @@ const options = {
       type: 'list',
       element_type: 'number',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoListAllowedValues,
   },
   filter: BrevoContactFilterOption,
@@ -55,6 +57,7 @@ const listContacts = QoreAppCreator.createLocalizedAction<typeof options>({
       filterString = `equals(${filter.field},${filter.value})`;
     }
 
+    const checkedListIds = optionalNumbers(listIds, 'listIds');
     const client = createBrevoClient(token);
 
     try {
@@ -65,7 +68,7 @@ const listContacts = QoreAppCreator.createLocalizedAction<typeof options>({
         undefined,
         sort as 'desc' | 'asc',
         undefined,
-        listIds,
+        checkedListIds,
         filterString
       );
 

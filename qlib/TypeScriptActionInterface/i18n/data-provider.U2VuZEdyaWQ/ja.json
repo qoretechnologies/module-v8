@@ -552,8 +552,8 @@
           "message": "削除するメールアドレスのリスト"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "バウンスリストから削除するメールアドレスの配列。「すべて削除」が true に設定されていない場合は必須です。"
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "バウンスリストから削除するメールアドレスの配列。「すべて削除」が true に設定されていない場合は必須です。選択肢に表示されるのは最初の 500 件までのアドレスです。それ以外は ID (name@example.com) を入力してください。ID を確認してください。誤った ID は別のアドレスに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",
@@ -1176,8 +1176,8 @@
           "message": "使用するSendGridテンプレート"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "このメールに使用するダイナミックテンプレートを選択します。テンプレートはSendGridアカウントで作成されている必要があります。"
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "このメールに使用するダイナミックテンプレートを選択します。テンプレートはSendGridアカウントで作成されている必要があります。選択肢に表示されるのは最初の 1000 件までのテンプレートです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のテンプレートに影響することがあります。"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

@@ -8,6 +8,8 @@ import { asanaTaskTagEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { asanaClient } from '../client';
+import { apiPath, checkPathId, idText } from '../../../global/helpers/path-id';
+import { AsanaError } from '../helpers/record-based/constants';
 
 const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ASANA_APP_NAME,
@@ -24,12 +26,14 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
       type: 'string',
       required: true,
       depends_on: ['workspace'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaWorkspaceProjectIdAllowedValues,
     },
     task: {
       type: 'string',
       required: true,
       depends_on: ['project'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaTaskIdAllowedValues,
     },
   },
@@ -45,6 +49,8 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
       throw new Error('Task is required to register New Task Tag Asana webhook');
     }
 
+    const resource = idText(task, 'task', AsanaError);
+
     const { data } = await QorusRequest.post<any>(
       {
         headers: {
@@ -52,7 +58,7 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
         },
         data: {
           data: {
-            resource: task,
+            resource,
             target: url,
             filters: [
               {
@@ -152,11 +158,13 @@ const asanaNewTaskTagTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
+    checkPathId(taskId, 'task', AsanaError);
+
     try {
       const [userResult, parentResult, tagsResult] = await Promise.allSettled([
         asanaClient.get('users/me', { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${taskId}`, { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${taskId}/tags`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${taskId}`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${taskId}/tags`, { token, objectPath: 'data' }),
       ]);
 
       const event = { ...mockData };

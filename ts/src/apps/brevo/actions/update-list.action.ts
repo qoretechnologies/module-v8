@@ -3,6 +3,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoListAllowedValues } from '../helpers/get-list-allowed-values';
+import { typedNumber } from '../helpers/typed-id';
 
 const action = 'update_list';
 
@@ -10,6 +11,7 @@ const options = {
   listId: {
     type: 'number',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getBrevoListAllowedValues,
   },
   name: {
@@ -34,13 +36,14 @@ const updateList = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: BrevoError,
     });
+    const checkedListId = typedNumber(listId, 'listId');
 
     const { name, folderId } = obj || {};
 
     const client = createBrevoClient(token);
 
     try {
-      await client.contactsClient.updateList(listId, {
+      await client.contactsClient.updateList(checkedListId, {
         ...(name && { name }),
         ...(folderId && { folderId }),
       });

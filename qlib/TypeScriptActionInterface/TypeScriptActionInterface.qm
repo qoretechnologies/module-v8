@@ -31,7 +31,7 @@
 # 3.12: DataProvider::getModuleHostHooks(); 3.31: a published REST schema keeps no types that it builds for code in a
 # sandbox; 3.40.1: code in a sandbox without reflection can use data types (qore#9939); 3.71: WebhookTriggerState
 %requires(reexport) DataProvider >= 3.71
-%requires(reexport) TypeScriptProxy >= 1.2
+%requires(reexport) TypeScriptProxy >= 1.2.1
 # 3.10: AbstractConnection::callerMayUpdateStoredOptions(), which not every ConnectionProvider 3.9 has
 %requires ConnectionProvider >= 3.10
 %requires ProviderIndexUtil
@@ -53,8 +53,8 @@
 %requires json
 # 2.3.0: the streams of a process are ended by one thread at a time
 %requires process >= 2.3.0
-# 2.4.2: JavaScriptProgram::spinFunctionOnce(), also in a child process created with fork()
-%requires v8 >= 2.6
+# 2.7: JavaScriptProgram::isRunningInThread()
+%requires v8 >= 2.7
 %requires yaml
 %requires uuid
 
@@ -64,7 +64,7 @@
 %endtry
 
 module TypeScriptActionInterface {
-    version = "1.7";
+    version = "1.8";
     desc = "User module providing an API for Qore DataProvider app actions in TypeScript";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -169,7 +169,7 @@ public sub ASSERT(*softbool b) {}
 
     @section typescriptactioninterfacecatalogs Schema-Backed Apps and Connections
 
-    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 3
+    Install matching versions of the Qore module and the JavaScript distribution. Catalogue protocol 4
     detects incompatible installations before registration. Apps without their required schemas report
     <tt>APP-SCHEMAS-UNAVAILABLE</tt>. Their identity and connection scheme remain available.
     The <tt>qore-app-schemas</tt> tool manages the schemas used by the installed distribution.
@@ -201,6 +201,12 @@ api.registerApp({ ...myApp, external_io: true });
 
     The fields are those of the action catalog's @ref DataProvider::DataProviderAppInfo "DataProviderAppInfo"; see
     @ref dataprovider_external_io for the rule and for the sandboxes that it applies to.
+
+    @subsection typescriptactioninterface_qore_global The qore Global in the Programs of Apps
+    The programs that this module shares between calls are not restricted and have the \c qore global of
+    @ref v8_qore_importguide: the catalogue's program, the programs of the in-process pool and of its event functions,
+    and the programs of the children of the process server.  An app's code in them can call %Qore with the rights of
+    the host's program.  A tenant's program is restricted and never has it.
 
     @section typescriptactioninterface_failed_apps Apps That Cannot Be Started
 
@@ -360,6 +366,29 @@ TypeScriptActionInterface::setMaxEventSources(40);
     limit in seconds with \c io_timeout_secs. Event functions have no limit; they run until their events are
     stopped.
 
+    A request that the app sent before the limit can still take effect: check in the service before you repeat a step
+    that ended with this error.
+
+    After a call has reached its limit, the code of the app that it left waiting does not go on during a later call:
+    the \c ts-proxy child process of the call is ended, and the next call starts a new one; a program of the
+    in-process pool is terminated, and the next call that gets it creates a new one.  The first call after that takes
+    longer, by the time that a new child or program takes to start, and all that the apps kept in the memory of the
+    old one, such as cached values, is lost.  A search whose records come from a program of the in-process pool that
+    is terminated ends with an error, also if it was another call that reached its limit there.
+
+    A direct call, without a process server or an in-process pool, has no such protection: all direct calls of a
+    catalogue use one program, which stays, so that the code of a call that reached its limit can go on, and send
+    further requests, while a later call runs.
+
+    Code that an app calls runs while the app's program waits for it.  In a direct call, such code cannot wait for
+    another call in the same program, that of its catalogue: an action, and any other function that can change
+    something, is refused with \c JAVASCRIPT-PROGRAM-ERROR before it starts.  A function that only reads or converts
+    data is started, and refused if it gives no result at once.  Make such a call after the code has returned, for
+    example in another thread that gets the data from a queue; the code must not wait for that thread.  The observer of
+    an event can make such calls, as an event function has a program of its own; only one that the catalogue's new
+    programs cannot load runs in the catalogue's program.  In the in-process pool, each such call gets a program of its
+    own, also beyond the maximum size of the pool.
+
     The records of a search in an app's table are read in blocks, 1000 records by default. Each call to the app's
     \c get_records function has this limit: the app's own one, or the one for all apps. An app that fills a block
     itself reads as many pages of the service as a block takes, and all requests for these pages share that call's
@@ -391,13 +420,12 @@ TypeScriptActionInterface::setMaxEventSources(40);
     Without child processes, a slow block keeps the app's JavaScript program busy, so other calls of trusted code that
     use this program wait.
 
-    A call, or a block of a search, returns at once when its thread is cancelled. A request that a call of trusted code
-    makes is not stopped: without child processes it keeps the app's JavaScript program busy until the service answers
-    or the limit is reached. Without a pool of programs in the current process, the next calls of trusted code for the
-    app wait until then; with one (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"),
-    a later call can get this program and wait as well. A tenant's program is ended with its call. The interrupt of a
-    sandbox is seen by the main system's own code only when the call has ended. It ends a request that a tenant's call
-    waits for, but not a wait for anything else, such as a timer.
+    A call, or a block of a search, returns at once when its thread is cancelled. A request that was sent before can
+    still take effect. In the in-process pool
+    (@ref TypeScriptActionInterface::JavaScriptInProcessPool "JavaScriptInProcessPool"), the program of the call is not
+    used again; in a direct call, its code can go on, as after a time limit. A tenant's program is ended with its call.
+    The interrupt of a sandbox is seen by the main system's own code only when the call has ended. It ends a request
+    that a tenant's call waits for, but not a wait for anything else, such as a timer.
 
     When a tenant's call has ended, a request of its app that has not been sent yet is not sent, and no redirect is
     followed. A request that is being sent, or that waits for its answer, ends with the call: its connection is
@@ -412,12 +440,34 @@ TypeScriptActionInterface::setMaxEventSources(40);
     "JavaScriptProgramProxy::setStartupTimeout()", or by setting the \c QORE_TYPESCRIPT_PROXY_STARTUP_TIMEOUT_SECS
     environment variable to a number of seconds.
 
+    If the child process that runs an action ends before its complete answer has arrived, the action fails with
+    \c CHILD-PROCESS-ENDED. A child that does not report the end of a call by itself is ended 90 seconds after the
+    call's limit, and the action fails with \c TS-ACTION-TIMEOUT. In both cases the action may have been carried out, so
+    check the service before you repeat it. An action that the child has certainly not run is sent to a new child.
+
+    A call that only reads values, types, tables or records changes nothing, so it can always be repeated. If its child
+    ends, the call is sent to a new child, at most three times. If it still fails, it has the error of the connection to
+    the child, such as \c SOCKET-CLOSED or \c SOCKET-TIMEOUT, or the error of the start of a new child.
+
     @par Example
     @code{.py}
 # allow long AI actions up to one hour, and child processes two minutes to start on a busy host
 TypeScriptActionInterface::setCallTimeout(1h);
 JavaScriptProgramProxy::setStartupTimeout(2m);
     @endcode
+
+    @par Work That a Call Leaves in a Shared Program
+    The catalogue's program, the programs of the in-process pool and the programs of the children of the process server
+    are shared by the calls.  Work that an app leaves there when its call has ended, such as a request or a timer that
+    it does not wait for, goes on in the program, and uses the time and the memory of the calls that come next.  A call
+    that reaches its time limit leaves its work only in the catalogue's program; the other programs are not used again
+    then, as described above.  What this work gives later is not the answer of any call.  A call of the host's own code
+    takes no changed options of the connection (\c connection_update), neither in time nor later; those of a tenant's
+    call are taken while the call runs.  An error of the work is logged as work that was left in the program before the
+    next call, without the label of that call.  The closures that the module gives an event function live as long as its
+    call: a stop of its events waits for the function, whose events and checkpoints until its return are still the run's
+    own, and what an event function leaves running after its return can't deliver events or store a checkpoint. A
+    tenant's program is terminated when its call ends, so no work of a tenant's call is left.
 
     When an action with a \c response_data_converter function has the answer of the service, and the function then fails
     or no process can run it, the action fails with \c RESPONSE-CONVERSION-ERROR. The service has already carried out
@@ -427,9 +477,55 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
     \c TS-TENANT-TIMEOUT is @ref True if the limit was reached after the answer to such a request. After a request that
     only reads, it is @ref False if the converter has not started.
 
+    The request of an action with a REST schema has a time limit too, however long the service sends its answer. For the
+    host's code, it is that of other calls: 30 minutes by default, or what
+    @ref TypeScriptActionInterface::TypeScriptActionInterface::setCallTimeout()
+    "TypeScriptActionInterface::setCallTimeout()", \c QORE_TYPESCRIPT_CALL_TIMEOUT_SECS or \c io_timeout_secs of the
+    action set. For tenants, it is the end of the call, or the longest time of a call
+    (@ref TypeScriptActionInterface::TsTenantLimits::max_timeout "TsTenantLimits::max_timeout") if their code runs in
+    no call. A long upload or download can reach the limit: raise it for such actions. The error is
+    \c REQUEST-TIMEOUT-ERROR, or \c TS-TENANT-TIMEOUT for a tenant's code. It says that the service may have carried out
+    the request, and \c may_have_completed in its argument is @ref True, unless the request only reads. A login that the
+    connection makes before the request is not part of this time; it has the limits of the connection's client.
+
+    The argument of these errors is a hash. Its key \c may_have_completed tells if the action may have been carried out:
+
+    |!Error|!When|!\c may_have_completed
+    |\c CHILD-PROCESS-ENDED|the child process ended before its complete answer arrived|@ref True
+    |\c TS-ACTION-TIMEOUT|the child process did not answer in time|@ref True
+    |\c RESPONSE-CONVERSION-ERROR|the service has answered, but the answer could not be converted|@ref True
+    |\c TS-TENANT-TIMEOUT|a time limit of a tenant was reached|@ref False only if the function of the call has not \
+        started, or if the request of the action only reads
+    |\c REQUEST-TIMEOUT-ERROR|the request of an action reached its time limit|@ref True unless the request only reads
+    |the error of the start of a child process, such as \c CHILD-ERROR|no child process has run the action|@ref False
+
+    An error without this key does not tell if the action was carried out. The start error of a call that only reads has
+    no such key. After a request that only reads, such as \c GET, the error of the function that converts the answer is
+    raised as it is, so the key tells about that function only.
+
+    Code that decides whether to repeat an action must check \c may_have_completed first: the key \c err of the argument
+    can be an error of the connection to the child process, such as \c SOCKET-CLOSED, when the action may have been
+    carried out.
+
     @anchor TypeScriptActionInterface_relnotes
 
     @subpage typescriptactioninterfacereleasenotes
+
+    @section typescriptactioninterface_webhook_find Webhooks Whose Registration Had No Answer
+
+    If the registration of a webhook fails, the trigger is not started, and the address of the webhook is removed, so
+    that it gives no event.  The service can have the webhook all the same, if only its answer was lost; such an entry
+    can count against a limit of the service.
+
+    A trigger can have the function \c webhook_find, which gets the context and the address and returns what
+    \c webhook_register would have returned, or nothing if there is not exactly one webhook with this address.  After a
+    registration that failed, the module calls it once, for one minute at most, and then \c webhook_deregister with its
+    result.  A webhook that the service registers only after this is not found.  An error of these calls is logged as a
+    warning; the caller gets the error of the registration, or the cancellation if the thread is cancelled meanwhile.
+
+    Help Scout, PayPal (10 webhooks for an app at most) and Pipedrive (40 for a user) have this function.  With the
+    other apps, look in the service for webhooks with an address that does not exist any more if a registration failed
+    without an answer.
 
     @section typescriptactioninterface_search_pages Pages of a Search in a Table
 
@@ -1063,6 +1159,99 @@ rest_modifiers: {
 */
 
 /** @page typescriptactioninterfacereleasenotes TypeScriptActionInterface Release Notes
+
+    @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
+    - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its
+      program of the in-process pool is not used again, so that its code does not go on during a later call; what the
+      apps kept in memory there is lost.  The same applies when another thread has the program until the end of the
+      call's time limit (\c JAVASCRIPT-CALL-BUSY).  A program of the in-process pool is not used again after a
+      cancellation either.  A direct call keeps the program of its catalogue; see
+      @ref typescriptactioninterface_time_limits
+    - @b Behaviour @b change: in a direct call, code that an app calls cannot wait for another call in the program of
+      the same catalogue: \c JAVASCRIPT-PROGRAM-ERROR is raised before an action, or another function that can change
+      something, starts; a function that only reads or converts data is started, and the error is raised if it gives
+      no result at once.  The observer of an event can make such calls, as an event function has a program of its own.
+      In the in-process pool, each such call gets a program of its own, also beyond the maximum size of the pool
+      (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - a call whose thread is cancelled also cancels the thread that runs the app's code
+    - @b Behaviour @b change: a request that an app's code makes while its program is built ends after
+      \c TsTenantLimits::max_timeout, 30 minutes by default
+    - @b Behaviour @b change: an update of the connection of an event data provider by sandboxed code with limits is
+      refused with \c TS-TENANT-ERROR before anything changes if the provider has events running; the host's own code
+      under a sandbox without limits starts the events again with the new connection
+    - @b Behaviour @b change: an update of the connection of a webhook trigger registers its webhook again with the new
+      connection.  The new attribute \c webhook_single of a trigger tells that the service keeps only one webhook: the
+      former one is then removed first.  Updates and starts of a trigger run one after the other; code that the
+      function of an app calls does not wait for another one that is running, but gets \c UPDATE-CONNECTION-ERROR, and
+      nothing is changed
+    - without a process server or an in-process pool, the function that removes a webhook at the service runs in a
+      program of its own, so that the stop of a trigger does not wait for another call of its catalogue
+    - @b Behaviour @b change: if an event function that runs in the current process cannot be called or ends with an
+      error at once, the start of its provider raises \c EVENT-THREAD-ERROR, and the update of its connection
+      \c EVENT-ERROR.  If the in-process pool has no free program, or the event function runs in the program of its
+      catalogue, the start returns without waiting for the program, and the error is logged, as any later error is; see
+      @ref TypeScriptActionInterface::TypeScriptActionEventDataProvider::observersReady() "observersReady()".  The stop
+      of an event provider also ends its wait for a program of the in-process pool
+    - @b Behaviour @b change: an error that ends an event function in the current process after its start is logged as
+      an error with the logger of its provider; it is not written to the standard error output any more as an exception
+      that nothing handles
+    - the run of an event function in the current process ends with its thread also if the thread is cancelled, so that
+      a stop of its provider returns
+    - code that no sandbox governs starts, updates and stops event providers and webhook triggers with any parse options
+    - @b Behaviour @b change: the request of an action with a REST schema has the time limit of the caller's other
+      calls: 30 minutes by default for the main system, which a long upload or download can reach
+      (\c REQUEST-TIMEOUT-ERROR); raise it with
+      @ref TypeScriptActionInterface::TypeScriptActionInterface::setCallTimeout() "setCallTimeout()",
+      \c QORE_TYPESCRIPT_CALL_TIMEOUT_SECS or \c io_timeout_secs of the action, which now applies to all functions of
+      the action.  For tenants, it is the rest of the call's time or \c TsTenantLimits::max_timeout
+      (\c TS-TENANT-TIMEOUT)
+    - @b Behaviour @b change: an action that can change something and that a \c ts-proxy child process has got fails
+      with \c CHILD-PROCESS-ENDED if the process ends before its complete answer has arrived, and with
+      \c TS-ACTION-TIMEOUT if the answer does not arrive in time; before, it failed with an error of the connection to
+      the process, such as \c SOCKET-CLOSED.  The action may have been carried out
+    - the argument of these errors and of \c RESPONSE-CONVERSION-ERROR has the key \c may_have_completed with
+      @ref True; that of the error of the start of a child process has it with @ref False for an action that no process
+      has run.  Code that compares the whole argument sees a new key
+    - a child process can start while another one is slow to connect; its first message has the startup timeout to
+      arrive, and not one second
+    - a command reads its reply only from the child process that got it
+    - a child process that has to end is ended also if looking after older ones raises an error
+    - Azure DevOps: the connection of a redirect's answer is closed without reading its body
+    - Typeform: the tag of a new webhook starts with \c qore-webhook-; the webhooks that exist keep theirs and are
+      removed as before
+    - @b Behaviour @b change: a host that sets a hook for tenants (the connection update handler, the egress meter or
+      policy, the limits of tenants or the sandbox of the tenant calls of trusted code) has tenants: until it has set a
+      tenant context resolver, every connection is refused when trusted code uses it (\c TS-TENANT-HOOK-MISSING).  Set
+      the resolver first; see @ref typescriptactioninterface_tenant_hooks_order
+    - a field whose list of choices has only the first or the most recent entries of the service also takes a typed ID in
+      these apps, too, with the same checks and descriptions as in version 1.6: Active Directory (users and groups),
+      Airtable (bases and records), Asana (projects and tasks), ClickUp (documents and chat channels), Contentful
+      (spaces, environments, content types, entries and assets), HubSpot (lists), Patreon (campaigns, members and
+      posts), SendGrid (templates) and YouTube (channels, playlists and videos)
+    - so do more fields of these apps: Brevo (contacts, lists and folders), CopperCRM (users), Help Scout (organizations
+      and tags), Odoo (users, campaigns, sources, tags, categories of partners, states and locations), SendGrid
+      (bounces) and Todoist (sections)
+    - the choices of Airtable (bases), Asana (projects and tasks), Patreon (campaigns, members and posts) and SendGrid
+      (templates) have up to 1000 entries; before, they had only the first page of the service
+    - Airtable: "list bases" starts at the given offset; before, the offset was ignored
+    - Airtable: a quote or a backslash in the filter of "list records" is part of the value, and a backslash in a search
+      in a table, too; a base of a table is found by its name also if the account has more than 1000 bases
+    - Claude, Patreon: a page in place of the service's answer to a request that writes, such as that of a proxy, is an
+      error that says that the request may have been carried out; with Claude, it was the result of the action
+    - Help Scout: lists and the choices of fields have as many entries as asked for; before, they ended after the first
+      page of the service, which has 50 entries
+    - Contentful: the trigger "watch event" gets the events of the chosen environment; before, it got those of "master"
+      for every choice
+    - Active Directory: a quote in the filter of "list users" and "new user" is part of the value
+    - YouTube: the choice of a channel for the triggers has each channel only once, and at most 1000 channels
+    - a trigger can have the function \c webhook_find, with which the module finds and deletes a webhook that the
+      service has although its registration failed, as only the answer was lost; Help Scout, PayPal and Pipedrive have
+      it; see @ref typescriptactioninterface_webhook_find
+      (<a href="https://github.com/qoretechnologies/qore/issues/10472">issue 10472</a>)
+    - the catalogue protocol is version 4: the module, also each copy of it in the module directory of an application,
+      and its JavaScript distribution (<tt>ts/dist</tt>) must be installed together (see
+      @ref typescriptactioninterfacecatalogs)
+    - the module requires v8 2.7
 
     @section TypeScriptActionInterface_v1_7 TypeScriptActionInterface v1.7
     - the choices of a Google Docs document have at most the first 1000 documents, and those of a Facebook Pages post

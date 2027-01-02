@@ -360,8 +360,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -372,8 +372,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -384,8 +384,8 @@
           "message": "Typ obsahu položky"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter entries by type.",
-          "message": "Vyberte typ obsahu pro filtrování položek podle typu."
+          "source": "Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování položek podle typu. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -396,8 +396,8 @@
           "message": "Položka k načtení"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry to retrieve.",
-          "message": "Vyberte nebo zadejte ID položky k načtení."
+          "source": "Select or enter the ID of the entry to retrieve. The list of choices has at most the 1000 most recent entries; for another one, type its ID.",
+          "message": "Vyberte nebo zadejte ID položky k načtení. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.display_name": {
           "source": "Get an entry with replacement",
@@ -420,8 +420,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -432,8 +432,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -444,8 +444,8 @@
           "message": "Typ obsahu položky"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter entries by type.",
-          "message": "Vyberte typ obsahu pro filtrování položek podle typu."
+          "source": "Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování položek podle typu. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -456,8 +456,8 @@
           "message": "Položka k načtení a použití nahrazení"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry to retrieve.",
-          "message": "Vyberte nebo zadejte ID položky k načtení."
+          "source": "Select or enter the ID of the entry to retrieve. The list of choices has at most the 1000 most recent entries; for another one, type its ID.",
+          "message": "Vyberte nebo zadejte ID položky k načtení. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2VudHJ5X3dpdGhfcmVwbGFjZW1lbnQ.option.cmVwbGFjZW1lbnRz.display_name": {
           "source": "Replacements",
@@ -516,8 +516,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2VudHJ5.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space where the entry will be created.",
-          "message": "Vyberte prostor Contentful, ve kterém bude záznam vytvořen."
+          "source": "Select the Contentful space where the entry will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful, ve kterém bude záznam vytvořen. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -528,8 +528,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2VudHJ5.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -540,8 +540,8 @@
           "message": "Typ obsahu pro nový záznam"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2VudHJ5.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type that defines the schema for the new entry.",
-          "message": "Vyberte typ obsahu, který definuje schéma pro nový záznam."
+          "source": "Select the content type that defines the schema for the new entry. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu, který definuje schéma pro nový záznam. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2VudHJ5.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -588,8 +588,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -600,8 +600,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -612,8 +612,8 @@
           "message": "Typ obsahu položky"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter entries by type.",
-          "message": "Vyberte typ obsahu pro filtrování položek podle typu."
+          "source": "Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování položek podle typu. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -624,8 +624,8 @@
           "message": "Záznam k aktualizaci"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry to update.",
-          "message": "Vyberte nebo zadejte ID záznamu, který chcete aktualizovat."
+          "source": "Select or enter the ID of the entry to update. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.",
+          "message": "Vyberte nebo zadejte ID záznamu, který chcete aktualizovat. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2VudHJ5.option.ZmllbGRz.display_name": {
           "source": "Fields",
@@ -660,8 +660,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -672,8 +672,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -684,8 +684,8 @@
           "message": "Typ obsahu položky"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter entries by type.",
-          "message": "Vyberte typ obsahu pro filtrování položek podle typu."
+          "source": "Select the content type to filter entries by type. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování položek podle typu. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -696,8 +696,8 @@
           "message": "Položka k odstranění"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2VudHJ5.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry to permanently remove.",
-          "message": "Vyberte nebo zadejte ID položky, kterou chcete trvale odstranit."
+          "source": "Select or enter the ID of the entry to permanently remove. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.",
+          "message": "Vyberte nebo zadejte ID položky, kterou chcete trvale odstranit. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.display_name": {
           "source": "Publish an entry",
@@ -720,8 +720,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -732,8 +732,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -744,8 +744,8 @@
           "message": "Typ obsahu pro filtrování položek"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter the entry dropdown.",
-          "message": "Vyberte typ obsahu pro filtrování rozbalovací nabídky položek."
+          "source": "Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování rozbalovací nabídky položek. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -756,8 +756,8 @@
           "message": "Položka k publikování"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9lbnRyeQ.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry to publish.",
-          "message": "Vyberte nebo zadejte ID položky, kterou chcete publikovat."
+          "source": "Select or enter the ID of the entry to publish. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.",
+          "message": "Vyberte nebo zadejte ID položky, kterou chcete publikovat. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.display_name": {
           "source": "Unpublish an entry",
@@ -780,8 +780,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -792,8 +792,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -804,8 +804,8 @@
           "message": "Typ obsahu pro filtrování položek"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter the entry dropdown.",
-          "message": "Vyberte typ obsahu pro filtrování rozbalovací nabídky položek."
+          "source": "Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování rozbalovací nabídky položek. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -816,8 +816,8 @@
           "message": "Položka ke zrušení publikování"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2VudHJ5.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry to unpublish.",
-          "message": "Vyberte nebo zadejte ID položky, jejíže publikování chcete zrušit."
+          "source": "Select or enter the ID of the entry to unpublish. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.",
+          "message": "Vyberte nebo zadejte ID položky, jejíže publikování chcete zrušit. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.display_name": {
           "source": "Archive/unarchive an entry",
@@ -840,8 +840,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the entry.",
-          "message": "Vyberte prostor Contentful obsahující tuto položku."
+          "source": "Select the Contentful space containing the entry. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tuto položku. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -852,8 +852,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -864,8 +864,8 @@
           "message": "Typ obsahu pro filtrování položek"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter the entry dropdown.",
-          "message": "Vyberte typ obsahu pro filtrování rozbalovací nabídky položek."
+          "source": "Select the content type to filter the entry dropdown. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu pro filtrování rozbalovací nabídky položek. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.ZW50cnlfaWQ.display_name": {
           "source": "Entry",
@@ -876,8 +876,8 @@
           "message": "Položka, u které se má provést nebo zrušit archivace"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.ZW50cnlfaWQ.desc": {
-          "source": "Select or enter the ID of the entry.",
-          "message": "Vyberte nebo zadejte ID položky."
+          "source": "Select or enter the ID of the entry. The list of choices has at most the 1000 most recent entries; for another one, type its ID. Check it: a wrong ID can hit another entry.",
+          "message": "Vyberte nebo zadejte ID položky. Nabídka obsahuje nejvýše 1000 nejnovějších položek; pro jinou zadejte její ID. Zkontrolujte ho: chybné ID může zasáhnout jinou položku."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9lbnRyeQ.option.YXJjaGl2ZQ.display_name": {
           "source": "Archive",
@@ -912,8 +912,8 @@
           "message": "Prostor Contentful k prohledání"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2VudHJpZXM.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space to search in.",
-          "message": "Vyberte prostor Contentful, ve kterém se má vyhledávat."
+          "source": "Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful, ve kterém se má vyhledávat. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2VudHJpZXM.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -924,8 +924,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2VudHJpZXM.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2VudHJpZXM.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -936,8 +936,8 @@
           "message": "Typ obsahu k prohledání"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2VudHJpZXM.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to filter results by.",
-          "message": "Vyberte typ obsahu, podle kterého se mají filtrovat výsledky."
+          "source": "Select the content type to filter results by. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu, podle kterého se mají filtrovat výsledky. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2VudHJpZXM.option.cXVlcnk.display_name": {
           "source": "Search query",
@@ -996,8 +996,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2Fzc2V0.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the asset.",
-          "message": "Vyberte prostor Contentful obsahující tento asset."
+          "source": "Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful obsahující tento asset. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1008,8 +1008,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2Fzc2V0.option.YXNzZXRfaWQ.display_name": {
           "source": "Asset",
@@ -1020,8 +1020,8 @@
           "message": "Asset k načtení"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2Fzc2V0.option.YXNzZXRfaWQ.desc": {
-          "source": "Select or enter the ID of the asset to retrieve.",
-          "message": "Vyberte nebo zadejte ID assetu k načtení."
+          "source": "Select or enter the ID of the asset to retrieve. The list of choices has at most the 1000 most recent assets; for another one, type its ID.",
+          "message": "Vyberte nebo zadejte ID assetu k načtení. Nabídka obsahuje nejvýše 1000 nejnovějších assetů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2Fzc2V0.display_name": {
           "source": "Create an asset",
@@ -1044,8 +1044,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2Fzc2V0.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space where the asset will be created.",
-          "message": "Vyberte prostor Contentful, ve kterém bude asset vytvořen."
+          "source": "Select the Contentful space where the asset will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful, ve kterém bude asset vytvořen. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1056,8 +1056,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2Fzc2V0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1200,8 +1200,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2Fzc2V0.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the asset.",
-          "message": "Vyberte prostor Contentful obsahující tento asset."
+          "source": "Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tento asset. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1212,8 +1212,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2Fzc2V0.option.YXNzZXRfaWQ.display_name": {
           "source": "Asset",
@@ -1224,8 +1224,8 @@
           "message": "Aktivum k aktualizaci"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2Fzc2V0.option.YXNzZXRfaWQ.desc": {
-          "source": "Select or enter the ID of the asset to update.",
-          "message": "Vyberte nebo zadejte ID aktiva, které chcete aktualizovat."
+          "source": "Select or enter the ID of the asset to update. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.",
+          "message": "Vyberte nebo zadejte ID aktiva, které chcete aktualizovat. Nabídka obsahuje nejvýše 1000 nejnovějších assetů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný asset."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2Fzc2V0.option.dGl0bGU.display_name": {
           "source": "Title",
@@ -1272,8 +1272,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2Fzc2V0.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the asset.",
-          "message": "Vyberte prostor Contentful obsahující tento asset."
+          "source": "Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tento asset. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1284,8 +1284,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2Fzc2V0.option.YXNzZXRfaWQ.display_name": {
           "source": "Asset",
@@ -1296,8 +1296,8 @@
           "message": "Asset k odstranění"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2Fzc2V0.option.YXNzZXRfaWQ.desc": {
-          "source": "Select or enter the ID of the asset to permanently remove.",
-          "message": "Vyberte nebo zadejte ID assetu, který chcete trvale odstranit."
+          "source": "Select or enter the ID of the asset to permanently remove. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.",
+          "message": "Vyberte nebo zadejte ID assetu, který chcete trvale odstranit. Nabídka obsahuje nejvýše 1000 nejnovějších assetů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný asset."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9hc3NldA.display_name": {
           "source": "Publish an asset",
@@ -1320,8 +1320,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9hc3NldA.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the asset.",
-          "message": "Vyberte prostor Contentful obsahující tento asset."
+          "source": "Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tento asset. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9hc3NldA.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1332,8 +1332,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9hc3NldA.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9hc3NldA.option.YXNzZXRfaWQ.display_name": {
           "source": "Asset",
@@ -1344,8 +1344,8 @@
           "message": "Aktivum k publikování"
         },
         "app.Q29udGVudGZ1bA.action.cHVibGlzaF9hc3NldA.option.YXNzZXRfaWQ.desc": {
-          "source": "Select or enter the ID of the asset to publish.",
-          "message": "Vyberte nebo zadejte ID aktiva, které chcete publikovat."
+          "source": "Select or enter the ID of the asset to publish. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.",
+          "message": "Vyberte nebo zadejte ID aktiva, které chcete publikovat. Nabídka obsahuje nejvýše 1000 nejnovějších assetů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný asset."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2Fzc2V0.display_name": {
           "source": "Unpublish an asset",
@@ -1368,8 +1368,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2Fzc2V0.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the asset.",
-          "message": "Vyberte prostor Contentful obsahující tento asset."
+          "source": "Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tento asset. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1380,8 +1380,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2Fzc2V0.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2Fzc2V0.option.YXNzZXRfaWQ.display_name": {
           "source": "Asset",
@@ -1392,8 +1392,8 @@
           "message": "Aktivum ke zrušení publikování"
         },
         "app.Q29udGVudGZ1bA.action.dW5wdWJsaXNoX2Fzc2V0.option.YXNzZXRfaWQ.desc": {
-          "source": "Select or enter the ID of the asset to unpublish.",
-          "message": "Vyberte nebo zadejte ID aktiva, jehož publikování chcete zrušit."
+          "source": "Select or enter the ID of the asset to unpublish. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.",
+          "message": "Vyberte nebo zadejte ID aktiva, jehož publikování chcete zrušit. Nabídka obsahuje nejvýše 1000 nejnovějších assetů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný asset."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.display_name": {
           "source": "Archive/unarchive an asset",
@@ -1416,8 +1416,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the asset.",
-          "message": "Vyberte prostor Contentful obsahující tento asset."
+          "source": "Select the Contentful space containing the asset. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující tento asset. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1428,8 +1428,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.option.YXNzZXRfaWQ.display_name": {
           "source": "Asset",
@@ -1440,8 +1440,8 @@
           "message": "Asset, u kterého se má provést nebo zrušit archivace"
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.option.YXNzZXRfaWQ.desc": {
-          "source": "Select or enter the ID of the asset.",
-          "message": "Vyberte nebo zadejte ID assetu."
+          "source": "Select or enter the ID of the asset. The list of choices has at most the 1000 most recent assets; for another one, type its ID. Check it: a wrong ID can hit another asset.",
+          "message": "Vyberte nebo zadejte ID assetu. Nabídka obsahuje nejvýše 1000 nejnovějších assetů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný asset."
         },
         "app.Q29udGVudGZ1bA.action.YXJjaGl2ZV9hc3NldA.option.YXJjaGl2ZQ.display_name": {
           "source": "Archive",
@@ -1476,8 +1476,8 @@
           "message": "Prostor Contentful k prohledání"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2Fzc2V0cw.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space to search in.",
-          "message": "Vyberte prostor Contentful, ve kterém se má vyhledávat."
+          "source": "Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful, ve kterém se má vyhledávat. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2Fzc2V0cw.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1488,8 +1488,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2Fzc2V0cw.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2Fzc2V0cw.option.cXVlcnk.display_name": {
           "source": "Search query",
@@ -1604,8 +1604,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2NvbnRlbnRfdHlwZQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1616,8 +1616,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -1628,8 +1628,8 @@
           "message": "Typ obsahu k načtení"
         },
         "app.Q29udGVudGZ1bA.action.Z2V0X2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to retrieve details for.",
-          "message": "Vyberte typ obsahu, pro který chcete získat podrobnosti."
+          "source": "Select the content type to retrieve details for. The list of choices has at most the first 1000 content types; for another one, type its ID.",
+          "message": "Vyberte typ obsahu, pro který chcete získat podrobnosti. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2NvbnRlbnRfdHlwZQ.display_name": {
           "source": "Create a content type",
@@ -1652,8 +1652,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2NvbnRlbnRfdHlwZQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space where the content type will be created.",
-          "message": "Vyberte prostor Contentful, ve kterém bude typ obsahu vytvořen."
+          "source": "Select the Contentful space where the content type will be created. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful, ve kterém bude typ obsahu vytvořen. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1664,8 +1664,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.Y3JlYXRlX2NvbnRlbnRfdHlwZQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1784,8 +1784,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2NvbnRlbnRfdHlwZQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1796,8 +1796,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -1808,8 +1808,8 @@
           "message": "Typ obsahu k aktualizaci"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to update.",
-          "message": "Vyberte typ obsahu, který chcete aktualizovat."
+          "source": "Select the content type to update. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu, který chcete aktualizovat. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2NvbnRlbnRfdHlwZQ.option.bmFtZQ.display_name": {
           "source": "Name",
@@ -1856,8 +1856,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2NvbnRlbnRfdHlwZQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1868,8 +1868,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -1880,8 +1880,8 @@
           "message": "Typ obsahu k odstranění"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to permanently remove.",
-          "message": "Vyberte typ obsahu, který chcete trvale odstranit."
+          "source": "Select the content type to permanently remove. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu, který chcete trvale odstranit. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.YWN0aXZhdGVfY29udGVudF90eXBl.display_name": {
           "source": "Activate a content type",
@@ -1904,8 +1904,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.YWN0aXZhdGVfY29udGVudF90eXBl.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.YWN0aXZhdGVfY29udGVudF90eXBl.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1916,8 +1916,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.YWN0aXZhdGVfY29udGVudF90eXBl.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.YWN0aXZhdGVfY29udGVudF90eXBl.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -1928,8 +1928,8 @@
           "message": "Typ obsahu k aktivaci"
         },
         "app.Q29udGVudGZ1bA.action.YWN0aXZhdGVfY29udGVudF90eXBl.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to activate (publish).",
-          "message": "Vyberte typ obsahu k aktivaci (publikování)."
+          "source": "Select the content type to activate (publish). The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu k aktivaci (publikování). Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.ZGVhY3RpdmF0ZV9jb250ZW50X3R5cGU.display_name": {
           "source": "Deactivate a content type",
@@ -1952,8 +1952,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.ZGVhY3RpdmF0ZV9jb250ZW50X3R5cGU.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.ZGVhY3RpdmF0ZV9jb250ZW50X3R5cGU.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -1964,8 +1964,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.ZGVhY3RpdmF0ZV9jb250ZW50X3R5cGU.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.ZGVhY3RpdmF0ZV9jb250ZW50X3R5cGU.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -1976,8 +1976,8 @@
           "message": "Typ obsahu k deaktivaci"
         },
         "app.Q29udGVudGZ1bA.action.ZGVhY3RpdmF0ZV9jb250ZW50X3R5cGU.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to deactivate (unpublish).",
-          "message": "Vyberte typ obsahu, jehož publikování chcete zrušit (deaktivovat)."
+          "source": "Select the content type to deactivate (unpublish). The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu, jehož publikování chcete zrušit (deaktivovat). Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.display_name": {
           "source": "Add a field to a content type",
@@ -2000,8 +2000,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -2012,8 +2012,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -2024,8 +2024,8 @@
           "message": "Typ obsahu, do kterého se má pole přidat"
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to modify.",
-          "message": "Vyberte typ obsahu k úpravě."
+          "source": "Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu k úpravě. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.YWRkX2ZpZWxkX3RvX2NvbnRlbnRfdHlwZQ.option.ZmllbGRfaWQ.display_name": {
           "source": "Field ID",
@@ -2152,8 +2152,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2ZpZWxkX29mX2NvbnRlbnRfdHlwZQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2ZpZWxkX29mX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -2164,8 +2164,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2ZpZWxkX29mX2NvbnRlbnRfdHlwZQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2ZpZWxkX29mX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -2176,8 +2176,8 @@
           "message": "Typ obsahu obsahující pole"
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2ZpZWxkX29mX2NvbnRlbnRfdHlwZQ.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to modify.",
-          "message": "Vyberte typ obsahu k úpravě."
+          "source": "Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu k úpravě. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.dXBkYXRlX2ZpZWxkX29mX2NvbnRlbnRfdHlwZQ.option.ZmllbGRfaWQ.display_name": {
           "source": "Field",
@@ -2248,8 +2248,8 @@
           "message": "Prostor Contentful, který se má použít"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2ZpZWxkX2Zyb21fY29udGVudF90eXBl.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space containing the content type.",
-          "message": "Vyberte prostor Contentful obsahující typ obsahu."
+          "source": "Select the Contentful space containing the content type. The list of choices has at most the first 1000 spaces; for another one, type its ID. Check it: a wrong ID can hit another space.",
+          "message": "Vyberte prostor Contentful obsahující typ obsahu. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný prostor."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2ZpZWxkX2Zyb21fY29udGVudF90eXBl.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -2260,8 +2260,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2ZpZWxkX2Zyb21fY29udGVudF90eXBl.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID. Check it: a wrong ID can hit another environment.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiné prostředí."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2ZpZWxkX2Zyb21fY29udGVudF90eXBl.option.Y29udGVudF90eXBlX2lk.display_name": {
           "source": "Content type",
@@ -2272,8 +2272,8 @@
           "message": "Typ obsahu obsahující pole"
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2ZpZWxkX2Zyb21fY29udGVudF90eXBl.option.Y29udGVudF90eXBlX2lk.desc": {
-          "source": "Select the content type to modify.",
-          "message": "Vyberte typ obsahu k úpravě."
+          "source": "Select the content type to modify. The list of choices has at most the first 1000 content types; for another one, type its ID. Check it: a wrong ID can hit another content type.",
+          "message": "Vyberte typ obsahu k úpravě. Nabídka obsahuje nejvýše prvních 1000 typů obsahu; pro jiný zadejte jeho ID. Zkontrolujte ho: chybné ID může zasáhnout jiný typ obsahu."
         },
         "app.Q29udGVudGZ1bA.action.ZGVsZXRlX2ZpZWxkX2Zyb21fY29udGVudF90eXBl.option.ZmllbGRfaWQ.display_name": {
           "source": "Field",
@@ -2308,8 +2308,8 @@
           "message": "Prostor Contentful k prohledání"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2NvbnRlbnRfdHlwZXM.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space to search in.",
-          "message": "Vyberte prostor Contentful, ve kterém se má vyhledávat."
+          "source": "Select the Contentful space to search in. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful, ve kterém se má vyhledávat. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2NvbnRlbnRfdHlwZXM.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -2320,8 +2320,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2NvbnRlbnRfdHlwZXM.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.c2VhcmNoX2NvbnRlbnRfdHlwZXM.option.cXVlcnk.display_name": {
           "source": "Search query",
@@ -2380,8 +2380,8 @@
           "message": "Prostor Contentful ke sledování"
         },
         "app.Q29udGVudGZ1bA.action.d2F0Y2hfZXZlbnQ.option.c3BhY2VfaWQ.desc": {
-          "source": "Select the Contentful space to monitor for events.",
-          "message": "Vyberte prostor Contentful, který chcete sledovat na výskyt událostí."
+          "source": "Select the Contentful space to monitor for events. The list of choices has at most the first 1000 spaces; for another one, type its ID.",
+          "message": "Vyberte prostor Contentful, který chcete sledovat na výskyt událostí. Nabídka obsahuje nejvýše prvních 1000 prostorů; pro jiný zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.d2F0Y2hfZXZlbnQ.option.ZW52aXJvbm1lbnRfaWQ.display_name": {
           "source": "Environment",
@@ -2392,8 +2392,8 @@
           "message": "Prostředí, které se má použít (výchozí: master)"
         },
         "app.Q29udGVudGZ1bA.action.d2F0Y2hfZXZlbnQ.option.ZW52aXJvbm1lbnRfaWQ.desc": {
-          "source": "Select the environment within the space. Defaults to \"master\" if not specified.",
-          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\"."
+          "source": "Select the environment within the space. Defaults to \"master\" if not specified. The list of choices has at most the first 1000 environments; for another one, type its ID.",
+          "message": "Vyberte prostředí v rámci prostoru. Pokud není uvedeno, výchozí hodnota je \"master\". Nabídka obsahuje nejvýše prvních 1000 prostředí; pro jiné zadejte jeho ID."
         },
         "app.Q29udGVudGZ1bA.action.d2F0Y2hfZXZlbnQ.option.ZXZlbnRfdHlwZXM.display_name": {
           "source": "Event types",

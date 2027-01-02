@@ -8,6 +8,8 @@ import { asanaStoryEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { asanaClient } from '../client';
+import { apiPath, checkPathId, idText } from '../../../global/helpers/path-id';
+import { AsanaError } from '../helpers/record-based/constants';
 
 const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ASANA_APP_NAME,
@@ -24,12 +26,14 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
       type: 'string',
       required: true,
       depends_on: ['workspace'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaWorkspaceProjectIdAllowedValues,
     },
     task: {
       type: 'string',
       required: true,
       depends_on: ['project'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaTaskIdAllowedValues,
     },
   },
@@ -45,6 +49,8 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
       throw new Error('Task is required to register New Task Story Asana webhook');
     }
 
+    const resource = idText(task, 'task', AsanaError);
+
     const { data } = await QorusRequest.post<any>(
       {
         headers: {
@@ -52,7 +58,7 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
         },
         data: {
           data: {
-            resource: task,
+            resource,
             target: url,
             filters: [
               {
@@ -154,11 +160,13 @@ const asanaNewTaskStoryTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
+    checkPathId(task, 'task', AsanaError);
+
     try {
       const [userResult, parentResult, storiesResult] = await Promise.allSettled([
         asanaClient.get('users/me', { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${task}`, { token, objectPath: 'data' }),
-        asanaClient.get(`tasks/${task}/stories`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${task}`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`tasks/${task}/stories`, { token, objectPath: 'data' }),
       ]);
 
       const event = { ...mockData };

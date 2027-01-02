@@ -38,6 +38,36 @@
         "says": "The list of choices has at most the first 500 users; for another one, type its ID"
       }
     },
+    "active-directory": {
+      "getActiveDirectoryUserAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent users; for another one, type its ID"
+      },
+      "getActiveDirectoryGroupAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent groups; for another one, type its ID"
+      }
+    },
+    "airtable": {
+      "getAirtableRecordAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 records; for another one, type its ID"
+      },
+      "getAirtableBaseIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 bases; for another one, type its ID"
+      }
+    },
+    "asana": {
+      "getAsanaTaskIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 tasks; for another one, type its ID"
+      },
+      "getAsanaWorkspaceProjectIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 projects; for another one, type its ID"
+      }
+    },
     "attio": {
       "getAttioListApiSlugAllowedValues": {
         "limit": 500,
@@ -95,6 +125,10 @@
       }
     },
     "brevo": {
+      "(identifier)": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 contacts; for another one, type its ID"
+      },
       "getBrevoCompanyAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the first 1000 companies; for another one, type its ID"
@@ -102,6 +136,14 @@
       "getBrevoDealAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the first 1000 deals; for another one, type its ID"
+      },
+      "getBrevoFolderAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 folders; for another one, type its ID"
+      },
+      "getBrevoListAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 lists; for another one, type its ID"
       }
     },
     "business-central": {
@@ -142,6 +184,32 @@
       "getClickUpTaskIdAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 tasks; for another one, type its ID"
+      },
+      "getClickUpChannelIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 channels; for another one, type its ID"
+      },
+      "getClickUpDocumentIdAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 documents; for another one, type its ID"
+      }
+    },
+    "contentful": {
+      "getContentfulSpaceAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 spaces; for another one, type its ID"
+      },
+      "getContentfulContentTypeAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 content types; for another one, type its ID"
+      },
+      "getContentfulEntryAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent entries; for another one, type its ID"
+      },
+      "getContentfulAssetAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent assets; for another one, type its ID"
       }
     },
     "coppercrm": {
@@ -314,7 +382,8 @@
     },
     "hubspot": {
       "getHubspotListAllowedValues": {
-        "limit": 1000
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 lists; for another one, type its ID"
       }
     },
     "mautic": {
@@ -387,6 +456,20 @@
       "getOdooTransferAllowedValues": {
         "limit": 1000,
         "says": "The list of choices has at most the 1000 most recent transfers; for another one, type its ID"
+      }
+    },
+    "patreon": {
+      "getPatreonCampaignAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the 1000 most recent campaigns; for another one, type its ID"
+      },
+      "getPatreonMemberAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 members; for another one, type its ID"
+      },
+      "getPatreonPostAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 posts; for another one, type its ID"
       }
     },
     "quickbooks": {
@@ -463,6 +546,10 @@
       "getSendGridGlobalSuppressionAllowedValues": {
         "limit": 500,
         "says": "The list of choices has at most the first 500 addresses; for another one, type its ID"
+      },
+      "getSendGridTemplateAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 templates; for another one, type its ID"
       }
     },
     "sentry": {
@@ -519,6 +606,20 @@
         "says": "The list of choices has at most the first 500 orders; for another one, type its ID"
       }
     },
+    "youtube": {
+      "getYouTubeUserChannelsAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 channels; for another one, type its ID"
+      },
+      "getYouTubeUserPlaylistsAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 playlists; for another one, type its ID"
+      },
+      "getYouTubeUserVideosAllowedValues": {
+        "limit": 1000,
+        "says": "The list of choices has at most the first 1000 videos; for another one, type its ID"
+      }
+    },
     "zendesk": {
       "getCustomObjectAllowedValues": {
         "limit": 500,
@@ -532,54 +633,38 @@
       }
     }
   },
-  "open": {
-    "hubspot": ["get_list_records/listId"]
-  },
+  "open": {},
   "not_sent": {
     "survey-monkey/update_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "survey-monkey/delete_collector/survey_id": "it only chooses the list of the collectors; the address has the collector",
     "odoo/validate_transfer/quantities.product_id": "it finds the move of the transfer, and a product that is not in the transfer is refused",
     "active-campaign/remove_tag_from_contact/contact": "it only chooses the list of the tags",
     "facebook-pages/like_comment/post_id": "it only chooses the list of the comments; the address has the comment",
-    "facebook-pages/reply_to_comment/post_id": "it only chooses the list of the comments; the address has the comment"
+    "facebook-pages/reply_to_comment/post_id": "it only chooses the list of the comments; the address has the comment",
+    "contentful/archive_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/delete_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/publish_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/unpublish_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/update_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/get_entry/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "contentful/get_entry_with_replacement/content_type_id": "it only chooses the list of the entries; the address has the entry",
+    "asana/subtask_completed/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_comment_added/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_story_added/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_subtask_added/project": "it only chooses the list of the tasks; the request has the task",
+    "asana/task_tag_added/project": "it only chooses the list of the tasks; the request has the task"
   },
-  "first_page": {
-    "active-directory": [
-      "getActiveDirectoryGroupAllowedValues",
-      "getActiveDirectoryUserAllowedValues"
-    ],
-    "airtable": ["getAirtableBaseIdAllowedValues"],
-    "asana": ["getAsanaTaskIdAllowedValues", "getAsanaWorkspaceProjectIdAllowedValues"],
-    "brevo": ["getBrevoFolderAllowedValues", "getBrevoListAllowedValues"],
-    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
-    "clickup": ["getClickUpChannelIdAllowedValues", "getClickUpDocumentIdAllowedValues"],
-    "contentful": [
-      "getContentfulAssetAllowedValues",
-      "getContentfulContentTypeAllowedValues",
-      "getContentfulEntryAllowedValues",
-      "getContentfulSpaceAllowedValues"
-    ],
-    "patreon": ["getPatreonCampaignAllowedValues"],
-    "sendgrid": ["getSendGridTemplateAllowedValues"],
-    "youtube": [
-      "getYouTubeUserChannelsAllowedValues",
-      "getYouTubeUserPlaylistsAllowedValues",
-      "getYouTubeUserVideosAllowedValues"
-    ]
-  },
+  "first_page": {},
   "one_answer": {
     "active-campaign": ["getActiveCampaignContactTagAllowedValues"],
     "baserow": ["getBaserowTableAllowedValues", "getBaserowTableFieldNamesAllowedValues"],
+    "browse-ai": ["getBrowseAiRobotIdAllowedValues"],
     "clickup": ["getClickUpWorkspaceIdAllowedValues"]
   },
   "others": {
     "airtable": ["getAirtableTableFieldsAllowedValues", "getAirtableTableIdAllowedValues"],
     "bamboohr": ["getCompanyFileCategoriesAllowedValues", "getEmployeeFileCategoriesAllowedValues"],
-    "brevo": [
-      "(identifier)",
-      "getBrevoCompanyAttributesAllowedValues",
-      "getBrevoContactAttributesAllowedValues"
-    ],
+    "brevo": ["getBrevoCompanyAttributesAllowedValues", "getBrevoContactAttributesAllowedValues"],
     "clickup": [
       "getClickUpFolderIdAllowedValues",
       "getClickUpListIdAllowedValues",
@@ -642,5 +727,42 @@
     "webflow": ["getWebflowCollectionAllowedValues", "getWebflowSiteIdAllowedValues"],
     "youtube": ["getYouTubeCategoryAllowedValues"],
     "zohocrm": ["(module)"]
-  }
+  },
+  "optional_others": {
+    "active-campaign": [
+      "getActiveCampaignDealStageAllowedValues",
+      "getActiveCampaignGroupAllowedValues"
+    ],
+    "clickup": [
+      "getClickUpGroupIdAllowedValues",
+      "getClickUpTaskTypeAllowedValues",
+      "getClickUpWorkspaceMemberIdAllowedValues"
+    ],
+    "coppercrm": [
+      "getCopperCrmContactTypeAllowedValues",
+      "getCopperCrmCustomerSourceAllowedValues",
+      "getCopperCrmLeadStatusAllowedValues",
+      "getCopperCrmLossReasonAllowedValues",
+      "getCopperCrmPipelineAllowedValues",
+      "getCopperCrmPipelineStageAllowedValues"
+    ],
+    "helpscout": ["getHelpScoutFolderAllowedValues", "getHelpScoutUserAllowedValues"],
+    "odoo": [
+      "(fields)",
+      "getOdooActivityIdAllowedValues",
+      "getOdooCompanyAllowedValues",
+      "getOdooCountryIdAllowedValues",
+      "getOdooIndustryAllowedValues",
+      "getOdooLangIdAllowedValues",
+      "getOdooLostReasonIdAllowedValues",
+      "getOdooMarketingMediumAllowedValues",
+      "getOdooReceiptPickingTypeAllowedValues",
+      "getOdooStageIdAllowedValues",
+      "getOdooTeamIdAllowedValues"
+    ],
+    "quickbooks": ["getQuickbooksClassIdAllowedValues", "getQuickbooksTaxCodeIdAllowedValues"],
+    "todoist": ["getTodoistCollaboratorAllowedValues", "getTodoistLabelAllowedValues"],
+    "zohocrm": ["getZohoCRMTagsAllowedValues"]
+  },
+  "optional_open": {}
 }

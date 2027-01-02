@@ -51,9 +51,44 @@ When a data provider executes an async call, the dispatch order is:
 
 In direct mode an event function does not run in the catalogue's program: it holds its program for as long as it runs,
 so every other call of the catalogue would wait for it. `execAsyncValueArgs()` gives it a program of its own
-(`execEventFunctionDirect()`), made with `createProgramForPool()` in clone mode as a pooled program is. When the event
+(`execInOwnProgram()`), made with `createProgramForPool()` in clone mode as a pooled program is. When the event
 function ends, also by an error or a cancellation of the thread, the program is terminated, which ends a thread that
 still waits for it, and removed from the program map. Each running event function costs one program of its catalogue.
+
+The start of an event function waits until the function has been called, so that it can raise an error of the function.
+It never waits for a program that another thread can have, as its own caller can be that thread: the thread of the
+event function ends the start (`endEventStart()`) before it waits for a place in the in-process pool, with the lock of
+the pool held that decides that there is none, and before it runs the function in the catalogue's program. The maximum
+size of the pool counts for such a function as for any other, as it holds its program until it is stopped.
+
+A stop waits for the thread of the event function, so it ends the wait of this thread for a place: the caller of the
+stop can have the program. The waiting thread calls `_ts_event_stopped` with the lock of the pool held, which notes the
+pool in the provider and returns the stop flag, both under the lock of the provider. The stop sets the flag under the
+lock of the provider, gives this lock up, and wakes the threads that wait in the noted pool (`wake()`), for which it
+acquires the lock of the pool. So either the waiting thread sees the flag, or the stop finds the pool; and as the
+thread holds the lock of the pool from its check to its wait, the wake cannot come in between. Every woken thread
+checks its own condition again, so only the stopped one ends its wait. It takes no program, also if one is free at that
+moment, and wakes another waiting thread for it.
+
+In a direct call, an event function that waits for the catalogue's program is not woken by a stop: its wait ends when the
+program is free, normally when the function that has it waits for a promise. Only a function that does not give the
+program free, for example while it waits for code that it has called, makes this wait longer, up to the time limit of a
+call (30 minutes by default).
+
+Lock order: the lock of an in-process pool (`JavaScriptInProcessPool::m`) is acquired before that of a provider
+(`TypeScriptActionEventDataProvider::m`), as in `endEventStart()` and `_ts_event_stopped`. Code that holds the lock of a
+provider must give it up before it acquires that of a pool (`endProgramWait()`). `programs_lock` comes after the lock of
+a pool.
+
+Code that the function of an app calls keeps the program of this function until it returns, so it must not wait for a
+thread that can need the program. The updates and starts of a webhook trigger run one after the other (`update_lock`),
+and each can call a function of the app: such code gets `UPDATE-CONNECTION-ERROR` at once if another one is running
+(`lockForUpdate()`, `isCalledByApp()`), and nothing is changed.
+
+The function that removes a webhook at the service (`webhook_deregister`) gets such a program as well, until its call
+ends: the stop of a trigger does not wait for another call of the catalogue, such as the registration of an update that
+waits for the service. If no program can be made for it, or the pool's new programs do not have it, the call is made in
+the catalogue's program, with a warning, and waits there.
 
 An event function still runs in the catalogue's program, as before, if the pool's new programs cannot have it: its app
 was registered in the pool's program after the pool's initialization, and the pool is not the master catalogue's, or

@@ -15,3 +15,9 @@ export const optionalTypedId = (id: unknown, name: string): number | undefined =
 
   return typedId(id, name);
 };
+
+/** Checks an optional list of Help Scout IDs; undefined, null and '' stay unset, and an empty list stays one */
+export const optionalTypedIds = (ids: unknown, name: string): number[] | undefined =>
+  ids === undefined || ids === null || ids === ''
+    ? undefined
+    : (Array.isArray(ids) ? ids : [ids]).map((id) => typedId(id, name));

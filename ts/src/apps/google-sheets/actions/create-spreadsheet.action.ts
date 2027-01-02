@@ -5,7 +5,7 @@ import { createGoogleSheetsClient } from '../helpers/constants';
 import { quoteSheetTitle } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
 import { createGoogleDriveClient } from '../../google-drive/helpers/constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   title: {
@@ -43,14 +43,18 @@ const createSpreadsheet = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleSheetsError,
     });
 
-    const source_spreadsheet_id = obj?.source_spreadsheet_id;
+    const givenSource = obj?.source_spreadsheet_id;
     const headers = obj?.headers;
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);
 
-      if (source_spreadsheet_id) {
-        checkPathId(source_spreadsheet_id, 'source_spreadsheet_id', GoogleSheetsError);
+      if (givenSource) {
+        const source_spreadsheet_id = idText(
+          givenSource,
+          'source_spreadsheet_id',
+          GoogleSheetsError
+        );
         const driveClient = createGoogleDriveClient(token);
         const copyResponse = await driveClient.files.copy({
           fileId: source_spreadsheet_id,

@@ -117,8 +117,10 @@ function promiseState(promise) {
 // calls an async function with a timeout
 /* @param promise any value; a function will be called, and then any promise will be called with a timeout
    @param delay a timeout in milliseconds
+   @param onLimit called when the timeout is reached, if given; an error of it is ignored: when the caller has left the
+     call before, the function does not exist any more, and the program can be in use by another call
 */
-async function runWithTimeout(promise, delay) {
+async function runWithTimeout(promise, delay, onLimit) {
   if (typeof promise === 'function') {
     promise = promise();
   }
@@ -133,8 +135,14 @@ async function runWithTimeout(promise, delay) {
   // timeout variable to cancel the timeout in case the async function is faster
   let timeout;
   // get a promise to a cancelable timeout
-  let top = new Promise((_, reject) => (timeout = setTimeout(() => reject(new Error('Request timed out after ' +
-    delay + ' ms (the call time limit)')), delay)));
+  let top = new Promise((_, reject) => (timeout = setTimeout(() => {
+    try {
+      if (onLimit) onLimit();
+    } catch (e) {
+      // the caller has left the call
+    }
+    reject(new Error('Request timed out after ' + delay + ' ms (the call time limit)'));
+  }, delay)));
   // run the promise and cancel the timeout
   return Promise.race([
     promise,
@@ -1434,6 +1442,18 @@ class TsaiProcessState {
         static hash<string, JavaScriptProgramPool> app_pools;
     }
 
+    #! Returns @ref True if only the parse options of the code that stops an event provider limit it
+    /** For a stop only; see TenantActionRunner::isLimitedByOptions().  A provider can be deleted when the process ends,
+        after the state of the module: the answer is @ref False then.  A stop can be made without the answer, as it only
+        takes back what the provider has started, and gives the code no right: without the capability it is made with the
+        rights of the code, which can only refuse it.  A start and an update ask TenantActionRunner itself, which raises
+        an error if the state is gone
+    */
+    static bool isLimitedStop() {
+        *hash<string, code> functions = Internal;
+        return functions && functions.runnerIsLimitedByOptions();
+    }
+
     #! Adds unchecked implementations to @ref Internal; called by the classes that declare them
     /** @return True, for the static member that the caller initializes with the call
     */
@@ -2201,12 +2221,11 @@ class TsaiProcessState {
             return c;
         }
         string app = call.app;
-        string label = call.label;
         # the arguments: the context, the values to set (only for an update), the condition, and the options
         int cond = call.type == "update_records" ? 2 : 1;
         return auto sub (...) {
             TsaiProcessState::checkTableChange(app, argv[cond + 1].table, argv[cond]);
-            TsaiProcessState::spinBeforeCall(c, label);
+            TsaiProcessState::spinBeforeCall(c);
             return call_function_args(c, argv);
         };
     }
@@ -2216,14 +2235,15 @@ class TsaiProcessState {
         connection that was kept open for the next request, and a request on it fails.  It is one pass, which does not
         wait.
 
-        An error here is not an error of the call: it comes from work that an earlier call left in the program.  A
-        program that can't be used any more, and a cancellation of the thread, are reported by the call itself.
+        An error here is not an error of the call: it comes from work that was left in the program before it, by an
+        earlier call or by the load of the app.  It is logged as such, without the label or the data of the call that
+        is about to be made, which it does not belong to.  A program that can't be used any more, and a cancellation
+        of the thread, are reported by the call itself.
 
         @param c the function; nothing is done if it is no function of a JavaScript program, and if the thread is
         running code of its program already
-        @param label the label of the call for the log message
     */
-    static spinBeforeCall(code c, string label) {
+    static spinBeforeCall(code c) {
         try {
             JavaScriptProgram::spinFunctionOnce(c);
         } catch (hash<ExceptionInfo> ex) {
@@ -2236,8 +2256,8 @@ class TsaiProcessState {
             }
             if (ex.err != "STACK-LIMIT-EXCEEDED") {
                 try {
-                    TSAI::error("%y: ignored an exception raised before the call by work left in the program: %s",
-                        label, ex.err);
+                    TSAI::error("ignored an exception raised by work that was left in the program before this call: "
+                        "%s", ex.err);
                 } catch () {
                     # the call is made also when the message cannot be logged
                 }
@@ -2254,7 +2274,7 @@ class TsaiProcessState {
     static code guardCall(code c, string label) {
         return auto sub (...) {
             TenantActionRunner::refuseSandboxed("the function of an app's call");
-            TsaiProcessState::spinBeforeCall(c, label);
+            TsaiProcessState::spinBeforeCall(c);
             return call_function_args(c, argv);
         };
     }

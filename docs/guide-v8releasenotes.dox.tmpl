@@ -4,6 +4,14 @@
 
     @tableofcontents
 
+    @section v8_2_7 v8 Module Version 2.7
+    - new method @ref V8::JavaScriptProgram::isRunningInThread() "JavaScriptProgram::isRunningInThread()": tells if the
+      current thread runs code of the program, in which case it cannot wait for work of the program
+      (<a href="https://github.com/qoretechnologies/qore/issues/10433">issue 10433</a>)
+    - the error of a call that @ref V8::JavaScriptProgram::terminate() "JavaScriptProgram::terminate()" ends says that
+      the program was terminated
+    - this version comes with TypeScriptActionInterface 1.8
+
     @section v8_2_6 v8 Module Version 2.6
     - threads that wait to enter a program that another thread uses enter in the order in which they came; the wait
       ends when the thread is cancelled, its Program is interrupted, a sandbox limit is reached, the program is

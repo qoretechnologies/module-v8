@@ -5,6 +5,7 @@ import {
   TQoreGetAllowedValuesFunction,
 } from '@qoretechnologies/ts-toolkit';
 import { fetchHubspotAllowedValues } from './constants';
+import { apiPath } from '../../../global/helpers/path-id';
 
 type THubspotObject = {
   id: string;
@@ -47,7 +48,7 @@ export const getHubspotListObjectIdAllowedValues: TQoreGetAllowedValuesFunction<
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      path: `/crm/v3/lists/${listId}`,
+      path: apiPath`/crm/v3/lists/${listId}`,
     },
     {
       endpointId: 'Hubspot',

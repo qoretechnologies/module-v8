@@ -5,6 +5,7 @@ import { clickUpClient } from '../client';
 import { getClickUpDocumentIdAllowedValues } from '../helpers/get-document-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   workspace: {
@@ -17,6 +18,7 @@ const options = {
   document: {
     required: true,
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpDocumentIdAllowedValues,
   },
   name: {
@@ -60,9 +62,11 @@ const createDocumentPage = QoreAppCreator.createLocalizedAction<typeof options>(
 
     const { name, content, content_format, sub_title } = obj || {};
 
+    const documentId = typedId(document, 'document');
+
     try {
       return await clickUpClient.post(
-        clickUpClient.v3(apiPath`workspaces/${workspace}/docs/${document}/pages`),
+        clickUpClient.v3(apiPath`workspaces/${workspace}/docs/${documentId}/pages`),
         {
           ...(name && { name }),
           ...(content && { content }),

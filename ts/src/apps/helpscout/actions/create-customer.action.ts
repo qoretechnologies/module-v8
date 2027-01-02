@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { HELPSCOUT_APP_NAME, HelpScoutError } from '../constants';
 import { helpScoutApiClient } from '../helpers/constants';
 import { getHelpScoutOrganizationAllowedValues } from '../helpers/get-organization-allowed-values';
+import { optionalTypedId } from '../helpers/typed-id';
 
 const action = 'create_customer';
 
@@ -75,6 +76,7 @@ const options = {
     type: 'integer',
     required: false,
     get_allowed_values: getHelpScoutOrganizationAllowedValues,
+    allowed_values_creatable: true,
   },
   location: {
     type: 'string',
@@ -129,13 +131,14 @@ const createHelpScoutCustomer = QoreAppCreator.createLocalizedAction<typeof opti
       gender,
       age,
     } = obj || {};
+    const checkedOrganizationId = optionalTypedId(organizationId, 'organizationId');
 
     try {
       const body: Record<string, any> = {
         ...(firstName && { firstName }),
         ...(lastName && { lastName }),
         ...(jobTitle && { jobTitle }),
-        ...(organizationId && { organizationId }),
+        ...(checkedOrganizationId && { organizationId: checkedOrganizationId }),
         ...(location && { location }),
         ...(background && { background }),
         ...(gender && { gender }),

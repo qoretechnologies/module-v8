@@ -50,6 +50,7 @@ const options = {
   },
   assignee_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmUserAllowedValues,
   },
   contact_type_id: {
@@ -175,7 +176,7 @@ const UpdateCompany = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const baseFields = withTypedIds<Record<string, any>>(
       omit(obj, ['custom_fields', 'company_id']),
-      ['primary_contact_id']
+      ['assignee_id', 'primary_contact_id']
     );
 
     const body = {

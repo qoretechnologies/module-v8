@@ -52,12 +52,14 @@ const YouTubeAppEn = {
         playlistId: {
           displayName: 'Playlist ID',
           shortDesc: 'The ID of the playlist to add the video to',
-          longDesc: 'The unique identifier of the YouTube playlist where the video will be added',
+          longDesc:
+            'The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist',
         },
         videoId: {
           displayName: 'Video ID',
           shortDesc: 'The ID of the video to add to the playlist',
-          longDesc: 'The unique identifier of the YouTube video to be added to the playlist',
+          longDesc:
+            'The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video',
         },
         position: {
           displayName: 'Position',
@@ -223,7 +225,8 @@ const YouTubeAppEn = {
         channel: {
           displayName: 'Channel',
           shortDesc: 'The channel to get analytics for',
-          longDesc: 'The YouTube channel ID to retrieve analytics data for',
+          longDesc:
+            'The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID',
         },
         maxResults: {
           displayName: 'Maximum results',
@@ -268,7 +271,8 @@ const YouTubeAppEn = {
         videoId: {
           displayName: 'Video ID',
           shortDesc: 'The ID of the video to get comments for',
-          longDesc: 'The unique identifier of the YouTube video to retrieve comments from',
+          longDesc:
+            'The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID',
         },
         order: {
           displayName: 'Sort order',
@@ -350,7 +354,8 @@ const YouTubeAppEn = {
         video: {
           displayName: 'Video',
           shortDesc: 'The video to update',
-          longDesc: 'The YouTube video to update',
+          longDesc:
+            'The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video',
         },
         category: {
           displayName: 'Category',
@@ -443,7 +448,8 @@ const YouTubeAppEn = {
         channel: {
           displayName: 'Channel',
           shortDesc: 'The YouTube channel to monitor',
-          longDesc: 'Select the YouTube channel to monitor for new video uploads',
+          longDesc:
+            'Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID',
         },
       },
     },
@@ -462,7 +468,7 @@ const YouTubeAppEn = {
           displayName: 'Channel',
           shortDesc: 'The YouTube channel to monitor for livestreams',
           longDesc:
-            'Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.',
+            'Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.',
         },
       },
     },
@@ -502,7 +508,8 @@ const YouTubeAppEn = {
         video: {
           displayName: 'Video',
           shortDesc: 'The YouTube video to monitor for comments',
-          longDesc: 'Select the YouTube video to monitor for new comments',
+          longDesc:
+            'Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID',
         },
       },
     },

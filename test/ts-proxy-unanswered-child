@@ -3,8 +3,9 @@
 # Copyright 2026 Qore Technologies, s.r.o.
 # SPDX-License-Identifier: MIT
 #
-# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest and ts-proxy-restart-cancel.qtest, which install it
-# as "ts-proxy" in a directory of their own: it answers each command as TS_PROXY_UNANSWERED_MODE says
+# Stands for the ts-proxy child process in ts-proxy-unanswered.qtest, ts-proxy-restart-cancel.qtest and
+# ts-proxy-first-message.qtest, which install it as "ts-proxy" in a directory of their own: it answers each command as
+# TS_PROXY_UNANSWERED_MODE says
 %modern
 %requires yaml
 %requires TypeScriptProxy
@@ -22,13 +23,52 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
         }
         string path = (map regex_subst($1, "^-s=", ""), ARGV, $1 =~ /^-s=/)[0];
         s.connectUNIX(path);
-        sendString(makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()}));
+        string start = makeSend(CC_STARTED, {"pkey": getenv("TS_PROXY_PROCESS_KEY"), "pid": getpid()});
+        if (mode =~ /^start-late/) {
+            # tells when it has connected, and sends its start message, or the rest of it, when it is told to
+            if (mode == "start-late-part") {
+                s.sendi8(start.size());
+                s.send(start.substr(0, 10));
+            }
+            {
+                File f();
+                f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                f.write("1");
+            }
+            ReadOnlyFile release(getenv("TS_PROXY_UNANSWERED_RELEASE"));
+            release.read(1);
+            if (mode == "start-late-part") {
+                # a status message follows in the same send
+                string status = makeSend(CC_STATUS, {"info": "status"});
+                s.send(binary(start.substr(10)) + parse_hex_string(sprintf("%016x", status.size())) + binary(status));
+            }
+        }
+        if (mode != "start-late-part") {
+            sendString(start);
+        }
         *string log = getenv("TS_PROXY_UNANSWERED_LOG");
         if (mode == "end-unread" && !ReadOnlyFile::readTextFile(log).val()) {
             # ends when a command has arrived, without reading it
             s.isDataAvailable(60s);
             writeLog(log, "UNREAD");
             exit(0);
+        }
+        if (mode =~ /^status-unread/) {
+            # ends after a part of a status message, when the complete command has arrived, without reading it: the
+            # parent sends the size of a command, and then its text at once
+            s.recvi8(60s);
+            s.isDataAvailable(60s);
+            s.sendi8(100);
+            s.send("cmd: ");
+            if (mode == "status-unread-late") {
+                usleep(2s);
+            }
+            writeLog(log, "UNREAD");
+            exit(0);
+        }
+        if (mode == "never-read") {
+            # reads no command and stays; it is ended by the parent
+            new Queue().get();
         }
         while (True) {
             hash<auto> h = getCommand(-1);
@@ -78,6 +118,17 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 s.send(msg.substr(0, 10));
                 usleep(2s);
                 s.send(msg.substr(10));
+            } else if (mode == "part" || mode == "part-ready") {
+                # sends a part of the answer, tells it, and stays; it is ended by the parent
+                s.sendi8(100);
+                s.send("cmd: ");
+                writeLog(log, "PART");
+                if (mode == "part-ready") {
+                    File f();
+                    f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                    f.write("1");
+                }
+                new Queue().get();
             } else if (mode == "slow") {
                 # the answer arrives in two parts
                 string msg = make_yaml(reply);
@@ -87,6 +138,15 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
                 s.send(msg.substr(10));
                 continue;
             } else if (mode == "end" || (mode == "end-once" && count < 2)) {
+                exit(0);
+            } else if (mode == "act-unread" || mode == "act-read") {
+                # has run the call and does not answer: ends when the next command arrives, without reading it, or tells
+                # what it was
+                File f();
+                f.open2(getenv("TS_PROXY_UNANSWERED_READY"), O_WRONLY);
+                f.write("1");
+                bool data = s.isDataAvailable(60s);
+                writeLog(log, !data ? "NOTHING" : (mode == "act-unread" ? "UNREAD" : getCommand(-1).cmd));
                 exit(0);
             } else if (mode == "wrong") {
                 --reply.no;
@@ -98,7 +158,11 @@ class Child inherits TypeScriptProxy::TypeScriptProxy {
             } else if (mode == "garbage") {
                 sendString("[");
                 continue;
-            } else if (mode == "silent-records" && h.cmd == PC_GET_RECORDS) {
+            } else if (mode == "no-answer" || (mode == "silent-records" && h.cmd == PC_GET_RECORDS)) {
+                continue;
+            } else if (mode == "silent-output") {
+                # tells in the output, which the parent logs while it waits, that the command has arrived
+                stdout.print("the command has arrived\n");
                 continue;
             } else if (mode == "silent") {
                 # tells the test that the command has arrived

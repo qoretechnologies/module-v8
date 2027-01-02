@@ -5,24 +5,24 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { GoogleSheetsError } from '../constants';
 import { createGoogleSheetsClient } from './constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getGoogleSheetIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context) => {
   const token = context?.conn_opts?.token;
-  const spreadsheetId = context?.opts?.spreadsheet_id || context?.opts?.source_spreadsheet_id;
+  const givenId = context?.opts?.spreadsheet_id || context?.opts?.source_spreadsheet_id;
 
   if (!token) {
     throw new GoogleSheetsError('Authentication token is required to get sheet IDs');
   }
 
-  if (!spreadsheetId) {
+  if (!givenId) {
     throw new GoogleSheetsError('Spreadsheet ID is required to get sheet IDs');
   }
-  checkPathId(
-    spreadsheetId,
+  const spreadsheetId = idText(
+    givenId,
     context?.opts?.spreadsheet_id ? 'spreadsheet_id' : 'source_spreadsheet_id',
     GoogleSheetsError
   );

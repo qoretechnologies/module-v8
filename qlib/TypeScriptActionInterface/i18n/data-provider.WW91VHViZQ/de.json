@@ -360,8 +360,8 @@
           "message": "Die ID der Playlist, zu der das Video hinzugefügt werden soll"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cGxheWxpc3RJZA.desc": {
-          "source": "The unique identifier of the YouTube playlist where the video will be added",
-          "message": "Die eindeutige Kennung der YouTube-Playlist, zu der das Video hinzugefügt wird"
+          "source": "The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist",
+          "message": "Die eindeutige Kennung der YouTube-Playlist, zu der das Video hinzugefügt wird. Zur Auswahl stehen höchstens die ersten 1000 Playlists; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Playlist treffen"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.display_name": {
           "source": "Video ID",
@@ -372,8 +372,8 @@
           "message": "Die ID des Videos, das zur Playlist hinzugefügt werden soll"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to be added to the playlist",
-          "message": "Die eindeutige Kennung des YouTube-Videos, das zur Playlist hinzugefügt werden soll"
+          "source": "The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "Die eindeutige Kennung des YouTube-Videos, das zur Playlist hinzugefügt werden soll. Zur Auswahl stehen höchstens die ersten 1000 Videos; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Video treffen"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cG9zaXRpb24.display_name": {
           "source": "Position",
@@ -940,8 +940,8 @@
           "message": "Der Kanal, für den Analytics-Daten abgerufen werden sollen"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.Y2hhbm5lbA.desc": {
-          "source": "The YouTube channel ID to retrieve analytics data for",
-          "message": "Die YouTube-Kanal-ID, für die Analytics-Daten abgerufen werden sollen"
+          "source": "The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "Die YouTube-Kanal-ID, für die Analytics-Daten abgerufen werden sollen. Zur Auswahl stehen höchstens die ersten 1000 Kanäle; geben Sie für einen anderen dessen ID ein"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.bWF4UmVzdWx0cw.display_name": {
           "source": "Maximum results",
@@ -1060,8 +1060,8 @@
           "message": "Die ID des Videos, für das Kommentare abgerufen werden sollen"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to retrieve comments from",
-          "message": "Die eindeutige Kennung des YouTube-Videos, aus dem Kommentare abgerufen werden sollen"
+          "source": "The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "Die eindeutige Kennung des YouTube-Videos, aus dem Kommentare abgerufen werden sollen. Zur Auswahl stehen höchstens die ersten 1000 Videos; geben Sie für ein anderes dessen ID ein"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.b3JkZXI.display_name": {
           "source": "Sort order",
@@ -1244,8 +1244,8 @@
           "message": "Das zu aktualisierende Video"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.desc": {
-          "source": "The YouTube video to update",
-          "message": "Das zu aktualisierende YouTube-Video"
+          "source": "The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "Das zu aktualisierende YouTube-Video. Zur Auswahl stehen höchstens die ersten 1000 Videos; geben Sie für ein anderes dessen ID ein. Prüfen Sie die ID: Eine falsche kann ein anderes Video treffen"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Y2F0ZWdvcnk.display_name": {
           "source": "Category",
@@ -1592,8 +1592,8 @@
           "message": "Das YouTube-Video, das auf Kommentare überwacht werden soll"
         },
         "app.WW91VHViZQ.action.bmV3X3ZpZGVvX2NvbW1lbnQ.option.dmlkZW8.desc": {
-          "source": "Select the YouTube video to monitor for new comments",
-          "message": "Wählen Sie das YouTube-Video aus, das auf neue Kommentare überwacht werden soll"
+          "source": "Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "Wählen Sie das YouTube-Video aus, das auf neue Kommentare überwacht werden soll. Zur Auswahl stehen höchstens die ersten 1000 Videos; geben Sie für ein anderes dessen ID ein"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.display_name": {
           "source": "New channel video",
@@ -1616,8 +1616,8 @@
           "message": "Der zu überwachende YouTube-Kanal"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbA.desc": {
-          "source": "Select the YouTube channel to monitor for new video uploads",
-          "message": "Wählen Sie den YouTube-Kanal aus, der auf neue Video-Uploads überwacht werden soll"
+          "source": "Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "Wählen Sie den YouTube-Kanal aus, der auf neue Video-Uploads überwacht werden soll. Zur Auswahl stehen höchstens die ersten 1000 Kanäle; geben Sie für einen anderen dessen ID ein"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",
@@ -1676,8 +1676,8 @@
           "message": "Der YouTube-Kanal, der auf Livestreams überwacht werden soll"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbA.desc": {
-          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.",
-          "message": "Livestreams optional nach einem bestimmten Kanal filtern. Leer lassen, um alle Livestreams zu überwachen."
+          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.",
+          "message": "Livestreams optional nach einem bestimmten Kanal filtern. Leer lassen, um alle Livestreams zu überwachen. Zur Auswahl stehen höchstens die ersten 1000 Kanäle; geben Sie für einen anderen dessen ID ein."
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",

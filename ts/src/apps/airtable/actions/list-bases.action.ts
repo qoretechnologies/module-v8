@@ -39,6 +39,7 @@ const listBases = QoreAppCreator.createLocalizedAction<typeof options>({
           headers: {
             Authorization: `Bearer ${token}`,
           },
+          ...(obj?.offset && { params: { offset: obj.offset } }),
         },
         {
           url: 'https://api.airtable.com',

@@ -11,6 +11,7 @@
 %requires v8
 %requires ConnectionProvider
 %requires DataProvider
+%requires FsUtil
 %requires Logger
 %requires TypeScriptActionInterface
 %requires reflection
@@ -51,6 +52,9 @@ class HoldingServer {
 
     private {
         Socket listener();
+        #! for a server with TLS
+        *SSLCertificate cert;
+        *SSLPrivateKey key;
         Counter running();
         Mutex lck();
         Condition cond();
@@ -69,7 +73,10 @@ class HoldingServer {
         hash<string, int> gone_from;
     }
 
-    constructor() {
+    #! creates a server, with TLS if a certificate and its key are given
+    constructor(*SSLCertificate cert, *SSLPrivateKey key) {
+        self.cert = cert;
+        self.key = key;
         listener.bindINET("127.0.0.1", 0, True);
         listener.listen();
         port = listener.getSocketInfo().port;
@@ -158,6 +165,11 @@ class HoldingServer {
         on_exit running.dec();
         on_exit s.close();
         try {
+            if (cert) {
+                s.setCertificate(cert);
+                s.setPrivateKey(key);
+                s.upgradeServerToSSL(10s);
+            }
             hash<auto> h = s.readHTTPHeader(10s);
             int size = h."content-length".toInt();
             for (int left = size; left > 0; ) {
@@ -383,6 +395,8 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         addTestCase("the limits of a tenant and of the process", \totalsTest());
         addTestCase("a request that outlives its time limit counts until it has ended", \timeoutTest());
         addTestCase("a request ends with its call, however long the server sends", \dripTest());
+        addTestCase("a request with TLS ends with its call, however long the server sends", \dripTlsTest());
+        addTestCase("a request of a program that is built has the longest time of a call", \dripBuildTest());
         addTestCase("a cancelled thread gives the body back", \cancelTest());
         # the time that a request may take to end is far below its own limit: 10 minutes for http, 60 seconds for
         # fetch()
@@ -729,6 +743,53 @@ public class RequestBodyTotalsTest inherits QUnit::Test {
         # the runner closes the connection: neither the server nor the request's own limit ends it before this wait does
         server.waitGone();
         assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    dripTlsTest() {
+        string pem = backquote("openssl req -config /dev/null -x509 -newkey rsa:2048 -keyout /dev/stdout "
+            "-out /dev/stdout -days 1 -nodes -subj /CN=service -addext subjectAltName=IP:127.0.0.1 2>/dev/null");
+        string cert = (pem =~ x/(-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----)/)[0] + "\n";
+        HoldingServer tls(new SSLCertificate(cert), new SSLPrivateKey(
+            (pem =~ x/(-----BEGIN PRIVATE KEY-----[\s\S]+?-----END PRIVATE KEY-----)/)[0]));
+        on_exit tls.stop();
+        string url = sprintf("https://127.0.0.1:%d", tls.port);
+        code call = auto sub (string path, timeout to) {
+            return TenantActionRunner::exec(<TsTenantContext>{"tenant": "a", "timeout": to,
+                "conn_opts": {"url": url, "ssl_pinned_cert": cert}}, App, "send",
+                {"url": url + path, "way": "send, held", "size": Body});
+        };
+        # the certificate is accepted: the end below is not that of the TLS handshake
+        assertEq(200, call("/now", 60s));
+        assertEq(Body, tls.takeBytes());
+        checkTimeout(new BackgroundCall(auto sub () { return call("/drip", 2s); }).wait());
+        # the runner closes the connection
+        tls.waitGone();
+        assertEq(NoUsage, TenantActionRunner::getRequestBodyUsage());
+    }
+
+    #! The app's code makes a request while its program is built, for no call: no end of a call ends it
+    dripBuildTest() {
+        TmpDir dir();
+        string path = dir.path + DirSep + "request-body-totals.js";
+        {
+            File f();
+            f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+            f.write(replace(ReadOnlyFile::readTextFile(script), "%BUILD_URL%",
+                sprintf("http://127.0.0.1:%d/drip", server.port)));
+        }
+        # the programs of the tenants run the copy; the host's own program has no address and makes no request
+        TenantActionRunner::setCatalogue(path, (dir.path,), pool);
+        on_exit TenantActionRunner::setCatalogue(script, (get_script_dir(),), pool);
+        hash<TsTenantLimits> lim = Limits;
+        lim.max_timeout = 5s;
+        TenantActionRunner::setTenantLimits(lim);
+        # a tenant without a program
+        BackgroundCall c = start("build", "built", "/now", 0);
+        # the runner closes the connection: neither the server nor the limit of a quiet connection ends the request
+        server.waitGone();
+        hash<auto> rv = c.wait();
+        assertEq(NOTHING, rv.err, rv.desc);
+        assertRegex("the longest time of a call", rv.result);
     }
 
     cancelTest() {

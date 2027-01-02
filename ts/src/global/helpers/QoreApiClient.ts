@@ -693,7 +693,7 @@ export abstract class QoreApiClient {
    * ```typescript
    * // Page-based (HelpScout)
    * protected hasMorePages(response: any, currentParams: any): boolean {
-   *   const totalPages = get(response, 'page.total_pages');
+   *   const totalPages = get(response, 'page.totalPages');
    *   const currentPage = currentParams.page || 1;
    *   return currentPage < totalPages;
    * }

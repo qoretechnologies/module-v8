@@ -612,8 +612,8 @@
           "message": "Documento de destino"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to add the page to",
-          "message": "El documento de ClickUp al que se añadirá la página"
+          "source": "The ClickUp document to add the page to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document",
+          "message": "El documento de ClickUp al que se añadirá la página. Las opciones incluyen como máximo los primeros 1000 documentos; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro documento"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.bmFtZQ.display_name": {
           "source": "Page name",
@@ -1356,8 +1356,8 @@
           "message": "Documento de destino"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to retrieve",
-          "message": "El documento de ClickUp que se va a recuperar"
+          "source": "The ClickUp document to retrieve. The list of choices has at most the first 1000 documents; for another one, type its ID",
+          "message": "El documento de ClickUp que se va a recuperar. Las opciones incluyen como máximo los primeros 1000 documentos; para otro, escriba su ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2ZvbGRlcg.display_name": {
           "source": "Get folder",
@@ -2216,8 +2216,8 @@
           "message": "Canal de destino"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.Y2hhbm5lbA.desc": {
-          "source": "The ClickUp channel to send the message to",
-          "message": "El canal de ClickUp al que enviar el mensaje"
+          "source": "The ClickUp channel to send the message to. The list of choices has at most the first 1000 channels; for another one, type its ID. Check it: a wrong ID can hit another channel",
+          "message": "El canal de ClickUp al que enviar el mensaje. Las opciones incluyen como máximo los primeros 1000 canales; para otro, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otro canal"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.YXNzaWduZWU.display_name": {
           "source": "Assignee",

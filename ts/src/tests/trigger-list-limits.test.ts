@@ -101,7 +101,7 @@ const ANSWERS: [RegExp, unknown][] = [
 /** Values that need a form of their own; all others are a text. */
 const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   'BigMl.new_resource': { opts: { tags: ['a'] } },
-  'Brevo.new_deal': { opts: { linkedCompaniesId: ['a'], linkedContactsId: ['a'] } },
+  'Brevo.new_deal': { opts: { linkedCompaniesId: ['a'], linkedContactsId: [7] } },
   'FacebookPages.new_post': { opts: { fields: ['id'] } },
   'FacebookPages.new_post_comment': { opts: { fields: ['id'] } },
   'Firestore.new_document': { opts: { filters: undefined, order_by: undefined } },
@@ -130,7 +130,8 @@ const VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
 };
 const APP_VALUES: Record<string, { conn_opts?: TValues; opts?: TValues }> = {
   AmazonSQS: { opts: { max_messages: 10, wait_time_seconds: 1 } },
-  Odoo: { opts: { partner_id: 7 } },
+  Brevo: { opts: { linkedContactsId: 7, listIds: [7] } },
+  Odoo: { opts: { partner_id: 7, user_id: 8, tag_ids: [9] } },
   Quickbooks: { conn_opts: { instance_type: 'quickbooks' } },
   Shopify: { conn_opts: { shop: 'fixture.myshopify.com' } },
   Twilio: { conn_opts: { username: 'ACfixture', account_sid: 'ACfixture' } },

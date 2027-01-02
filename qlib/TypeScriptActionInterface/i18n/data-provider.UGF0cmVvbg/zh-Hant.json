@@ -396,8 +396,8 @@
           "message": "要從中擷取成員的活動 ID"
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose members you want to retrieve. This is a required field.",
-          "message": "選取您要擷取其成員的活動。此為必填欄位。"
+          "source": "Select the campaign whose members you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "選取您要擷取其成員的活動。此為必填欄位。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -444,8 +444,8 @@
           "message": "要取得的行銷活動 ID"
         },
         "app.UGF0cmVvbg.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to get detailed information about. This is a required field.",
-          "message": "選取您要取得詳細資訊的專案。此為必填欄位。"
+          "source": "Select the campaign you want to get detailed information about. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "選取您要取得詳細資訊的專案。此為必填欄位。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.display_name": {
           "source": "Get member",
@@ -468,8 +468,8 @@
           "message": "用來篩選成員的專案"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching.",
-          "message": "可選擇選取專案以篩選成員選項。這有助於在搜尋時縮小成員清單範圍。"
+          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "可選擇選取專案以篩選成員選項。這有助於在搜尋時縮小成員清單範圍。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -480,8 +480,8 @@
           "message": "要擷取的成員 ID"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field.",
-          "message": "選取或輸入您要擷取其詳細資訊的成員 (贊助人) ID。此為必填欄位。"
+          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 members; for another one, type its ID.",
+          "message": "選取或輸入您要擷取其詳細資訊的成員 (贊助人) ID。此為必填欄位。選項最多包含前 1000 位成員；如需其他成員，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.display_name": {
           "source": "List posts",
@@ -504,8 +504,8 @@
           "message": "要從中擷取貼文的活動 ID"
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose posts you want to retrieve. This is a required field.",
-          "message": "選取您要擷取其貼文的活動。此為必填欄位。"
+          "source": "Select the campaign whose posts you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "選取您要擷取其貼文的活動。此為必填欄位。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -552,8 +552,8 @@
           "message": "用來篩選貼文的專案"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching.",
-          "message": "可選擇選取專案以篩選貼文選項。這有助於在搜尋時縮小貼文清單範圍。"
+          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "可選擇選取專案以篩選貼文選項。這有助於在搜尋時縮小貼文清單範圍。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.display_name": {
           "source": "Post ID",
@@ -564,8 +564,8 @@
           "message": "要擷取的貼文 ID"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.desc": {
-          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field.",
-          "message": "選取或輸入您要擷取其詳細資訊的貼文 ID。此為必填欄位。"
+          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 posts; for another one, type its ID.",
+          "message": "選取或輸入您要擷取其詳細資訊的貼文 ID。此為必填欄位。選項最多包含前 1000 則貼文；如需其他貼文，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.display_name": {
           "source": "Pledge event",
@@ -588,8 +588,8 @@
           "message": "要監控贊助事件的活動"
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field.",
-          "message": "選取您要監控贊助相關事件的活動。此為必填欄位。"
+          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "選取您要監控贊助相關事件的活動。此為必填欄位。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -648,8 +648,8 @@
           "message": "要監控成員事件的活動"
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for member-related events. This is a required field.",
-          "message": "選取您要監控成員相關事件的活動。此為必填欄位。"
+          "source": "Select the campaign you want to monitor for member-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "選取您要監控成員相關事件的活動。此為必填欄位。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -708,8 +708,8 @@
           "message": "要監控貼文事件的活動"
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for post-related events. This is a required field.",
-          "message": "選取您要監控貼文相關事件的活動。此為必填欄位。"
+          "source": "Select the campaign you want to monitor for post-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "選取您要監控貼文相關事件的活動。此為必填欄位。選項最多包含最近的 1000 個行銷活動；如需其他行銷活動，請輸入其 ID。"
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",

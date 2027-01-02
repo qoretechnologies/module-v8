@@ -396,8 +396,8 @@
           "message": "Die ID der Kampagne, von der Mitglieder abgerufen werden sollen"
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose members you want to retrieve. This is a required field.",
-          "message": "Wählen Sie die Kampagne aus, deren Mitglieder Sie abrufen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select the campaign whose members you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie die Kampagne aus, deren Mitglieder Sie abrufen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.bGlzdF9jYW1wYWlnbl9tZW1iZXJz.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -444,8 +444,8 @@
           "message": "Die ID der abzurufenden Kampagne"
         },
         "app.UGF0cmVvbg.action.Z2V0X2NhbXBhaWdu.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to get detailed information about. This is a required field.",
-          "message": "Wählen Sie die Kampagne aus, zu der Sie detaillierte Informationen abrufen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select the campaign you want to get detailed information about. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie die Kampagne aus, zu der Sie detaillierte Informationen abrufen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.display_name": {
           "source": "Get member",
@@ -468,8 +468,8 @@
           "message": "Die Kampagne, nach der Mitglieder gefiltert werden sollen"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching.",
-          "message": "Wählen Sie optional eine Kampagne aus, um die Mitgliederauswahl zu filtern. Dies hilft, die Mitgliederliste bei der Suche einzugrenzen."
+          "source": "Optionally select a campaign to filter the member selection. This helps narrow down the member list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie optional eine Kampagne aus, um die Mitgliederauswahl zu filtern. Dies hilft, die Mitgliederliste bei der Suche einzugrenzen. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.display_name": {
           "source": "Member ID",
@@ -480,8 +480,8 @@
           "message": "Die ID des abzurufenden Mitglieds"
         },
         "app.UGF0cmVvbg.action.Z2V0X21lbWJlcg.option.bWVtYmVySWQ.desc": {
-          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field.",
-          "message": "Wählen Sie die ID des Mitglieds (Patrons) aus oder geben Sie sie ein, dessen Details Sie abrufen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select or enter the ID of the member (patron) whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 members; for another one, type its ID.",
+          "message": "Wählen Sie die ID des Mitglieds (Patrons) aus oder geben Sie sie ein, dessen Details Sie abrufen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die ersten 1000 Mitglieder; geben Sie für ein anderes dessen ID ein."
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.display_name": {
           "source": "List posts",
@@ -504,8 +504,8 @@
           "message": "Die ID der Kampagne, von der Beiträge abgerufen werden sollen"
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign whose posts you want to retrieve. This is a required field.",
-          "message": "Wählen Sie die Kampagne aus, deren Beiträge Sie abrufen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select the campaign whose posts you want to retrieve. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie die Kampagne aus, deren Beiträge Sie abrufen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.bGlzdF9wb3N0cw.option.Y291bnQ.display_name": {
           "source": "Count",
@@ -552,8 +552,8 @@
           "message": "Die Kampagne, nach der Beiträge gefiltert werden sollen"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching.",
-          "message": "Wählen Sie optional eine Kampagne aus, um die Beitragsauswahl zu filtern. Dies hilft, die Beitragsliste bei der Suche einzugrenzen."
+          "source": "Optionally select a campaign to filter the post selection. This helps narrow down the post list when searching. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie optional eine Kampagne aus, um die Beitragsauswahl zu filtern. Dies hilft, die Beitragsliste bei der Suche einzugrenzen. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.display_name": {
           "source": "Post ID",
@@ -564,8 +564,8 @@
           "message": "Die ID des abzurufenden Beitrags"
         },
         "app.UGF0cmVvbg.action.Z2V0X3Bvc3Q.option.cG9zdElk.desc": {
-          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field.",
-          "message": "Wählen Sie die ID des Beitrags aus oder geben Sie sie ein, dessen Details Sie abrufen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select or enter the ID of the post whose details you want to retrieve. This is a required field. The list of choices has at most the first 1000 posts; for another one, type its ID.",
+          "message": "Wählen Sie die ID des Beitrags aus oder geben Sie sie ein, dessen Details Sie abrufen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die ersten 1000 Beiträge; geben Sie für einen anderen dessen ID ein."
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.display_name": {
           "source": "Pledge event",
@@ -588,8 +588,8 @@
           "message": "Die auf Pledge-Ereignisse zu überwachende Kampagne"
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field.",
-          "message": "Wählen Sie die Kampagne aus, die Sie auf pledge-bezogene Ereignisse überwachen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select the campaign you want to monitor for pledge-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie die Kampagne aus, die Sie auf pledge-bezogene Ereignisse überwachen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.cGxlZGdlX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -648,8 +648,8 @@
           "message": "Die auf Mitgliederereignisse zu überwachende Kampagne"
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for member-related events. This is a required field.",
-          "message": "Wählen Sie die Kampagne aus, die Sie auf mitgliederbezogene Ereignisse überwachen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select the campaign you want to monitor for member-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie die Kampagne aus, die Sie auf mitgliederbezogene Ereignisse überwachen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.bWVtYmVyX3RyaWdnZXI.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",
@@ -708,8 +708,8 @@
           "message": "Die auf Beitragsereignisse zu überwachende Kampagne"
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.Y2FtcGFpZ25JZA.desc": {
-          "source": "Select the campaign you want to monitor for post-related events. This is a required field.",
-          "message": "Wählen Sie die Kampagne aus, die Sie auf beitragsbezogene Ereignisse überwachen möchten. Dies ist ein Pflichtfeld."
+          "source": "Select the campaign you want to monitor for post-related events. This is a required field. The list of choices has at most the 1000 most recent campaigns; for another one, type its ID.",
+          "message": "Wählen Sie die Kampagne aus, die Sie auf beitragsbezogene Ereignisse überwachen möchten. Dies ist ein Pflichtfeld. Zur Auswahl stehen höchstens die 1000 neuesten Kampagnen; geben Sie für eine andere deren ID ein."
         },
         "app.UGF0cmVvbg.action.cG9zdF90cmlnZ2Vy.option.dHJpZ2dlcg.display_name": {
           "source": "Trigger event",

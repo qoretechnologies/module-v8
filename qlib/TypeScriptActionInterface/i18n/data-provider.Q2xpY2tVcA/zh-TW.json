@@ -612,8 +612,8 @@
           "message": "目標文件"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to add the page to",
-          "message": "要新增頁面的 ClickUp 文件"
+          "source": "The ClickUp document to add the page to. The list of choices has at most the first 1000 documents; for another one, type its ID. Check it: a wrong ID can hit another document",
+          "message": "要新增頁面的 ClickUp 文件。選項最多包含前 1000 份文件；如需其他文件，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他文件"
         },
         "app.Q2xpY2tVcA.action.Y3JlYXRlX2RvY3VtZW50X3BhZ2U.option.bmFtZQ.display_name": {
           "source": "Page name",
@@ -1356,8 +1356,8 @@
           "message": "目標文件"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2RvY3VtZW50.option.ZG9jdW1lbnQ.desc": {
-          "source": "The ClickUp document to retrieve",
-          "message": "要檢索的 ClickUp 文件"
+          "source": "The ClickUp document to retrieve. The list of choices has at most the first 1000 documents; for another one, type its ID",
+          "message": "要檢索的 ClickUp 文件。選項最多包含前 1000 份文件；如需其他文件，請輸入其 ID"
         },
         "app.Q2xpY2tVcA.action.Z2V0X2ZvbGRlcg.display_name": {
           "source": "Get folder",
@@ -2216,8 +2216,8 @@
           "message": "目標頻道"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.Y2hhbm5lbA.desc": {
-          "source": "The ClickUp channel to send the message to",
-          "message": "要發送訊息至的 ClickUp 頻道"
+          "source": "The ClickUp channel to send the message to. The list of choices has at most the first 1000 channels; for another one, type its ID. Check it: a wrong ID can hit another channel",
+          "message": "要發送訊息至的 ClickUp 頻道。選項最多包含前 1000 個頻道；如需其他頻道，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他頻道"
         },
         "app.Q2xpY2tVcA.action.c2VuZF9jaGFubmVsX21lc3NhZ2U.option.YXNzaWduZWU.display_name": {
           "source": "Assignee",

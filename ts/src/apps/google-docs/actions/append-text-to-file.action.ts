@@ -5,7 +5,7 @@ import {
   TQoreResponseType,
 } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 import { GOOGLE_DOCS_APP_NAME, GoogleDocsError } from '../constants';
 import { createGoogleDocsClient } from '../helpers/constants';
 import { getGoogleDocsDocumentIdAllowedValues } from '../helpers/get-document-id-allowed-values';
@@ -110,14 +110,18 @@ export const appendTextToGoogleDocsDocument = QoreAppCreator.createLocalizedActi
   options,
   response_type,
   api_function: async (data, _opts, context) => {
-    const { token, document_id, text } = getQoreContextRequiredValues({
+    const {
+      token,
+      document_id: givenDocumentId,
+      text,
+    } = getQoreContextRequiredValues({
       context: { ...context, opts: data },
       optionFields: ['document_id', 'text'],
       connectionFields: ['token'],
       ErrorClass: GoogleDocsError,
     });
 
-    checkPathId(document_id, 'document_id', GoogleDocsError);
+    const document_id = idText(givenDocumentId, 'document_id', GoogleDocsError);
 
     const insert_position = data?.insert_position;
     const index = data?.index;

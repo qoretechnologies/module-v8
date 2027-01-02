@@ -384,8 +384,8 @@
           "message": "Elenchi a cui aggiungere il contatto"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to automatically add the contact to upon creation.",
-          "message": "Array di ID elenco a cui aggiungere automaticamente il contatto al momento della creazione."
+          "source": "Array of list IDs to automatically add the contact to upon creation. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Array di ID elenco a cui aggiungere automaticamente il contatto al momento della creazione. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -444,8 +444,8 @@
           "message": "Contatto da eliminare"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "Identificatore univoco del contatto da eliminare definitivamente. Può essere l'indirizzo email, l'ID contatto, il numero di telefono, l'ID esterno, l'ID WhatsApp o il numero di telefono fisso."
+          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Identificatore univoco del contatto da eliminare definitivamente. Può essere l'indirizzo email, l'ID contatto, il numero di telefono, l'ID esterno, l'ID WhatsApp o il numero di telefono fisso. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -468,8 +468,8 @@
           "message": "Identificatore contatto (email, ID, telefono, ecc.)"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number.",
-          "message": "Identificatore univoco per il contatto. Può essere l'indirizzo email, l'ID contatto, il numero di telefono (SMS), l'ID esterno, l'ID WhatsApp o il numero di telefono fisso."
+          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Identificatore univoco per il contatto. Può essere l'indirizzo email, l'ID contatto, il numero di telefono (SMS), l'ID esterno, l'ID WhatsApp o il numero di telefono fisso. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -536,8 +536,8 @@
           "message": "Filtra i contatti in base all'appartenenza alla lista"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned.",
-          "message": "Array di ID lista per filtrare i contatti. Verranno restituiti solo i contatti appartenenti a queste liste."
+          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "Array di ID lista per filtrare i contatti. Verranno restituiti solo i contatti appartenenti a queste liste. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -596,8 +596,8 @@
           "message": "Contatto da aggiornare"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "Identificatore univoco per il contatto da aggiornare. Può essere un indirizzo e-mail, ID contatto, numero di telefono, ID esterno, ID WhatsApp o numero di rete fissa."
+          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Identificatore univoco per il contatto da aggiornare. Può essere un indirizzo e-mail, ID contatto, numero di telefono, ID esterno, ID WhatsApp o numero di rete fissa. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "New email address",
@@ -632,8 +632,8 @@
           "message": "Elenchi a cui aggiungere il contatto"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to add the contact to.",
-          "message": "Array di ID lista a cui aggiungere il contatto."
+          "source": "Array of list IDs to add the contact to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Array di ID lista a cui aggiungere il contatto. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.display_name": {
           "source": "Remove from lists",
@@ -644,8 +644,8 @@
           "message": "Liste da cui rimuovere il contatto"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.desc": {
-          "source": "Array of list IDs to remove the contact from.",
-          "message": "Array di ID lista da cui rimuovere il contatto."
+          "source": "Array of list IDs to remove the contact from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Array di ID lista da cui rimuovere il contatto. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -760,8 +760,8 @@
           "message": "Lista di destinazione"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to add contacts to.",
-          "message": "Identificatore univoco dell'elenco a cui aggiungere i contatti."
+          "source": "Unique identifier of the list to add contacts to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Identificatore univoco dell'elenco a cui aggiungere i contatti. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -784,8 +784,8 @@
           "message": "ID contatti da aggiungere"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.aWRz.desc": {
-          "source": "Array of contact IDs to add to the list.",
-          "message": "Array di ID contatto da aggiungere all'elenco."
+          "source": "Array of contact IDs to add to the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Array di ID contatto da aggiungere all'elenco. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create list",
@@ -820,8 +820,8 @@
           "message": "Cartella in cui creare l'elenco"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.option.Zm9sZGVySWQ.desc": {
-          "source": "Folder where the list will be created. Required for list organization.",
-          "message": "Cartella in cui verrà creato l'elenco. Obbligatoria per l'organizzazione degli elenchi."
+          "source": "Folder where the list will be created. Required for list organization. The list of choices has at most the first 1000 folders; for another one, type its ID. Check it: a wrong ID can hit another folder.",
+          "message": "Cartella in cui verrà creato l'elenco. Obbligatoria per l'organizzazione degli elenchi. Le opzioni comprendono al massimo le prime 1000 cartelle; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra cartella."
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.display_name": {
           "source": "Delete list",
@@ -844,8 +844,8 @@
           "message": "Lista da eliminare"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to delete permanently.",
-          "message": "Identificatore univoco della lista di contatti da eliminare definitivamente."
+          "source": "Unique identifier of the contact list to delete permanently. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Identificatore univoco della lista di contatti da eliminare definitivamente. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -868,8 +868,8 @@
           "message": "Lista da recuperare"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to retrieve details for.",
-          "message": "Identificatore univoco della lista di contatti di cui recuperare i dettagli."
+          "source": "Unique identifier of the contact list to retrieve details for. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "Identificatore univoco della lista di contatti di cui recuperare i dettagli. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9saXN0cw.display_name": {
           "source": "List all lists",
@@ -948,8 +948,8 @@
           "message": "Lista di origine"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to remove contacts from.",
-          "message": "Identificatore unico della lista da cui rimuovere i contatti."
+          "source": "Unique identifier of the list to remove contacts from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Identificatore unico della lista da cui rimuovere i contatti. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -972,8 +972,8 @@
           "message": "ID contatto da rimuovere"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.aWRz.desc": {
-          "source": "Array of contact IDs to remove from the list.",
-          "message": "Array di ID contatto da rimuovere dalla lista."
+          "source": "Array of contact IDs to remove from the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Array di ID contatto da rimuovere dalla lista. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.YWxs.display_name": {
           "source": "Remove all",
@@ -1008,8 +1008,8 @@
           "message": "Lista da aggiornare"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to update.",
-          "message": "Identificatore univoco della lista contatti da aggiornare."
+          "source": "Unique identifier of the contact list to update. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Identificatore univoco della lista contatti da aggiornare. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro elenco."
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bmFtZQ.display_name": {
           "source": "New name",
@@ -1092,8 +1092,8 @@
           "message": "Collega contatti all'azienda"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company.",
-          "message": "Array di ID contatto da associare a questa azienda."
+          "source": "Array of contact IDs to associate with this company. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Array di ID contatto da associare a questa azienda. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1232,8 +1232,8 @@
           "message": "Aziende collegate al contatto"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific contact.",
-          "message": "Filtra le aziende associate a un contatto specifico."
+          "source": "Filter companies that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Filtra le aziende associate a un contatto specifico. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1340,8 +1340,8 @@
           "message": "Aggiorna le associazioni dei contatti"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
-          "message": "Array di ID contatto da associare a questa azienda. Aggiunge collegamenti; quelli esistenti restano."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Array di ID contatto da associare a questa azienda. Aggiunge collegamenti; quelli esistenti restano. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1400,8 +1400,8 @@
           "message": "Collega contatti alla trattativa"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal.",
-          "message": "Array di ID contatto da associare a questa trattativa."
+          "source": "Array of contact IDs to associate with this deal. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Array di ID contatto da associare a questa trattativa. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1528,8 +1528,8 @@
           "message": "Trattative collegate al contatto"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter deals that are associated with a specific contact.",
-          "message": "Filtra le trattative associate a un contatto specifico."
+          "source": "Filter deals that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Filtra le trattative associate a un contatto specifico. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by company",
@@ -1612,8 +1612,8 @@
           "message": "Aggiorna le associazioni dei contatti"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
-          "message": "Array di ID contatto da associare a questa trattativa. Aggiunge collegamenti; quelli esistenti restano."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Array di ID contatto da associare a questa trattativa. Aggiunge collegamenti; quelli esistenti restano. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro contatto."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1648,8 +1648,8 @@
           "message": "Attiva solo per le aziende collegate al contatto"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact.",
-          "message": "Filtro opzionale per attivare la funzione solo quando vengono create aziende collegate al contatto specificato."
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Filtro opzionale per attivare la funzione solo quando vengono create aziende collegate al contatto specificato. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1696,8 +1696,8 @@
           "message": "Attiva solo per liste specifiche"
         },
         "app.QnJldm8.action.bmV3X2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts.",
-          "message": "Filtro opzionale per attivare la funzione solo quando i contatti vengono creati nelle liste specificate. Se vuoto, si attiva per tutti i nuovi contatti."
+          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "Filtro opzionale per attivare la funzione solo quando i contatti vengono creati nelle liste specificate. Se vuoto, si attiva per tutti i nuovi contatti. Le opzioni comprendono al massimo i primi 1000 elenchi; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -1720,8 +1720,8 @@
           "message": "Attiva solo per le trattative collegate a contatti"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts.",
-          "message": "Filtro opzionale per attivare la funzione solo quando vengono create trattative collegate ai contatti specificati."
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Filtro opzionale per attivare la funzione solo quando vengono create trattative collegate ai contatti specificati. Le opzioni comprendono al massimo i primi 1000 contatti; per un altro, digita il suo ID."
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by companies",

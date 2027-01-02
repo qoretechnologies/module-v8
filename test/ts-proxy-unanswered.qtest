@@ -5,9 +5,7 @@
 #
 # A command that ends without its complete reply, because its thread is cancelled for example, ends the ts-proxy child
 # process, and every reply has the number of its command
-#
-# test-memory: 6500 - its processes needed 6467 MiB together in a debug build
-%modern
+
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires QUnit
@@ -29,6 +27,12 @@
 %requires v8
 
 %exec-class TsProxyUnansweredTest
+
+#! What a caller got that repeats a call after an error of a connection
+hashdecl RepeatedCall {
+    int calls = 0;
+    *hash<ExceptionInfo> ex;
+}
 
 %ifndef MISSING_EXTERNAL_MODULE
 #! answers with the path and the name in the request; "/hold" is answered when the test releases it, and so are
@@ -86,6 +90,26 @@ class PidObserver inherits Observer {
     }
 }
 
+#! Runs code once, in the thread that logs a message with the text
+class HookAppender inherits LoggerAppenderWithLayout {
+    private {
+        string text;
+        *code hook;
+    }
+
+    constructor(string text, code hook) : LoggerAppenderWithLayout("hook", new LoggerLayoutPattern("%m")) {
+        self.text = text;
+        self.hook = hook;
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && hook && params.find(text) >= 0) {
+            code c = remove hook;
+            c();
+        }
+    }
+}
+
 class TsProxyUnansweredTest inherits QUnit::Test {
     public {
         #! Safety ceiling for each wait: no wait is expected to take it
@@ -99,6 +123,12 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         #! The threads and calls of the random test
         const Threads = 6;
         const Calls = 60;
+
+        #! The errors of a connection, after which a server makes a call again
+        const RepeatErrors = ("SOCKET-SSL-ERROR", "SOCKET-SEND-ERROR", "SOCKET-RECV-ERROR", "SOCKET-TIMEOUT",
+            "SOCKET-CONNECT-ERROR", "SOCKET-CLOSED", "HTTP-CLIENT-RECEIVE-ERROR", "SOCKET-HTTP-ERROR");
+
+        const MaxCalls = 3;
     }
 
     private {
@@ -125,12 +155,18 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         addTestCase("a command whose answer has started to arrive is not sent again", \cutAnswerTest());
         addTestCase("an answer that arrives in parts", \slowAnswerTest());
         addTestCase("a status message that arrives in parts", \slowStatusTest());
+        addTestCase("a child that stops after a part of its answer", \partAnswerTest());
         addTestCase("a call whose child ends before its answer", \endedChildTest());
         addTestCase("a call whose child ends before it has read the command", \unreadCommandTest());
         addTestCase("a call whose command socket is closed before its answer", \closedSocketTest());
+        addTestCase("a call whose child is replaced by another thread", \replacedChildTest());
         addTestCase("a child that ends while no command runs", \idleEndTest());
         addTestCase("a command whose new child does not start", \failedStartTest());
         addTestCase("a command whose new child does not start after the command was sent", \failedSecondStartTest());
+        addTestCase("a proxy that is destroyed while its child runs a call", \destroyedCallTest());
+        addTestCase("a caller that repeats a call whose answer breaks off", \brokenAnswerTest());
+        addTestCase("a caller that repeats a call that is not answered in time", \lateAnswerTest());
+        addTestCase("a caller that repeats a call that has certainly not run", \notRunTest());
         addTestCase("a message that arrives while no command runs", \idleMessageTest());
         addTestCase("a call that is cancelled while its answer is read", \cancelledReadTest());
         addTestCase("a reply with a wrong number, without a number or unreadable", \numberTest());
@@ -194,7 +230,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             try {
                 q.push({"rv": c()});
             } catch (hash<ExceptionInfo> ex) {
-                q.push({"err": ex.err, "desc": ex.desc});
+                q.push({"err": ex.err, "desc": ex.desc, "arg": ex.arg});
             }
         }();
         return {"tid": tid, "q": q};
@@ -410,6 +446,61 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertEq(pid, proxy.getInfo()."proxy-pid");
     }
 
+    #! The wait for the rest ends in time, and with its thread or its proxy; the child is ended and never used again
+    partAnswerTest() {
+        string ready = dir.path + "/part";
+        mkfifo(ready);
+        setenv("TS_PROXY_UNANSWERED_READY", ready);
+
+        # the thread is cancelled
+        JavaScriptProgramProxy proxy = standIn("part-ready");
+        int pid = proxy.getInfo()."proxy-pid";
+        hash<auto> t = startCall(proxy);
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        cancel_thread(t.tid);
+        assertEq("THREAD-CANCELLED", t.q.get(Guard).err);
+        checkNewChild(proxy, pid);
+
+        # the proxy is destroyed
+        proxy = standIn("part-ready");
+        pid = proxy.getInfo()."proxy-pid";
+        t = startCall(proxy);
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        delete proxy;
+        hash<auto> r = t.q.get(Guard);
+        assertEq("CHILD-PROCESS-ENDED", r.err);
+        assertTrue(r.arg.may_have_completed === True);
+        assertFalse(Process::checkPid(pid));
+
+        # the time has passed
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # on a slow host the time can pass before the child has sent the part: it is then tried with a longer time
+        *hash<ExceptionInfo> err;
+        foreach string ms in ("2000", "10000", "60000") {
+            proxy = standIn("part");
+            pid = proxy.getInfo()."proxy-pid";
+            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", ms);
+            err = getError(proxy, "api_function");
+            unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+            if (getLog().size() == 2) {
+                break;
+            }
+        }
+        assertEq(("APP-CALL", "PART"), getLog());
+        assertEq("TS-ACTION-TIMEOUT", err.err, err.desc);
+        checkMayHaveCompleted(err, "a part of the answer");
+        checkNewChild(proxy, pid);
+    }
+
+    #! The child with the given PID has ended, and the next call gets another one
+    private checkNewChild(JavaScriptProgramProxy proxy, int pid) {
+        assertFalse(Process::checkPid(pid));
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        assertNeq(pid, callType(proxy, "api_function").answer[0]);
+    }
+
     #! A child that ends without any answer: a new child gets the command
     #! Only a call that reads or computes a value is sent again
     endedChildTest() {
@@ -422,6 +513,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             assertEq("CHILD-PROCESS-ENDED", err.err, type);
             assertRegex("may have been carried out", err.desc, type);
             assertEq("SOCKET-CLOSED", err.arg.err, type);
+            checkMayHaveCompleted(err, type);
             assertEq(("APP-CALL",), getLog(), type);
             # the next call gets a new child
             assertNeq(pid, callType(proxy, type).answer[0], type);
@@ -471,6 +563,59 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         assertEq("quick b", call(proxy, "b"));
         assertNeq(pid, proxy.getInfo()."proxy-pid");
         assertEq(1, proxy.getInfo()."restart-count");
+    }
+
+    #! The call waits for its answer from its own child only, and leaves the messages of the new one alone
+    replacedChildTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        string ready = dir.path + "/replaced";
+        mkfifo(ready);
+        setenv("TS_PROXY_UNANSWERED_READY", ready);
+        JavaScriptProgramProxy proxy = standIn("silent-output");
+        int pid = proxy.getInfo()."proxy-pid";
+
+        # the waiting thread is held between two reads, where it logs the output of its child
+        *LoggerInterface global_logger = DataProvider::getGlobalLogger();
+        on_exit DataProvider::setGlobalLogger(global_logger);
+        Queue held();
+        Counter gate(1);
+        bool released = False;
+        on_exit if (!released) {
+            gate.dec();
+        }
+        HookAppender appender("the command has arrived", sub () {
+            held.push(gettid());
+            gate.waitForZero();
+        });
+        appender.open();
+        Logger logger("hook", LoggerLevel::getLevelInfo());
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+        hash<auto> t = startCall(proxy);
+        assertEq(t.tid, held.get(Guard));
+
+        # another call gets a new child, which sends a second message that nobody has read yet
+        proxy.testKillCurrentChild();
+        setenv("TS_PROXY_UNANSWERED_MODE", "extra");
+        int new_pid = callType(proxy, "api_function").answer[0];
+        assertNeq(pid, new_pid);
+        assertEq("1", openFifo(ready, O_RDONLY).read(1));
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+
+        released = True;
+        gate.dec();
+        hash<auto> r = t.q.get(Guard);
+        assertEq("CHILD-PROCESS-ENDED", r.err, r.desc);
+        assertEq("SOCKET-NOT-OPEN", r.arg.err);
+        assertTrue(r.arg.may_have_completed === True);
+        assertFalse(Process::checkPid(pid));
+        # the new child still runs, and its message is still there: it is no answer to the next call, which goes to
+        # another child
+        assertTrue(Process::checkPid(new_pid));
+        assertNeq(new_pid, callType(proxy, "api_function").answer[0]);
+        assertEq(("APP-CALL", "APP-CALL", "APP-CALL"), getLog());
     }
 
     #! The next call starts a new child and does not fail
@@ -524,8 +669,9 @@ class TsProxyUnansweredTest inherits QUnit::Test {
                 assertEq("CHILD-ERROR", err.err, what + ": " + err.desc);
                 assertRegex(i.value, err.desc, what);
                 assertRegex("the command has not been sent", err.desc, what);
-                # for a caller that decides by the socket's error
-                assertEq({"alterr": "SOCKET-CLOSED"}, err.arg, what);
+                # for a caller that decides by the socket's error; a call that only reads does not tell if it has run
+                assertEq({"alterr": "SOCKET-CLOSED"}
+                    + (type == "api_function" ? {"may_have_completed": False} : {}), err.arg, what);
                 assertEq(("APP-CALL",), getLog(), what);
                 # the next command starts a child
                 setenv("TS_PROXY_UNANSWERED_MODE", "right");
@@ -540,7 +686,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         *hash<ExceptionInfo> err = getError(proxy, "api_function");
         assertEq("CHILD-ERROR", err.err, err.desc);
         assertRegex(StartEnded + "; the command has not been sent", err.desc);
-        assertEq({"alterr": "SOCKET-CLOSED"}, err.arg);
+        assertEq({"alterr": "SOCKET-CLOSED", "may_have_completed": False}, err.arg);
         assertEq(("APP-CALL",), getLog());
     }
 
@@ -568,7 +714,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         err = getError(proxy, "api_function");
         assertEq("CHILD-PROCESS-ENDED", err.err, err.desc);
         assertEq("SOCKET-CLOSED", err.arg.err);
-        assertFalse(err.arg.hasKey("alterr"));
+        checkMayHaveCompleted(err, "a failed start after the end of the child");
         assertEq(("APP-CALL",), getLog());
 
         # the second child ends before it gets the command, which the first one had: it is ended when its start is
@@ -607,7 +753,7 @@ class TsProxyUnansweredTest inherits QUnit::Test {
             err = getError(proxy, "api_function");
             assertEq("CHILD-ERROR", err.err, err.desc);
             assertRegex(StartEnded + "; the call has not been carried out", err.desc);
-            assertEq({"alterr": "SOCKET-CLOSED"}, err.arg);
+            assertEq({"alterr": "SOCKET-CLOSED", "may_have_completed": False}, err.arg);
             assertEq(("UNREAD",), getLog());
         }
 
@@ -632,6 +778,166 @@ class TsProxyUnansweredTest inherits QUnit::Test {
         setenv("TS_PROXY_UNANSWERED_MODE", "right");
         assertNeq(p.id(), callType(proxy, "api_function").answer[0]);
         assertEq(("APP-CALL", "APP-CALL"), getLog());
+    }
+
+    #! The child has run the call when it is told to end: the error must not say that the call was not run
+    destroyedCallTest() {
+        string ready = dir.path + "/act";
+        mkfifo(ready);
+        setenv("TS_PROXY_UNANSWERED_READY", ready);
+        # the command that arrives after the call is the one that ends the child, and is read or not
+        foreach hash<auto> i in ({"act-read": "EXIT", "act-unread": "UNREAD"}.pairIterator()) {
+            JavaScriptProgramProxy proxy = standIn(i.key);
+            Queue q();
+            background sub () { q.push(getError(proxy, "api_function")); }();
+            # the call has been run
+            assertEq("1", openFifo(ready, O_RDONLY).read(1), i.key);
+            assertEq(("APP-CALL",), getLog(), i.key);
+            delete proxy;
+            *hash<ExceptionInfo> err = q.get(Guard);
+            assertEq(("APP-CALL", i.value), getLog(), i.key);
+            string text = sprintf("%s: %s: %s (arg: %y)", i.key, err.err, err.desc, err.arg);
+            if (m_options.verbose) {
+                printf("%s\n", text);
+            }
+            assertEq("CHILD-PROCESS-ENDED", err.err, text);
+            checkMayHaveCompleted(err, text);
+        }
+    }
+
+    #! Calls the code as a server does that repeats a call after an error of a connection
+    private hash<RepeatedCall> repeatCall(code c) {
+        hash<RepeatedCall> rv();
+        while (rv.calls < MaxCalls) {
+            ++rv.calls;
+            try {
+                c();
+                remove rv.ex;
+                break;
+            } catch (hash<ExceptionInfo> ex) {
+                rv.ex = ex;
+                if (!inlist(ex.err, RepeatErrors) && !(ex.arg.typeCode() == NT_HASH && ex.arg.hasKey("alterr")
+                        && inlist(ex.arg.alterr, RepeatErrors))) {
+                    break;
+                }
+            }
+        }
+        if (m_options.verbose) {
+            printf("calls: %d; %s: %s (arg: %y)\n", rv.calls, rv.ex.err, rv.ex.desc, rv.ex.arg);
+        }
+        return rv;
+    }
+
+    #! The error says that the call may have been carried out, and has no key for callers that repeat a call
+    private checkMayHaveCompleted(*hash<ExceptionInfo> ex, string what) {
+        assertEq(NT_HASH, ex.arg.typeCode(), what);
+        assertTrue(ex.arg.may_have_completed === True, what);
+        assertFalse(ex.arg.hasKey("alterr"), what);
+    }
+
+    #! The child has run the call: it must not be made again
+    private checkFinal(string err, hash<RepeatedCall> r, string what) {
+        string text = sprintf("%s: %s: %s", what, r.ex.err, r.ex.desc);
+        assertEq((err, 1), (r.ex.err, r.calls), text);
+        assertRegex("may have been carried out", r.ex.desc, what);
+        checkMayHaveCompleted(r.ex, text);
+    }
+
+    #! The child ends after a part of its answer
+    brokenAnswerTest() {
+        foreach string type in ("api_function", "create_records") {
+            JavaScriptProgramProxy proxy = standIn("cut");
+            hash<RepeatedCall> r = repeatCall(sub () { callType(proxy, type); });
+            checkFinal("CHILD-PROCESS-ENDED", r, type);
+            assertEq("SOCKET-CLOSED", r.ex.arg.err, type);
+            assertEq(("APP-CALL",), getLog(), type);
+        }
+        # a call that only reads can be made again
+        JavaScriptProgramProxy proxy = standIn("cut");
+        hash<RepeatedCall> r = repeatCall(sub () { callType(proxy, "get_allowed_values"); });
+        assertEq(("SOCKET-CLOSED", MaxCalls), (r.ex.err, r.calls));
+        assertEq(MaxCalls, getLog().size());
+    }
+
+    #! The call can have been carried out when the parent stops waiting for the answer, or still run
+    lateAnswerTest() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # on a slow host the time can pass before the child has run the call: it is then tried with a longer time
+        hash<RepeatedCall> r;
+        foreach string ms in ("2000", "10000", "60000") {
+            JavaScriptProgramProxy proxy = standIn("no-answer");
+            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", ms);
+            r = repeatCall(sub () { callType(proxy, "api_function"); });
+            unsetenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS");
+            if (getLog().size()) {
+                break;
+            }
+        }
+        checkFinal("TS-ACTION-TIMEOUT", r, "no answer");
+        assertEq("SOCKET-TIMEOUT", r.ex.arg.err);
+        assertEq(("APP-CALL",), getLog());
+
+        # the app's own function has ended, its request has been counted, and the answer does not arrive completely
+        setenv("PATH", path);
+        string fifo = dir.path + "/late-reply";
+        mkfifo(fifo);
+        *int runs;
+        foreach string ms in ("2000", "10000", "60000") {
+            string name = "late-" + ms;
+            setenv("TS_PROXY_TEST_HOLD_REPLY_RELEASE", fifo);
+            JavaScriptProgramProxy proxy();
+            setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", ms);
+            r = repeatCall(sub () { call(proxy, name, "count"); });
+            map unsetenv($1), HookVars;
+            runs = AnswerHandler::runs{name};
+            if (runs) {
+                break;
+            }
+        }
+        checkFinal("TS-ACTION-TIMEOUT", r, "late answer");
+        assertEq(1, runs);
+
+        # a call that only reads can be made again
+        JavaScriptProgramProxy proxy = standIn("no-answer");
+        setenv("TS_PROXY_TEST_RESPONSE_TIMEOUT_MS", "1000");
+        r = repeatCall(sub () { callType(proxy, "get_allowed_values"); });
+        assertEq(("SOCKET-TIMEOUT", MaxCalls), (r.ex.err, r.calls));
+    }
+
+    #! Such a call can be made again
+    notRunTest() {
+        # no child starts
+        JavaScriptProgramProxy proxy = standIn("right");
+        Process p(callType(proxy, "api_function").answer[0]);
+        p.terminate();
+        assertTrue(p.wait(Guard));
+        setenv("TS_PROXY_UNANSWERED_MODE", "start-exit");
+        hash<RepeatedCall> r = repeatCall(sub () { callType(proxy, "api_function"); });
+        assertEq(("CHILD-ERROR", MaxCalls), (r.ex.err, r.calls), r.ex.desc);
+        assertTrue(r.ex.arg.may_have_completed === False);
+        assertEq(("APP-CALL",), getLog());
+
+        # the child ends after a part of a message of its own, before it has read the call: at once, or a while after it
+        # has sent the part
+        foreach string mode in ("status-unread", "status-unread-late") {
+            proxy = standIn(mode);
+            r = repeatCall(sub () { callType(proxy, "api_function"); });
+            if (PlatformOS == "Linux") {
+                assertEq(("SOCKET-RECV-ERROR", MaxCalls), (r.ex.err, r.calls), mode + ": " + r.ex.desc);
+                assertEq(("UNREAD", "UNREAD", "UNREAD"), getLog(), mode);
+            } else {
+                # the system does not tell that the command was not read
+                checkFinal("CHILD-PROCESS-ENDED", r, mode);
+            }
+        }
+
+        # the child does not read the command, which is larger than what the socket holds: it is not sent completely
+        proxy = standIn("never-read");
+        *hash<ExceptionInfo> err = getError(proxy, "api_function", strmul("x", 8 * 1024 * 1024));
+        assertEq("SOCKET-TIMEOUT", err.err, err.desc);
+        assertEq(0, getLog().size());
     }
 
     #! It is not taken for the answer to the next command, which has not been sent yet and goes to a new child

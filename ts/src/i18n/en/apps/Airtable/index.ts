@@ -15,7 +15,8 @@ const AirtableAppEn = {
         base_id: {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base',
-          longDesc: 'Select the Airtable base that contains the table you want to query',
+          longDesc:
+            'Select the Airtable base that contains the table you want to query. The list of choices has at most the first 1000 bases; for another one, type its ID',
         },
         table_id: {
           displayName: 'Table ID',
@@ -124,7 +125,7 @@ const AirtableAppEn = {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base',
           longDesc:
-            'Select the Airtable base that contains the table with the record you want to retrieve',
+            'Select the Airtable base that contains the table with the record you want to retrieve. The list of choices has at most the first 1000 bases; for another one, type its ID',
         },
         table_id: {
           displayName: 'Table ID',
@@ -134,7 +135,8 @@ const AirtableAppEn = {
         record_id: {
           displayName: 'Record ID',
           shortDesc: 'The ID of the record to retrieve',
-          longDesc: 'Select or enter the ID of the specific record you want to retrieve',
+          longDesc:
+            'Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID',
         },
       },
     },
@@ -146,7 +148,8 @@ const AirtableAppEn = {
         base_id: {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base',
-          longDesc: 'Select the Airtable base where you want to create the new record',
+          longDesc:
+            'Select the Airtable base where you want to create the new record. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base',
         },
         table_id: {
           displayName: 'Table ID',
@@ -163,7 +166,8 @@ const AirtableAppEn = {
         base_id: {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base',
-          longDesc: 'Select the Airtable base that contains the table with the record to delete',
+          longDesc:
+            'Select the Airtable base that contains the table with the record to delete. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base',
         },
         table_id: {
           displayName: 'Table ID',
@@ -173,7 +177,8 @@ const AirtableAppEn = {
         record_id: {
           displayName: 'Record ID',
           shortDesc: 'The ID of the record to delete',
-          longDesc: 'Select or enter the ID of the specific record you want to delete',
+          longDesc:
+            'Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record',
         },
       },
     },
@@ -198,7 +203,8 @@ const AirtableAppEn = {
         base_id: {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base',
-          longDesc: 'Select the Airtable base for which you want to list all available tables',
+          longDesc:
+            'Select the Airtable base for which you want to list all available tables. The list of choices has at most the first 1000 bases; for another one, type its ID',
         },
       },
     },
@@ -214,7 +220,7 @@ const AirtableAppEn = {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base to monitor',
           longDesc:
-            'Select the Airtable base that contains the table you want to monitor for new records',
+            'Select the Airtable base that contains the table you want to monitor for new records. The list of choices has at most the first 1000 bases; for another one, type its ID',
         },
         table_id: {
           displayName: 'Table ID',
@@ -239,7 +245,7 @@ const AirtableAppEn = {
           displayName: 'Base ID',
           shortDesc: 'The ID of the Airtable base to monitor',
           longDesc:
-            'Select the Airtable base that contains the table you want to monitor for record updates',
+            'Select the Airtable base that contains the table you want to monitor for record updates. The list of choices has at most the first 1000 bases; for another one, type its ID',
         },
         table_id: {
           displayName: 'Table ID',

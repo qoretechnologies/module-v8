@@ -6,17 +6,17 @@ import { TQoreGetDependentOptionsFunction, TQoreOptions } from '@qoretechnologie
 import { GoogleSheetsError } from '../constants';
 import { quoteSheetTitle } from '../actions/constants';
 import { createGoogleSheetsClient } from './constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getSheetRowsOptions: TQoreGetDependentOptionsFunction = async (context) => {
   const { conn_opts, opts } = context || {};
 
   const token = conn_opts?.token;
-  const spreadsheet_id = opts?.spreadsheet_id;
+  const givenSpreadsheetId = opts?.spreadsheet_id;
   const sheet_id = opts?.sheet_id;
   const add_row_index = opts?.add_row_index;
 
-  if (!token || !spreadsheet_id || !sheet_id) {
+  if (!token || !givenSpreadsheetId || !sheet_id) {
     return {
       rows: {
         required: true,
@@ -32,7 +32,7 @@ export const getSheetRowsOptions: TQoreGetDependentOptionsFunction = async (cont
     };
   }
 
-  checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+  const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
   const sheetsClient = createGoogleSheetsClient(token);
 
   const spreadsheet = await sheetsClient.spreadsheets.get({

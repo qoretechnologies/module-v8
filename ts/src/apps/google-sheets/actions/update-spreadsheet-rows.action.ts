@@ -1,6 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { checkGoogleSheetsColumns } from '../helpers/check-columns';
 import { checkRowNumbers } from '../helpers/check-row-numbers';
@@ -66,7 +66,12 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, spreadsheet_id, sheet_id, rows } = getQoreContextRequiredValues<{
+    const {
+      token,
+      spreadsheet_id: givenSpreadsheetId,
+      sheet_id,
+      rows,
+    } = getQoreContextRequiredValues<{
       token: string;
       spreadsheet_id: string;
       sheet_id: string;
@@ -92,7 +97,7 @@ const updateSpreadsheetRows = QoreAppCreator.createLocalizedAction<
         );
       }
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
     checkRowNumbers(rows.map((row) => row.row_index));
 
     try {

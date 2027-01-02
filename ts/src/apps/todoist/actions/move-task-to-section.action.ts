@@ -19,6 +19,7 @@ const options = {
   },
   section_id: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistSectionAllowedValues,
     required_groups: ['task_destination'],
   },
@@ -46,6 +47,7 @@ const moveTaskToSection = QoreAppCreator.createLocalizedAction<typeof options>({
     const checkedTaskId = typedId(task_id, 'task_id');
     const { section_id, project_id } = obj || {};
     const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
+    const checkedSectionId = section_id ? typedId(section_id, 'section_id') : undefined;
     try {
       const response = await todoistApiClient<{
         results: Record<string, any>[];
@@ -55,7 +57,7 @@ const moveTaskToSection = QoreAppCreator.createLocalizedAction<typeof options>({
         method: 'POST',
         token,
         body: {
-          ...(section_id && { section_id }),
+          ...(checkedSectionId && { section_id: checkedSectionId }),
           ...(checkedProjectId && { project_id: checkedProjectId }),
         },
       });

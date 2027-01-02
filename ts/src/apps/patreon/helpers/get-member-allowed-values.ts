@@ -6,7 +6,9 @@ import {
 import { QueryBuilder } from 'patreon-api.ts';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { PatreonError } from '../constants';
-import { createPatreonClient } from './constants';
+import { createPatreonClient, toPatreonChoicePage } from './constants';
+import { readChoices } from '../../../global/helpers/choice-list';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 type PatreonMember = {
   id: string;
@@ -52,26 +54,33 @@ export const getPatreonMemberAllowedValues: TQoreGetAllowedValuesFunction<
     ErrorClass: PatreonError,
   });
 
+  const campaign = encodePathId(campaignId, 'campaignId', PatreonError);
+
   try {
     const client = createPatreonClient(token);
-    const query = QueryBuilder.campaignMembers
-      .setAttributes({
-        member: [
-          'full_name',
-          'email',
-          'patron_status',
-          'currently_entitled_amount_cents',
-          'lifetime_support_cents',
-          'pledge_relationship_start',
-        ],
-      })
-      .setRequestOptions({
-        count: 100,
-      });
+    const getQuery = (cursor?: string) =>
+      QueryBuilder.campaignMembers
+        .setAttributes({
+          member: [
+            'full_name',
+            'email',
+            'patron_status',
+            'currently_entitled_amount_cents',
+            'lifetime_support_cents',
+            'pledge_relationship_start',
+          ],
+        })
+        .setRequestOptions({
+          count: 100,
+          ...(cursor && { cursor }),
+        });
 
-    const response = await client.fetchCampaignMembers(campaignId, query);
-
-    return response.data.map(mapPatreonMemberToAllowedValue);
+    return await readChoices(
+      'Patreon, members of a campaign',
+      async (position) =>
+        toPatreonChoicePage(await client.fetchCampaignMembers(campaign, getQuery(position))),
+      mapPatreonMemberToAllowedValue
+    );
   } catch (error) {
     throw new PatreonError('Failed to fetch member allowed values: ' + error);
   }

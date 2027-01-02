@@ -1752,8 +1752,8 @@
           "message": "첨부 파일이 있는 작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where attachment activities will be monitored",
-          "message": "첨부 파일 활동을 모니터링할 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where attachment activities will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "첨부 파일 활동을 모니터링할 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.display_name": {
           "source": "Task ID (optional)",
@@ -1764,8 +1764,8 @@
           "message": "첨부 파일을 모니터링할 특정 작업"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.desc": {
-          "source": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow",
-          "message": "모니터링할 특정 작업의 고유 식별자입니다. 제공하지 않으면 프로젝트의 모든 작업에 대한 첨부 파일이 워크플로를 트리거합니다."
+          "source": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "모니터링할 특정 작업의 고유 식별자입니다. 제공하지 않으면 프로젝트의 모든 작업에 대한 첨부 파일이 워크플로를 트리거합니다. 선택 항목에는 처음 1000개까지의 작업만 표시됩니다. 다른 작업은 ID를 입력하세요."
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.display_name": {
           "source": "Subtask completed",
@@ -1800,8 +1800,8 @@
           "message": "상위 작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the parent task exists",
-          "message": "상위 작업이 존재하는 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "상위 작업이 존재하는 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.display_name": {
           "source": "Parent task ID",
@@ -1812,8 +1812,8 @@
           "message": "하위 작업이 포함된 상위 작업"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.desc": {
-          "source": "The unique identifier of the parent task whose subtasks will be monitored for completion",
-          "message": "완료 여부를 모니터링할 하위 작업이 속한 상위 작업의 고유 식별자"
+          "source": "The unique identifier of the parent task whose subtasks will be monitored for completion. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "완료 여부를 모니터링할 하위 작업이 속한 상위 작업의 고유 식별자. 선택 항목에는 처음 1000개까지의 작업만 표시됩니다. 다른 작업은 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.display_name": {
           "source": "Task completed",
@@ -1848,8 +1848,8 @@
           "message": "완료된 작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where task completions will be monitored",
-          "message": "작업 완료를 모니터링할 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where task completions will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "작업 완료를 모니터링할 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.display_name": {
           "source": "Project task added",
@@ -1884,8 +1884,8 @@
           "message": "새 작업을 모니터링할 프로젝트"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where new task creation will be monitored",
-          "message": "새 작업 생성을 모니터링할 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where new task creation will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "새 작업 생성을 모니터링할 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.display_name": {
           "source": "Project added",
@@ -1944,8 +1944,8 @@
           "message": "작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "작업이 존재하는 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "작업이 존재하는 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -1956,8 +1956,8 @@
           "message": "댓글을 모니터링할 특정 작업"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where comments will be monitored",
-          "message": "댓글을 모니터링할 작업의 고유 식별자"
+          "source": "The unique identifier of the task where comments will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "댓글을 모니터링할 작업의 고유 식별자. 선택 항목에는 처음 1000개까지의 작업만 표시됩니다. 다른 작업은 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.display_name": {
           "source": "Task story added",
@@ -1992,8 +1992,8 @@
           "message": "작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "작업이 존재하는 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "작업이 존재하는 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -2004,8 +2004,8 @@
           "message": "활동을 모니터링할 특정 작업입니다."
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where all activity will be monitored",
-          "message": "모든 활동을 모니터링할 작업의 고유 식별자입니다."
+          "source": "The unique identifier of the task where all activity will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "모든 활동을 모니터링할 작업의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 작업만 표시됩니다. 다른 작업은 ID를 입력하세요."
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.display_name": {
           "source": "Task subtask added",
@@ -2040,8 +2040,8 @@
           "message": "상위 작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the parent task exists",
-          "message": "상위 작업이 존재하는 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "상위 작업이 존재하는 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.display_name": {
           "source": "Parent task ID",
@@ -2052,8 +2052,8 @@
           "message": "새 하위 작업을 모니터링할 상위 작업입니다."
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.desc": {
-          "source": "The unique identifier of the parent task where subtask creation will be monitored",
-          "message": "하위 작업 생성을 모니터링할 상위 작업의 고유 식별자입니다."
+          "source": "The unique identifier of the parent task where subtask creation will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "하위 작업 생성을 모니터링할 상위 작업의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 작업만 표시됩니다. 다른 작업은 ID를 입력하세요."
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.display_name": {
           "source": "Task tag added",
@@ -2088,8 +2088,8 @@
           "message": "작업이 포함된 프로젝트"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "작업이 존재하는 프로젝트의 고유 식별자"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "작업이 존재하는 프로젝트의 고유 식별자. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -2100,8 +2100,8 @@
           "message": "태그 추가를 모니터링할 특정 작업"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where tag additions will be monitored",
-          "message": "태그 추가를 모니터링할 작업의 고유 식별자"
+          "source": "The unique identifier of the task where tag additions will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "태그 추가를 모니터링할 작업의 고유 식별자. 선택 항목에는 처음 1000개까지의 작업만 표시됩니다. 다른 작업은 ID를 입력하세요"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.display_name": {
           "source": "Team added",
@@ -2208,8 +2208,8 @@
           "message": "섹션 및 작업이 포함된 프로젝트입니다."
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where task movements between sections will be monitored",
-          "message": "섹션 간 작업 이동을 모니터링할 프로젝트의 고유 식별자입니다."
+          "source": "The unique identifier of the project where task movements between sections will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "섹션 간 작업 이동을 모니터링할 프로젝트의 고유 식별자입니다. 선택 항목에는 처음 1000개까지의 프로젝트만 표시됩니다. 다른 프로젝트는 ID를 입력하세요."
         }
       }
     }

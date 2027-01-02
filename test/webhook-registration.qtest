@@ -4,12 +4,13 @@
 # SPDX-License-Identifier: MIT
 #
 # The webhook of a trigger when its registration, its removal or its start does not end as usual: no address of the
-# host is left that still gives events (qoretechnologies/qore#10472).  The service and the host's webhooks are the
-# test's own, on the loopback address
+# host is left that still gives events (qoretechnologies/qore#10472), and when its connection is updated.  The service
+# and the host's webhooks are the test's own, on the loopback address
 
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 
 %requires QUnit
+%requires ConnectionProvider
 %requires DataProvider
 %requires HttpServer
 %requires HttpServerUtil
@@ -42,6 +43,12 @@ class HookService inherits AbstractHttpRequestHandler {
         string mode = "ok";
         # True: a removal is refused
         bool keep;
+        # requests with these tokens are refused, by method and token; the error has the address and the token
+        hash<string, bool> refused;
+        # a text that such an error has as well
+        string refused_text = "";
+        # what was requested: method and token
+        list<string> requests = ();
         # a registration has arrived
         Counter arrived(1);
     }
@@ -54,6 +61,23 @@ class HookService inherits AbstractHttpRequestHandler {
     }
 
     hash<HttpResponseInfo> handleRequest(hash<auto> cx, hash<auto> hdr, *data body) {
+        {
+            string request = hdr.method + " " + hdr."x-token";
+            AutoLock al(m);
+            push requests, request;
+            if (refused{request}) {
+                # a search has no ID in its path: its error has the address of the newest webhook, the one looked for
+                *string url = hdr.method != "POST"
+                    ? hooks{cx.raw_path.split("/").last()} ?? hooks.lastValue()
+                    : parse_json(binary_to_string(binary(body), "UTF-8")).url;
+                return answer(503, {"error": sprintf("no change of %s with %s %s", url, hdr."x-token",
+                    refused_text)});
+            }
+        }
+        if (hdr.method == "GET") {
+            AutoLock al(m);
+            return answer(200, map ("id": $1.key, "url": $1.value), hooks.pairIterator());
+        }
         if (hdr.method == "DELETE") {
             if (keep) {
                 return answer(503, {});
@@ -81,8 +105,8 @@ class HookService inherits AbstractHttpRequestHandler {
         return answer(200, {"id": id});
     }
 
-    private hash<HttpResponseInfo> answer(int code, hash<auto> h) {
-        return makeResponse(code, make_json(h), {"Content-Type": "application/json", "Connection": "close"});
+    private hash<HttpResponseInfo> answer(int code, auto h) {
+        return makeResponse(code, make_json(h ?? ()), {"Content-Type": "application/json", "Connection": "close"});
     }
 
     #! Lets the registration that waits have its answer; the registrations after it do not wait
@@ -107,6 +131,8 @@ class HookHost {
         int created = 0;
         # called once by the next creation of a webhook, before it returns
         *code on_create;
+        # called once by the next removal of a webhook, after it
+        *code on_destroy;
     }
 
     private {
@@ -131,8 +157,13 @@ class HookHost {
         if (fail_delete) {
             throw "HOST-ERROR", sprintf("cannot remove %y", info.url);
         }
-        AutoLock al(m);
-        remove hooks{info.url};
+        {
+            AutoLock al(m);
+            remove hooks{info.url};
+        }
+        if (*code c = remove on_destroy) {
+            c();
+        }
     }
 
     *code get(string url) {
@@ -156,6 +187,23 @@ class EventObserver inherits Observer {
     }
 }
 
+#! Calls code of the test for the first event, in the thread that runs the app's code
+class CallObserver inherits Observer {
+    private {
+        *code call;
+    }
+
+    constructor(code call) {
+        self.call = call;
+    }
+
+    update(string event_id, hash<auto> data_) {
+        if (*code c = remove call) {
+            c();
+        }
+    }
+}
+
 class KeepAppender inherits LoggerAppenderWithLayout {
     public {
         list<string> lines = ();
@@ -176,18 +224,28 @@ class WebhookRegistrationTest inherits QUnit::Test {
     private {
         const App = "webhook-reg";
         const Secret = "invented-secret";
+        const Url = "tsrest-" + App + "://conn.example.com";
+
+        #! ends a test that would stand still; no result depends on it
+        const Guard = 2m;
 
         HttpServer server;
         HookService service;
         HookHost host;
         EventObserver observer;
         TmpDir dir();
+        #! the pool of the app's catalogue
+        JavaScriptProgramPool pool;
     }
 
     constructor() : Test("WebhookRegistration", "1.0", \ARGV) {
         addTestCase("one start and stop", \plainTest());
         addTestCase("a registration without a good answer, tried again", \lostTest());
         addTestCase("a registration that is refused", \refusedTest());
+        addTestCase("a webhook without an answer is found and deleted", \findTest());
+        addTestCase("a webhook without an answer, and the search for it fails", \findErrorTest());
+        addTestCase("an update whose registration has no answer", \findUpdateTest());
+        addTestCase("an update, and the search for its webhook fails", \findUpdateErrorTest());
         addTestCase("a host that cannot remove the webhook of a failed registration", \hostErrorTest());
         addTestCase("a host that cannot remove the webhook at a stop", \hostErrorInStopTest());
         addTestCase("a stop while the host creates the webhook", \stopInCreateTest());
@@ -197,6 +255,30 @@ class WebhookRegistrationTest inherits QUnit::Test {
         addTestCase("two starts at once", \twoStartsTest());
         addTestCase("an event before the registration has its answer", \earlyEventTest());
         addTestCase("a copy of the provider", \copyTest());
+        addTestCase("an update of the connection", \updateTest());
+        addTestCase("an update of the connection of a trigger that is not started", \updateStoppedTest());
+        addTestCase("an update after a renewed OAuth2 login", \updateLoginTest());
+        addTestCase("an update after a login without a refresh token", \updateGrantTest());
+        addTestCase("an update whose registration is refused", \updateRefusedTest());
+        addTestCase("an update whose removal of the former webhook is refused", \updateRemovalTest());
+        addTestCase("an update for a service with one webhook", \updateSingleTest());
+        addTestCase("a stop during an update", \updateStopTest());
+        addTestCase("an update during a start", \updateStartTest());
+        addTestCase("a start during an update", \startInUpdateTest());
+        foreach string first in (("update", "start")) {
+            addTestCase("code that an app's function calls updates a trigger during another " + first,
+                \updateInAppTest(), (first, False));
+            addTestCase("the in-process pool: code that an app's function calls updates a trigger during another "
+                + first, \updateInAppTest(), (first, True));
+        }
+        addTestCase("an update by code that an update of the same trigger calls", \updateInUpdateTest());
+        addTestCase("a cancellation during an update", \updateCancelTest());
+        addTestCase("a login in the headers of a connection", \updateHeadersTest());
+        addTestCase("wrong objects for an update", \updateObjectsTest());
+        addTestCase("code that no sandbox governs, with parse options that refuse its rights", \optionsTest());
+        addTestCase("a process that ends with a started trigger", \exitTest());
+        # last, as the host's resolver is set for the whole process
+        addTestCase("an update by sandboxed code", \updateSandboxedTest());
         set_return_value(main());
     }
 
@@ -217,10 +299,11 @@ class WebhookRegistrationTest inherits QUnit::Test {
         f.open2(path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
         f.write(source);
         f.close();
-        JavaScriptProgramPool pool("var exports = {};\nasync function runWithTimeout(p, d) { "
-            "return await (typeof p === 'function' ? p() : p); }\n" + source, path, sub (JavaScriptProgram pgm) {});
-        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
-            TypeScriptActionInterface::getInterface());
+        pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
+            "return await (typeof p === 'function' ? p() : p); }\n" + source, path, sub (JavaScriptProgram pgm) {
+                # each program of the catalogue has the app: the removal of a webhook runs in one of its own
+                pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
+            });
         TypeScriptActionInterface::initApp(App, True);
         TypeScriptActionInterface::registerWebhookCreateDestroyApis(
             hash<auto> sub (hash<auto> h) { return host.create(h); },
@@ -238,11 +321,39 @@ class WebhookRegistrationTest inherits QUnit::Test {
         observer = new EventObserver();
     }
 
-    private AbstractDataProvider getProvider() {
-        TypeScriptAppRestConnection conn({"name": "hook", "url": sprintf("tsrest-%s://conn.example.com", App)});
-        AbstractDataProvider rv = TypeScriptActionInterface::getDataProvider(App, conn).getChildProviderEx("hook");
+    private AbstractDataProvider getProvider(*TypeScriptAppRestConnection conn, string action = "hook") {
+        if (!conn) {
+            conn = new TypeScriptAppRestConnection({"name": "hook", "url": Url});
+        }
+        AbstractDataProvider rv = TypeScriptActionInterface::getDataProvider(App, conn).getChildProviderEx(action);
         cast<Observable>(rv).registerObserver(observer);
         return rv;
+    }
+
+    #! Returns a connection with a token, which the service gets
+    private static TypeScriptAppRestConnection getConnection(string token, *hash<auto> opts) {
+        return new TypeScriptAppRestConnection({"name": token, "url": Url, "opts": {"token": token} + opts});
+    }
+
+    private static update(AbstractDataProvider prov, TypeScriptAppRestConnection conn) {
+        prov.updateConnectionObjects(conn, conn.get(False));
+    }
+
+    #! Checks that the trigger has one webhook, that its connection is the given one, and what was requested
+    private checkUpdated(AbstractDataProvider prov, TypeScriptAppRestConnection conn, list<string> requests) {
+        assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == conn);
+        assertEq(requests, service.requests);
+        assertEq(1, service.getAddresses().size());
+        assertEq(1, host.size());
+        assertEq(1, sendEvent("after"));
+    }
+
+    #! Checks that an error has neither an address of a webhook nor a token
+    private checkHidden(hash<ExceptionInfo> ex) {
+        foreach string text in ((Secret, "made-up-one", "made-up-two")) {
+            assertFalse(ex.desc.contains(text), ex.desc);
+            assertFalse(sprintf("%y", ex.arg).contains(text), ex.err);
+        }
     }
 
     private static start(AbstractDataProvider prov) {
@@ -251,6 +362,16 @@ class WebhookRegistrationTest inherits QUnit::Test {
 
     private static stop(AbstractDataProvider prov) {
         cast<DelayedObservable>(prov).stopEvents();
+    }
+
+    #! Waits until the service has got the request of another thread
+    /** @param result gets the error of that thread, or nothing, when it has ended
+    */
+    private waitForRequest(Queue result) {
+        if (service.arrived.waitForZero(Guard)) {
+            *hash<ExceptionInfo> ex = result.empty() ? NOTHING : result.get();
+            fail(sprintf("no request has arrived: %s", ex ? ex.err + ": " + ex.desc : "the other thread has no error"));
+        }
     }
 
     private static *hash<ExceptionInfo> getError(code c) {
@@ -320,6 +441,119 @@ class WebhookRegistrationTest inherits QUnit::Test {
         # there is nothing to remove
         stop(prov);
         assertEq(3, host.created);
+    }
+
+    #! The webhook of a registration whose answer was lost is deleted at the service, and no other one
+    findTest() {
+        AbstractDataProvider other = getProvider(getConnection("made-up-one"));
+        start(other);
+        list<string> before = service.getAddresses();
+        service.requests = ();
+
+        AbstractDataProvider prov = getProvider(getConnection("made-up-two"), "find");
+        service.mode = "lost";
+        *hash<ExceptionInfo> ex = getError(sub () { start(prov); });
+        assertRegex("the service answered with status 503", ex.desc ?? "no error");
+        assertEq(("POST made-up-two", "GET made-up-two", "DELETE made-up-two"), service.requests);
+        assertEq(before, service.getAddresses(), "only the webhook of the other trigger is left");
+        assertEq(1, host.size());
+
+        # nothing is found after a refusal, so nothing is deleted
+        service.mode = "refused";
+        service.requests = ();
+        assertTrue(exists getError(sub () { start(prov); }));
+        assertEq(("POST made-up-two", "GET made-up-two"), service.requests);
+        assertEq(before, service.getAddresses());
+
+        # no search after a registration that has its answer
+        service.mode = "ok";
+        service.requests = ();
+        start(prov);
+        stop(prov);
+        assertEq(("POST made-up-two", "DELETE made-up-two"), service.requests);
+        stop(other);
+        assertEq((), service.getAddresses());
+    }
+
+    #! The caller gets the error of the registration; that of the search or of the removal is only logged
+    findErrorTest() {
+        foreach string method in (("GET", "DELETE")) {
+            service = new HookService();
+            KeepAppender keep();
+            Logger logger("find", LoggerLevel::getLevelAll());
+            logger.addAppender(keep);
+            AbstractDataProvider prov = getProvider(getConnection("made-up-two"), "find");
+            prov.setLogger(logger);
+            service.mode = "lost";
+            service.refused = {method + " made-up-two": True};
+            *hash<ExceptionInfo> ex = getError(sub () { start(prov); });
+            assertRegex("while registering webhook", ex.desc ?? "no error", method);
+            assertEq(1, service.getAddresses().size(), method);
+            assertEq(0, host.size(), method);
+            list<string> lines = select keep.lines, $1 =~ /the service can still have it/;
+            assertEq(1, lines.size(), method);
+            assertRegex("no change of", lines[0], method);
+            assertFalse(lines[0].contains(Secret), lines[0]);
+            assertFalse(lines[0].contains("made-up-two"), lines[0]);
+            # the trigger can be started again
+            service.mode = "ok";
+            service.refused = {};
+            start(prov);
+            assertEq(1, sendEvent("after"), method);
+            stop(prov);
+            assertEq(0, host.size(), method);
+        }
+    }
+
+    findUpdateTest() {
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        AbstractDataProvider prov = getProvider(one, "find");
+        start(prov);
+        list<string> before = service.getAddresses();
+        service.mode = "lost";
+        *hash<ExceptionInfo> ex = getError(sub () { update(prov, getConnection("made-up-two")); });
+        assertRegex("the service answered with status 503", ex.desc ?? "no error");
+        checkHidden(ex);
+        # the search has the new connection, as the registration had
+        checkUpdated(prov, one, ("POST made-up-one", "POST made-up-two", "GET made-up-two", "DELETE made-up-two"));
+        assertEq(before, service.getAddresses());
+        service.mode = "ok";
+        stop(prov);
+        assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+    }
+
+    findUpdateErrorTest() {
+        foreach string method in (("GET", "DELETE")) {
+            service = new HookService();
+            KeepAppender keep();
+            Logger logger("find", LoggerLevel::getLevelAll());
+            logger.addAppender(keep);
+            TypeScriptAppRestConnection one = getConnection("made-up-one");
+            AbstractDataProvider prov = getProvider(one, "find");
+            prov.setLogger(logger);
+            start(prov);
+            service.mode = "lost";
+            # the error has the values of both connections
+            service.refused = {method + " made-up-two": True};
+            service.refused_text = "made-up-one";
+            *hash<ExceptionInfo> ex = getError(sub () { update(prov, getConnection("made-up-two")); });
+            assertRegex("the service answered with status 503", ex.desc ?? "no error", method);
+            checkHidden(ex);
+            list<string> lines = select keep.lines, $1 =~ /the service can still have it/;
+            assertEq(1, lines.size(), method);
+            assertRegex("no change of", lines[0], method);
+            foreach string text in ((Secret, "made-up-one", "made-up-two")) {
+                assertFalse(lines[0].contains(text), lines[0]);
+            }
+            # the former webhook is in use, and the lost one is left at the service
+            assertEq(2, service.getAddresses().size(), method);
+            assertEq(1, sendEvent("after"), method);
+            service.mode = "ok";
+            stop(prov);
+            assertEq(1, service.getAddresses().size(), method);
+            assertEq(0, host.size(), method);
+        }
     }
 
     hostErrorTest() {
@@ -429,13 +663,13 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         service.mode = "ok";
         stop(prov);
         assertEq(0, host.size(), "the stop removes the host's webhook at once");
         assertEq(0, sendEvent("a"));
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertEq((), service.getAddresses(), "the start removes the webhook at the service, whose ID only it knows");
         assertEq(0, host.size());
     }
@@ -449,7 +683,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         service.mode = "ok";
         # returns without a second registration; in a thread, as a registration would wait for the end of the first one
         Queue second();
@@ -460,7 +694,7 @@ class WebhookRegistrationTest inherits QUnit::Test {
         assertNothing(second.get(1m));
         assertEq(1, host.created);
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertEq(1, service.getAddresses().size());
         assertEq(1, sendEvent("a"));
         stop(prov);
@@ -477,11 +711,11 @@ class WebhookRegistrationTest inherits QUnit::Test {
         }();
         # also if an assertion fails, or the thread would wait for ever
         on_exit service.release();
-        service.arrived.waitForZero();
+        waitForRequest(result);
         service.mode = "ok";
         assertEq(1, sendEvent("a"), "the service can send before its answer has arrived");
         service.release();
-        assertNothing(result.get());
+        assertNothing(result.get(Guard));
         assertEq(1, sendEvent("b"));
         stop(prov);
         assertEq(0, sendEvent("c"));
@@ -499,6 +733,534 @@ class WebhookRegistrationTest inherits QUnit::Test {
         assertEq(1, sendEvent("a"));
         stop(prov);
         assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+    }
+
+    updateTest() {
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        AbstractDataProvider prov = getProvider(one);
+        start(prov);
+        code former = host.get(service.getAddresses()[0]);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        update(prov, two);
+        # the new one is there before the former one is removed, each with its own connection
+        checkUpdated(prov, two, ("POST made-up-one", "POST made-up-two", "DELETE made-up-one"));
+        observer.ids = ();
+        former({"id": "late"});
+        assertEq((), observer.ids, "the former webhook gives no event");
+        # another option than the token, and the same options again
+        TypeScriptAppRestConnection three = getConnection("made-up-two", {"timeout": 12345});
+        service.requests = ();
+        update(prov, three);
+        checkUpdated(prov, three, ("POST made-up-two", "DELETE made-up-two"));
+        service.requests = ();
+        TypeScriptAppRestConnection four = getConnection("made-up-two", {"timeout": 12345});
+        update(prov, four);
+        checkUpdated(prov, four, ());
+        stop(prov);
+        assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+        # it can be started again, with the last connection
+        service.requests = ();
+        start(prov);
+        checkUpdated(prov, four, ("POST made-up-two",));
+        stop(prov);
+    }
+
+    updateStoppedTest() {
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one"));
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        update(prov, two);
+        assertEq((), service.requests);
+        assertEq(0, host.created);
+        start(prov);
+        checkUpdated(prov, two, ("POST made-up-two",));
+        stop(prov);
+    }
+
+    #! The values of a renewed OAuth2 login can change without another registration
+    updateLoginTest() {
+        TypeScriptAppRestConnection one = getConnection("made-up-one", {"oauth2_refresh_token": "made-up-first"});
+        AbstractDataProvider prov = getProvider(one);
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two", {"oauth2_refresh_token": "made-up-second",
+            "oauth2_token_expiry": now_us() + 1h, "token_type": "Bearer"});
+        update(prov, two);
+        checkUpdated(prov, two, ("POST made-up-one",));
+        # with another option it is no renewed login
+        TypeScriptAppRestConnection three = getConnection("made-up-two", {"oauth2_refresh_token": "made-up-second",
+            "timeout": 12345});
+        update(prov, three);
+        checkUpdated(prov, three, ("POST made-up-one", "POST made-up-two", "DELETE made-up-two"));
+        # the removal has the connection of this moment
+        service.requests = ();
+        stop(prov);
+        assertEq(("DELETE made-up-two",), service.requests);
+        assertEq(0, host.size());
+    }
+
+    #! With these grant types a connection gets a new token without a refresh token
+    updateGrantTest() {
+        hash<auto> login = {"oauth2_client_id": "made-up-client", "oauth2_client_secret": "made-up-client-secret",
+            "oauth2_token_url": "https://127.0.0.1:1/token"};
+        foreach hash<auto> opts in (
+            login + {"oauth2_grant_type": "client_credentials"},
+            login + {"oauth2_grant_type": "password", "username": "made-up-user", "password": "made-up-password"},
+        ) {
+            service.requests = ();
+            AbstractDataProvider prov = getProvider(getConnection("made-up-one", opts));
+            start(prov);
+            TypeScriptAppRestConnection two = getConnection("made-up-two", opts + {"token_type": "Bearer",
+                "oauth2_token_expiry": now_us() + 1h});
+            update(prov, two);
+            checkUpdated(prov, two, ("POST made-up-one",));
+            # another client is another login
+            TypeScriptAppRestConnection three = getConnection("made-up-two", opts
+                + {"oauth2_client_id": "made-up-other"});
+            update(prov, three);
+            checkUpdated(prov, three, ("POST made-up-one", "POST made-up-two", "DELETE made-up-two"));
+            stop(prov);
+            assertEq(0, host.size());
+        }
+    }
+
+    updateRefusedTest() {
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        AbstractDataProvider prov = getProvider(one);
+        start(prov);
+        list<string> addresses = service.getAddresses();
+        service.refused."POST made-up-two" = True;
+        *hash<ExceptionInfo> ex = getError(sub () { update(prov, getConnection("made-up-two")); });
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
+        assertRegex("the service answered with status 503.*<masked>.*for the new connection", ex.desc);
+        checkHidden(ex);
+        # nothing has changed
+        checkUpdated(prov, one, ("POST made-up-one", "POST made-up-two"));
+        assertEq(addresses, service.getAddresses());
+        # a later try works
+        service.refused = {};
+        service.requests = ();
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        update(prov, two);
+        checkUpdated(prov, two, ("POST made-up-two", "DELETE made-up-one"));
+        stop(prov);
+        assertEq(0, host.size());
+    }
+
+    updateRemovalTest() {
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one"));
+        start(prov);
+        # the former login does not work any more, the new one does
+        service.refused."DELETE made-up-one" = True;
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        update(prov, two);
+        checkUpdated(prov, two, ("POST made-up-one", "POST made-up-two", "DELETE made-up-one", "DELETE made-up-two"));
+        # none of them does
+        service.refused = {"DELETE made-up-one": True, "DELETE made-up-two": True};
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        *hash<ExceptionInfo> ex = getError(sub () { update(prov, one); });
+        assertEq("WEBHOOK-DEREGISTRATION-ERROR", ex.err, ex.desc);
+        assertRegex("was updated, but .* may still be registered at the service: .*status 503", ex.desc);
+        checkHidden(ex);
+        assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == one);
+        assertEq(2, service.getAddresses().size());
+        assertEq(1, host.size(), "the host does not have the former webhook any more");
+        assertEq(1, sendEvent("a"));
+        service.refused = {};
+        stop(prov);
+        assertEq(0, host.size());
+    }
+
+    #! The former webhook is removed first, as the registration of the new one would replace it
+    updateSingleTest() {
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one"), "single");
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        update(prov, two);
+        checkUpdated(prov, two, ("POST made-up-one", "DELETE made-up-one", "POST made-up-two"));
+        # the new registration fails: the trigger is stopped, and the caller learns it
+        service.refused."POST made-up-one" = True;
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        *hash<ExceptionInfo> ex = getError(sub () { update(prov, one); });
+        assertEq("JAVASCRIPT-ASYNC-ERROR", ex.err, ex.desc);
+        assertRegex("status 503.*the trigger is stopped$", ex.desc);
+        checkHidden(ex);
+        assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+        # it can be started, with the new connection
+        service.refused = {};
+        service.requests = ();
+        start(prov);
+        checkUpdated(prov, one, ("POST made-up-one",));
+        # neither step works: the error names both
+        service.refused = {"DELETE made-up-one": True, "DELETE made-up-two": True, "POST made-up-two": True};
+        ex = getError(sub () { update(prov, two); });
+        assertRegex("the trigger is stopped, and its former webhook may still be registered", ex.desc ?? "no error");
+        checkHidden(ex);
+        assertEq(0, host.size());
+        assertEq(0, sendEvent("a"));
+    }
+
+    updateStopTest() {
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one"));
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        service.mode = "hold";
+        Queue result();
+        background sub () {
+            result.push(getError(sub () { update(prov, two); }));
+        }();
+        # also if an assertion fails, or the thread would wait for ever
+        on_exit service.release();
+        waitForRequest(result);
+        # both are registered now, and an event is given once: by the former webhook
+        assertEq(2, service.getAddresses().size());
+        assertEq(1, sendEvent("a"));
+        stop(prov);
+        assertEq(0, sendEvent("b"));
+        service.release();
+        assertNothing(result.get(Guard));
+        assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == two);
+        assertEq((), service.getAddresses(), "the update removes the webhook that it has registered");
+        assertEq(0, host.size());
+    }
+
+    #! The update waits for the start, so that no start registers or removes a webhook after it
+    updateStartTest() {
+        foreach hash<auto> i in ({
+            "hook": ("POST made-up-one", "POST made-up-two", "DELETE made-up-one"),
+            "single": ("POST made-up-one", "DELETE made-up-one", "POST made-up-two"),
+        }.pairIterator()) {
+            service = new HookService();
+            AbstractDataProvider prov = getProvider(getConnection("made-up-one"), i.key);
+            service.mode = "hold";
+            Queue started();
+            background sub () {
+                started.push(getError(sub () { start(prov); }));
+            }();
+            # also if an assertion fails, or the threads would wait for ever
+            on_exit service.release();
+            waitForRequest(started);
+            service.mode = "ok";
+            TypeScriptAppRestConnection two = getConnection("made-up-two");
+            Queue updated();
+            background sub () {
+                updated.push(getError(sub () { update(prov, two); }));
+            }();
+            # it cannot end before the release, however long this waits
+            assertThrows("QUEUE-TIMEOUT", \updated.get(), 1s, i.key);
+            assertEq(("POST made-up-one",), service.requests, i.key);
+            service.release();
+            assertNothing(started.get(Guard));
+            assertNothing(updated.get(Guard));
+            checkUpdated(prov, two, i.value);
+            stop(prov);
+            assertEq((), service.getAddresses());
+            assertEq(0, host.size());
+        }
+    }
+
+    #! Runs code of the test that a function of the app calls, and waits until it has returned
+    private runInApp(bool in_pool, code c) {
+        if (!in_pool) {
+            pool.getProgram().getGlobal().callBack(c);
+            return;
+        }
+        Queue done();
+        TypeScriptActionEventDataProvider events = cast<TypeScriptActionEventDataProvider>(
+            TypeScriptActionInterface::getDataProvider(App, getConnection("made-up-events"))
+                .getChildProviderEx("events"));
+        events.registerObserver(new CallObserver(sub () {
+            done.push(getError(c));
+        }));
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertNothing(done.get(Guard));
+    }
+
+    #! The code of an app's function does not wait for an update or a start that needs the program of this function
+    updateInAppTest(string first, bool in_pool) {
+        if (in_pool) {
+            # one program for all calls
+            TypeScriptActionInterface::setInProcessServer(new JavaScriptInProcessPool(pool, 1));
+        }
+        on_exit if (in_pool) { TypeScriptActionInterface::shutdownInProcessServer(); }
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        AbstractDataProvider prov = getProvider(one);
+        if (first == "update") {
+            start(prov);
+        }
+        list<string> requests = service.requests;
+        Queue other();
+        hash<auto> rv;
+        runInApp(in_pool, sub () {
+            # the other thread has its turn when the host makes the webhook; its next step needs this program
+            Queue turn();
+            host.on_create = sub () { turn.push(True); };
+            background sub () {
+                other.push(getError(sub () {
+                    if (first == "update") {
+                        update(prov, two);
+                    } else {
+                        start(prov);
+                    }
+                }));
+            }();
+            rv.turn = turn.get(Guard);
+            TypeScriptAppRestConnection three = getConnection("made-up-three");
+            rv.ex = getError(sub () { update(prov, three); });
+            rv.requests = service.requests;
+        });
+        assertTrue(rv.turn);
+        assertEq("UPDATE-CONNECTION-ERROR", rv.ex.err, rv.ex.desc);
+        assertRegex("another update or start of it is running.*nothing has been changed", rv.ex.desc);
+        # the other thread has waited for the program until this code returned
+        assertEq(requests, rv.requests);
+        assertNothing(other.get(Guard));
+        checkUpdated(prov, first == "update" ? two : one, first == "update"
+            ? ("POST made-up-one", "POST made-up-two", "DELETE made-up-one")
+            : ("POST made-up-one",));
+        # the refused update can be repeated now
+        TypeScriptAppRestConnection three = getConnection("made-up-three");
+        update(prov, three);
+        assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == three);
+        stop(prov);
+        assertEq((), service.getAddresses());
+        assertEq(0, host.size());
+    }
+
+    #! The thread that updates a trigger does not wait for itself
+    updateInUpdateTest() {
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one"));
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        TypeScriptAppRestConnection three = getConnection("made-up-three");
+        *hash<ExceptionInfo> ex;
+        host.on_create = sub () {
+            ex = getError(sub () { update(prov, three); });
+        };
+        update(prov, two);
+        assertEq("UPDATE-CONNECTION-ERROR", ex.err, ex.desc);
+        assertRegex("nothing has been changed", ex.desc);
+        # the update itself is done
+        checkUpdated(prov, two, ("POST made-up-one", "POST made-up-two", "DELETE made-up-one"));
+        stop(prov);
+        assertEq(0, host.size());
+    }
+
+    #! A trigger that is stopped during an update and started again registers once, with the new connection
+    startInUpdateTest() {
+        foreach string action in ("hook", "single") {
+            service = new HookService();
+            AbstractDataProvider prov = getProvider(getConnection("made-up-one"), action);
+            start(prov);
+            TypeScriptAppRestConnection two = getConnection("made-up-two");
+            service.mode = "hold";
+            Queue updated();
+            background sub () {
+                updated.push(getError(sub () { update(prov, two); }));
+            }();
+            # also if an assertion fails, or the threads would wait for ever
+            on_exit service.release();
+            waitForRequest(updated);
+            service.mode = "ok";
+            stop(prov);
+            Queue started();
+            background sub () {
+                started.push(getError(sub () { start(prov); }));
+            }();
+            # it cannot end before the release, however long this waits
+            assertThrows("QUEUE-TIMEOUT", \started.get(), 1s, action);
+            # the update has made the new webhook for "hook" already; the stop has removed the one that was in use
+            assertEq(action == "hook" ? 1 : 0, host.size(), action);
+            service.release();
+            assertNothing(updated.get(Guard));
+            assertNothing(started.get(Guard));
+            checkUpdated(prov, two, ("POST made-up-one",) + (action == "hook"
+                ? ("POST made-up-two", "DELETE made-up-one")
+                : ("DELETE made-up-one", "POST made-up-two"))
+                + ("DELETE made-up-two", "POST made-up-two"));
+            stop(prov);
+            assertEq((), service.getAddresses());
+            assertEq(0, host.size());
+        }
+    }
+
+    #! A cancelled update leaves no trigger that counts as started and has no webhook
+    updateCancelTest() {
+        foreach string action in ("hook", "single") {
+            foreach bool refused in (True, False) {
+                string label = sprintf("%s, removal refused: %y", action, refused);
+                service = new HookService();
+                host = new HookHost();
+                AbstractDataProvider prov = getProvider(getConnection("made-up-one"), action);
+                KeepAppender keep();
+                Logger logger("webhook-registration", LoggerLevel::LevelAll);
+                logger.addAppender(keep);
+                prov.setLogger(logger);
+                start(prov);
+                if (refused) {
+                    service.refused = {"DELETE made-up-one": True, "DELETE made-up-two": True};
+                }
+                # when the service has answered the removal of the former webhook, before the end of this step
+                host.on_destroy = sub () {
+                    int tid = gettid();
+                    Counter done(1);
+                    background sub () {
+                        on_exit done.dec();
+                        cancel_thread(tid);
+                    }();
+                    done.waitForZero();
+                };
+                TypeScriptAppRestConnection two = getConnection("made-up-two");
+                Queue updated();
+                background sub () {
+                    *hash<ExceptionInfo> ex = getError(sub () { update(prov, two); });
+                    bool cancelled = thread_cancelled();
+                    # the result is given in any case
+                    clear_thread_cancel();
+                    updated.push({"ex": ex, "cancelled": cancelled});
+                }();
+                hash<auto> rv = updated.get(Guard);
+                *hash<ExceptionInfo> ex = rv.ex;
+                # the caller's next step sees it in each case
+                assertTrue(rv.cancelled, label);
+                if (action == "hook" && !refused) {
+                    # nothing is left to do: the update has succeeded
+                    assertNothing(ex, label);
+                } else {
+                    assertEq("THREAD-CANCELLED", ex.err, label);
+                    checkHidden(ex);
+                }
+                # the error of the service is not lost
+                list<string> lines = select keep.lines, $1 =~ /may still be registered at the service: .*status 503/;
+                assertEq(refused ? 1 : 0, lines.size(), label);
+                assertEq((), (select keep.lines, $1.contains(Secret) && $1.contains("may still be")), label);
+                assertTrue(cast<TypeScriptActionDataProviderBase>(prov).getConnection() == two, label);
+                service.refused = {};
+                if (action == "hook") {
+                    # the new webhook is in use, and a start has nothing to do
+                    if (refused) {
+                        assertRegex("was updated, but", ex.desc, label);
+                    }
+                    assertEq(1, host.size(), label);
+                } else {
+                    assertRegex("the trigger is stopped", ex.desc, label);
+                    assertEq(0, host.size(), label);
+                }
+                start(prov);
+                assertEq(1, host.size(), label);
+                assertEq(1, sendEvent("a"), label);
+                stop(prov);
+                assertEq(0, host.size(), label);
+            }
+        }
+    }
+
+    #! An error of the service has no login that a header of the connection has
+    updateHeadersTest() {
+        # that of the former connection: the client of the new one is not asked for it
+        AbstractDataProvider prov = getProvider(getConnection("made-up-one",
+            {"headers": {"Authorization": "Bearer hidden-login-1", "X-Plain": "shown-value"}}));
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        service.refused."POST made-up-two" = True;
+        service.refused_text = "hidden-login-1 with shown-value";
+        *hash<ExceptionInfo> ex = getError(sub () { update(prov, two); });
+        assertRegex("status 503", ex.desc ?? "no error");
+        assertRegex("shown-value", ex.desc);
+        assertFalse(ex.desc.contains("hidden-login-1"), ex.desc);
+        checkHidden(ex);
+        service.refused = {};
+        stop(prov);
+        assertEq(0, host.size());
+    }
+
+    updateObjectsTest() {
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        AbstractDataProvider prov = getProvider(one);
+        start(prov);
+        assertThrows("UPDATE-CONNECTION-ERROR", \prov.updateConnectionObjects(), (one, new Mutex()));
+        assertThrows("UPDATE-CONNECTION-ERROR", \prov.updateConnectionObjects(), (new Mutex(), one.get(False)));
+        checkUpdated(prov, one, ("POST made-up-one",));
+        stop(prov);
+    }
+
+    #! The trigger is deleted after the state of the module, and the process ends without an error
+    exitTest() {
+        # the interpreter: this one, unless this test runs as an executable that qcc compiled
+        string qore = ENV.QORE_EXECUTABLE ?? ENV.QORE_BINARY
+            ?? (basename(QORE_ARGV[0]) =~ /^qore/ ? QORE_ARGV[0] : "qore");
+        *string mode = (select QORE_ARGV, $1 =~ /^--exec-mode=/)[0];
+        int rc;
+        string out = backquote(sprintf("'%s' %s --enable-debug '%s/webhook-exit-child.q' 2>&1", qore, mode ?? "",
+            get_script_dir()), \rc);
+        assertEq(0, rc, out);
+        assertRegex("(^|\n)started\n", out);
+        assertNRegex("unhandled|DOES-NOT-EXIST", out);
+    }
+
+    #! Such code is trusted: it starts, updates and stops a trigger as any other code of the host
+    optionsTest() {
+        foreach string action in ("hook", "single") {
+            service = new HookService();
+            Program p(PO_NEW_STYLE | PO_NO_PROCESS_CONTROL | PO_NO_THREAD_CONTROL | PO_NO_EXTERNAL_PROCESS
+                | PO_NO_NETWORK | PO_NO_FILESYSTEM);
+            p.parse("sub start(object prov) { prov.observersReady(); }\n"
+                "sub stop(object prov) { prov.stopEvents(); }\n"
+                "sub update(object prov, object conn, object client) { prov.updateConnectionObjects(conn, client); }",
+                "caller");
+            AbstractDataProvider prov = getProvider(getConnection("made-up-one"), action);
+            p.callFunction("start", prov);
+            assertEq(1, sendEvent("a"), action);
+            TypeScriptAppRestConnection two = getConnection("made-up-two");
+            p.callFunction("update", prov, two, two.get(False));
+            checkUpdated(prov, two, ("POST made-up-one",) + (action == "hook"
+                ? ("POST made-up-two", "DELETE made-up-one")
+                : ("DELETE made-up-one", "POST made-up-two")));
+            p.callFunction("stop", prov);
+            assertEq((), service.getAddresses(), action);
+            assertEq(0, host.size(), action);
+        }
+    }
+
+    #! The host's code without limits updates the connection; other sandboxed code changes nothing
+    updateSandboxedTest() {
+        # the host's own code under a sandbox is known only with a resolver; no connection here is a tenant's
+        TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) { return NOTHING; });
+        TypeScriptAppRestConnection one = getConnection("made-up-one");
+        AbstractDataProvider prov = getProvider(one);
+        start(prov);
+        TypeScriptAppRestConnection two = getConnection("made-up-two");
+        code call = *hash<ExceptionInfo> sub (*code limit, int options = 0) {
+            SandboxManager sm();
+            sm.setNetworkDefaultPolicy(True);
+            sm.setFilesystemDefaultPolicy(True);
+            sm.setUncontrolledApiPolicy(True);
+            if (limit) {
+                limit(sm);
+            }
+            Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS | options);
+            p.parse("sub update(object prov, object conn, object client) { "
+                "prov.updateConnectionObjects(conn, client); }", "caller");
+            p.setSandboxManager(sm);
+            return getError(sub () { p.callFunction("update", prov, two, two.get(False)); });
+        };
+        foreach hash<auto> i in ({
+            "no network": (sub (SandboxManager sm) { sm.setNetworkDefaultPolicy(False); }, "outside the limits"),
+            "no files": (sub (SandboxManager sm) { sm.setFilesystemDefaultPolicy(False); }, "outside the limits"),
+            "options refuse the network and files": (NOTHING, "outside the limits", PO_NO_NETWORK | PO_NO_FILESYSTEM),
+            "a workspace": (sub (SandboxManager sm) { sm.setIsolationDomain("a"); }, "sandboxed code cannot update"),
+        }.pairIterator()) {
+            *hash<ExceptionInfo> ex = call(i.value[0], i.value[2] ?? 0);
+            assertEq("TS-TENANT-ERROR", ex.err, i.key + ": " + ex.desc);
+            assertRegex(i.value[1], ex.desc, i.key);
+            checkUpdated(prov, one, ("POST made-up-one",));
+        }
+        assertNothing(call());
+        checkUpdated(prov, two, ("POST made-up-one", "POST made-up-two", "DELETE made-up-one"));
+        stop(prov);
         assertEq(0, host.size());
     }
 }

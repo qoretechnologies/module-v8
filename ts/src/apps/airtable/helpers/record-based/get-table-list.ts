@@ -24,6 +24,8 @@ export const getAirtableTableList: TQoreGetTableListFunction = async (context) =
       token,
       path: '/v0/meta/bases',
       object: 'bases',
+      // a base is found by its name, so all of them are needed
+      maxResults: Infinity,
     });
 
     const tableNames: string[] = [];

@@ -564,8 +564,8 @@
           "message": "La section au sein du projet"
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Organize the task within a specific section of the project for better categorization.",
-          "message": "Organisez la tâche au sein d'une section spécifique du projet pour une meilleure catégorisation."
+          "source": "Organize the task within a specific section of the project for better categorization. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "Organisez la tâche au sein d'une section spécifique du projet pour une meilleure catégorisation. La liste propose au maximum les 500 premières sections ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre section."
         },
         "app.VG9kb2lzdA.action.Y3JlYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -968,8 +968,8 @@
           "message": "Filtrer par section"
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Retrieve only tasks from a specific section within a project.",
-          "message": "Récupérer uniquement les tâches d'une section spécifique au sein d'un projet."
+          "source": "Retrieve only tasks from a specific section within a project. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "Récupérer uniquement les tâches d'une section spécifique au sein d'un projet. La liste propose au maximum les 500 premières sections ; pour une autre, saisissez son ID."
         },
         "app.VG9kb2lzdA.action.bGlzdF90YXNrcw.option.bGFiZWw.display_name": {
           "source": "Label",
@@ -1052,8 +1052,8 @@
           "message": "Déplacer vers une autre section"
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Move the task to a different section within the project.",
-          "message": "Déplacez la tâche vers une section différente au sein du projet."
+          "source": "Move the task to a different section within the project. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "Déplacez la tâche vers une section différente au sein du projet. La liste propose au maximum les 500 premières sections ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre section."
         },
         "app.VG9kb2lzdA.action.dXBkYXRlX3Rhc2s.option.b3JkZXI.display_name": {
           "source": "Order",
@@ -1204,8 +1204,8 @@
           "message": "Section de destination"
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.c2VjdGlvbl9pZA.desc": {
-          "source": "The section where you want to move the task. Either section_id or project_id must be specified.",
-          "message": "La section vers laquelle vous souhaitez déplacer la tâche. Vous devez spécifier section_id ou project_id."
+          "source": "The section where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.",
+          "message": "La section vers laquelle vous souhaitez déplacer la tâche. Vous devez spécifier section_id ou project_id. La liste propose au maximum les 500 premières sections ; pour une autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher une autre section."
         },
         "app.VG9kb2lzdA.action.bW92ZV90YXNrX3RvX3NlY3Rpb24.option.cHJvamVjdF9pZA.display_name": {
           "source": "Project ID",
@@ -1324,8 +1324,8 @@
           "message": "Filtrer par section spécifique"
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.c2VjdGlvbl9pZA.desc": {
-          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow.",
-          "message": "Surveillez éventuellement uniquement les tâches terminées d'une section spécifique au sein d'un projet. Cela vous permet de suivre les tâches accomplies dans des zones spécifiques de votre flux de travail."
+          "source": "Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow. The list of choices has at most the first 500 sections; for another one, type its ID.",
+          "message": "Surveillez éventuellement uniquement les tâches terminées d'une section spécifique au sein d'un projet. Cela vous permet de suivre les tâches accomplies dans des zones spécifiques de votre flux de travail. La liste propose au maximum les 500 premières sections ; pour une autre, saisissez son ID."
         },
         "app.VG9kb2lzdA.action.bmV3X2NvbXBsZXRlZF90YXNr.option.cXVlcnk.display_name": {
           "source": "Filter query",

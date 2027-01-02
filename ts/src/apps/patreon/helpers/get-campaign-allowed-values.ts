@@ -6,7 +6,8 @@ import {
 import { QueryBuilder } from 'patreon-api.ts';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { PatreonError } from '../constants';
-import { createPatreonClient } from './constants';
+import { createPatreonClient, toPatreonChoicePage } from './constants';
+import { readChoices } from '../../../global/helpers/choice-list';
 type PatreonItem = {
   id: string;
   attributes: {
@@ -39,24 +40,28 @@ export const getPatreonCampaignAllowedValues: TQoreGetAllowedValuesFunction<
 
   try {
     const client = createPatreonClient(token);
-    const query = QueryBuilder.campaigns
-      .setAttributes({
-        campaign: [
-          'creation_name',
-          'image_url',
-          'patron_count',
-          'summary',
-          'pledge_url',
-        ],
-      })
-      .setRequestOptions({
-        sort: { key: 'created_at', descending: true },
-        count: 100,
-      });
+    const getQuery = (cursor?: string) =>
+      QueryBuilder.campaigns
+        .setAttributes({
+          campaign: [
+            'creation_name',
+            'image_url',
+            'patron_count',
+            'summary',
+            'pledge_url',
+          ],
+        })
+        .setRequestOptions({
+          sort: { key: 'created_at', descending: true },
+          count: 100,
+          ...(cursor && { cursor }),
+        });
 
-    const response = await client.fetchCampaigns(query);
-
-    return response.data.map(mapPatreonItemToAllowedValue);
+    return await readChoices(
+      'Patreon, campaigns',
+      async (position) => toPatreonChoicePage(await client.fetchCampaigns(getQuery(position))),
+      mapPatreonItemToAllowedValue
+    );
   } catch (error) {
     throw new PatreonError('Failed to fetch allowed values: ' + error);
   }

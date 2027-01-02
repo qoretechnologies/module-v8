@@ -10,7 +10,8 @@ import { AddressInfo, Socket } from 'net';
  * What the stand-in does with a request: a status, no answer at all, a connection that is never opened, the error that a
  * tenant's program gets if its host refuses the request, or an answer 200 that breaks off, that ends in the middle of
  * JSON, or that is empty, without or with a length of 0; "bare" is a status without a body and without its type; "break
- * 307" is a redirect whose answer breaks off, and "gzip 307" one that is empty but declared as compressed
+ * 307" is a redirect whose answer breaks off, "gzip 307" one that is empty but declared as compressed, "long 307"
+ * one whose body has LONG_BODY bytes
  */
 export type TOutcome =
   | number
@@ -24,10 +25,11 @@ export type TOutcome =
   | 'bare 202'
   | 'bare 204'
   | 'break 307'
-  | 'gzip 307';
+  | 'gzip 307'
+  | 'long 307';
 
 export interface IRequest {
-  /** method, path and body: the same for a repeated request */
+  /** method, path and body, and the content type of a new entry of Contentful: the same for a repeated request */
   key: string;
   write: boolean;
   /** the host that the request named; not given if the service did not get the request */
@@ -50,7 +52,12 @@ export interface IScenario {
 
 interface IRun extends IScenario {
   requests: IRequest[];
+  /** for each long body: if the connection ended before all of it was taken */
+  cut: Promise<boolean>[];
 }
+
+/** More than the buffers of a connection hold if the client reads nothing */
+const LONG_BODY = 8 * 1024 * 1024;
 
 export const CLOSED_PORT = 2;
 const READS = ['GET', 'HEAD', 'OPTIONS'];
@@ -173,7 +180,7 @@ export class StandInService {
   /** Runs the code against the service; gives its error, if any, and the requests that it sent */
   async run(scenario: IScenario, code: () => unknown) {
     const id = String(++this.count);
-    const run: IRun = { ...scenario, requests: [] };
+    const run: IRun = { ...scenario, requests: [], cut: [] };
     this.runs.set(id, run);
     const outcome = await runs.run(id, async () => {
       try {
@@ -190,6 +197,7 @@ export class StandInService {
       writes: writes.map(({ key }) => key),
       hosts: run.requests.map(({ host }) => host),
       logins: run.requests.map(({ login }) => login),
+      cut: await Promise.all(run.cut),
     };
   }
 
@@ -239,8 +247,11 @@ export class StandInService {
       return;
     }
     const host = String(request.headers['x-host']);
+    // the library of Contentful sends this ID in a header
+    const type = request.headers['x-contentful-content-type'];
+    const more = type ? ` ${JSON.stringify(type)}` : '';
     run.requests.push({
-      key: `${method} ${request.url} ${body}`,
+      key: `${method} ${request.url} ${body}${more}`,
       write,
       host,
       login: !!request.headers.authorization,
@@ -249,6 +260,17 @@ export class StandInService {
     const outcome = (write ? run.write?.(count, host) : run.read?.(count)) ?? 200;
     if (outcome === 'gzip 307') {
       response.writeHead(307, { Connection: 'close', ...run.headers, 'Content-Encoding': 'gzip' });
+      response.end();
+      return;
+    }
+    if (outcome === 'long 307') {
+      response.writeHead(307, { Connection: 'close', ...run.headers, 'Content-Length': LONG_BODY });
+      // only the callback of the write gets the error of a body that was cut
+      run.cut.push(
+        new Promise((resolve) =>
+          response.write(Buffer.alloc(LONG_BODY), (error) => resolve(!!error))
+        )
+      );
       response.end();
       return;
     }

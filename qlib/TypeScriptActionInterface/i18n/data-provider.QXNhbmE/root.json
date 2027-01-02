@@ -1752,8 +1752,8 @@
           "message": "The project containing the tasks with attachments"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where attachment activities will be monitored",
-          "message": "The unique identifier of the project where attachment activities will be monitored"
+          "source": "The unique identifier of the project where attachment activities will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where attachment activities will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.display_name": {
           "source": "Task ID (optional)",
@@ -1764,8 +1764,8 @@
           "message": "Specific task to monitor for attachments"
         },
         "app.QXNhbmE.action.YXR0YWNobWVudF9hZGRlZA.option.dGFzaw.desc": {
-          "source": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow",
-          "message": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow"
+          "source": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "The unique identifier of a specific task to monitor. If not provided, attachments from all tasks in the project will trigger the workflow. The list of choices has at most the first 1000 tasks; for another one, type its ID"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.display_name": {
           "source": "Subtask completed",
@@ -1800,8 +1800,8 @@
           "message": "The project containing the parent task"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the parent task exists",
-          "message": "The unique identifier of the project where the parent task exists"
+          "source": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.display_name": {
           "source": "Parent task ID",
@@ -1812,8 +1812,8 @@
           "message": "The parent task containing the subtasks"
         },
         "app.QXNhbmE.action.c3VidGFza19jb21wbGV0ZWQ.option.dGFzaw.desc": {
-          "source": "The unique identifier of the parent task whose subtasks will be monitored for completion",
-          "message": "The unique identifier of the parent task whose subtasks will be monitored for completion"
+          "source": "The unique identifier of the parent task whose subtasks will be monitored for completion. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "The unique identifier of the parent task whose subtasks will be monitored for completion. The list of choices has at most the first 1000 tasks; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.display_name": {
           "source": "Task completed",
@@ -1848,8 +1848,8 @@
           "message": "The project containing the completed tasks"
         },
         "app.QXNhbmE.action.dGFza19jb21wbGV0ZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where task completions will be monitored",
-          "message": "The unique identifier of the project where task completions will be monitored"
+          "source": "The unique identifier of the project where task completions will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where task completions will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.display_name": {
           "source": "Project task added",
@@ -1884,8 +1884,8 @@
           "message": "The project to monitor for new tasks"
         },
         "app.QXNhbmE.action.cHJvamVjdF90YXNrX2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where new task creation will be monitored",
-          "message": "The unique identifier of the project where new task creation will be monitored"
+          "source": "The unique identifier of the project where new task creation will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where new task creation will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.cHJvamVjdF9hZGRlZA.display_name": {
           "source": "Project added",
@@ -1944,8 +1944,8 @@
           "message": "The project containing the task"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "The unique identifier of the project where the task exists"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -1956,8 +1956,8 @@
           "message": "The specific task to monitor for comments"
         },
         "app.QXNhbmE.action.dGFza19jb21tZW50X2FkZGVk.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where comments will be monitored",
-          "message": "The unique identifier of the task where comments will be monitored"
+          "source": "The unique identifier of the task where comments will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "The unique identifier of the task where comments will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.display_name": {
           "source": "Task story added",
@@ -1992,8 +1992,8 @@
           "message": "The project containing the task"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "The unique identifier of the project where the task exists"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -2004,8 +2004,8 @@
           "message": "The specific task to monitor for activity"
         },
         "app.QXNhbmE.action.dGFza19zdG9yeV9hZGRlZA.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where all activity will be monitored",
-          "message": "The unique identifier of the task where all activity will be monitored"
+          "source": "The unique identifier of the task where all activity will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "The unique identifier of the task where all activity will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.display_name": {
           "source": "Task subtask added",
@@ -2040,8 +2040,8 @@
           "message": "The project containing the parent task"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the parent task exists",
-          "message": "The unique identifier of the project where the parent task exists"
+          "source": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where the parent task exists. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.display_name": {
           "source": "Parent task ID",
@@ -2052,8 +2052,8 @@
           "message": "The parent task to monitor for new subtasks"
         },
         "app.QXNhbmE.action.dGFza19zdWJ0YXNrX2FkZGVk.option.dGFzaw.desc": {
-          "source": "The unique identifier of the parent task where subtask creation will be monitored",
-          "message": "The unique identifier of the parent task where subtask creation will be monitored"
+          "source": "The unique identifier of the parent task where subtask creation will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "The unique identifier of the parent task where subtask creation will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.display_name": {
           "source": "Task tag added",
@@ -2088,8 +2088,8 @@
           "message": "The project containing the task"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where the task exists",
-          "message": "The unique identifier of the project where the task exists"
+          "source": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where the task exists. The list of choices has at most the first 1000 projects; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.dGFzaw.display_name": {
           "source": "Task ID",
@@ -2100,8 +2100,8 @@
           "message": "The specific task to monitor for tag additions"
         },
         "app.QXNhbmE.action.dGFza190YWdfYWRkZWQ.option.dGFzaw.desc": {
-          "source": "The unique identifier of the task where tag additions will be monitored",
-          "message": "The unique identifier of the task where tag additions will be monitored"
+          "source": "The unique identifier of the task where tag additions will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID",
+          "message": "The unique identifier of the task where tag additions will be monitored. The list of choices has at most the first 1000 tasks; for another one, type its ID"
         },
         "app.QXNhbmE.action.dGVhbV9hZGRlZA.display_name": {
           "source": "Team added",
@@ -2208,8 +2208,8 @@
           "message": "The project containing the sections and tasks"
         },
         "app.QXNhbmE.action.dGFza19tb3ZlZF90b19zZWN0aW9u.option.cHJvamVjdA.desc": {
-          "source": "The unique identifier of the project where task movements between sections will be monitored",
-          "message": "The unique identifier of the project where task movements between sections will be monitored"
+          "source": "The unique identifier of the project where task movements between sections will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID",
+          "message": "The unique identifier of the project where task movements between sections will be monitored. The list of choices has at most the first 1000 projects; for another one, type its ID"
         }
       }
     }

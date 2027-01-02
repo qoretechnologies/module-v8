@@ -12,6 +12,7 @@ import { getAirtableBaseIdAllowedValues } from '../helpers/get-base-id-allowed-v
 import { getAirtableRecordResponseType } from '../helpers/get-record-type';
 import { getAirtableTableIdAllowedValues } from '../helpers/get-table-id-allowed-values';
 import { getAirtableViewsAllowedValues } from '../helpers/get-view-id-allowed-values';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
   app: AIRTABLE_APP_NAME,
@@ -21,6 +22,7 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
     base_id: {
       type: 'string',
       required: true,
+      allowed_values_creatable: true,
       get_allowed_values: getAirtableBaseIdAllowedValues,
     },
     table_id: {
@@ -42,6 +44,7 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: AirtableError,
     });
 
+    const base = encodePathId(base_id, 'base_id', AirtableError);
     const view = context.opts?.view;
 
     let lastPollTime = new Date().toISOString();
@@ -52,7 +55,7 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
 
     const getItems = () => {
       return fetchLastUpdatedRecords(token, {
-        baseId: base_id,
+        baseId: base,
         tableId: table_id,
         lastPollTime,
         view,
@@ -80,10 +83,11 @@ const AirtableUpdatedRecordTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: AirtableError,
     });
 
+    const base = encodePathId(base_id, 'base_id', AirtableError);
     const view = context.opts?.view;
 
     const records = await fetchLastUpdatedRecords(token, {
-      baseId: base_id,
+      baseId: base,
       tableId: table_id,
       view,
       limit: 1,

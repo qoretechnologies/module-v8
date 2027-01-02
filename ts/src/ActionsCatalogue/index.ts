@@ -29,7 +29,7 @@ if (process.env.TS_DEBUG) {
   Debugger.level = DebugLevels.Verbose;
 }
 
-export const CATALOGUE_PROTOCOL_VERSION = 3;
+export const CATALOGUE_PROTOCOL_VERSION = 4;
 
 export interface IQoreApi {
   getCatalogueProtocolVersion: () => number;
@@ -69,7 +69,7 @@ export const assertQoreApi = (api: IQoreApi): void => {
     throw new Error(
       `TYPESCRIPT-CATALOGUE-PROTOCOL-ERROR: JS catalogue protocol ${CATALOGUE_PROTOCOL_VERSION}, ` +
       `Qore module protocol ${String(moduleVersion)}; rebuild and install the Qore module and JS dist ` +
-      `from the same source revision, including Qorus's qlib directory. Check ` +
+      `from the same source revision, also each copy of it in the module directory of an application. Check ` +
       `QORE_TYPESCRIPT_MASTER_ACTION_SCRIPT and QORE_MODULE_DIR.`
     );
   }

@@ -160,6 +160,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         int last_end = 0;
         #! True when the provider is being deleted: nothing is started any more; protected by \c m
         bool closing = False;
+        #! The in-process pool in which the thread of the run waits for a program, or has waited; protected by \c m
+        *JavaScriptInProcessPool wait_pool;
+
+        #! True if the thread that started the last run was stopped before the event function was called
+        /** That run is told to stop; the stop flag is not for the next run.  Protected by \c m
+        */
+        bool start_ended = False;
 
         #! The TIDs of the threads that give an event to the observers; protected by \c delivery_lock
         hash<string, bool> delivering = {};
@@ -200,6 +207,19 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             it waits for the event listener of the proxy, which stores the checkpoints of a separate process
         */
         *TypeScriptEventCheckpointCommit current_commit;
+
+        #! Runs restartEvents() as the module's own code for the host's own code that a sandbox governs, and for code
+        #! that only its parse options limit
+        static code restart_events
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionEventDataProvider::restartEvents());
+
+        #! Runs startFirst() as the module's own code for code that only its parse options limit
+        static code start_events
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionEventDataProvider::startFirst());
+
+        #! Runs releaseSource() as the module's own code for code that only its parse options limit
+        static code release_source
+            = SandboxManager::createTrustedBuildCall(\TypeScriptActionEventDataProvider::releaseSource());
     }
 
     #! Creates the object from the arguments
@@ -257,6 +277,8 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         end_count = 0;
         last_end = 0;
         closing = False;
+        start_ended = False;
+        remove wait_pool;
         delivering = {};
         delivery_lock = new Mutex();
         remove current_commit;
@@ -271,6 +293,22 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     #! Called when all observers have been added to the object
     /** This method is meant to trigger event generation.  It waits for the end of an update of the connection in
         another thread, which starts the events itself if they ran before
+
+        It returns when the event function has been called, and raises the error if this fails or if the event function
+        ends with an error at once: before its first \c await and before it uses what it was given.  For an event
+        function that runs in this process, it also waits for the creation of the program of the event function, and for
+        the load of an app that is loaded on demand.
+
+        It does not wait for a program that is in use, as its own caller can have it.  In these cases, it returns before
+        the event function is called, and every error of the event function is reported late:
+        - the in-process pool has its maximum size and no free program: the event function is called when there is one
+        - the event function runs in the program of its catalogue, as no other program has its app (each start logs a
+          warning then)
+
+        An error that is reported late ends the events: it is not raised here, but logged as an error with the logger of
+        the provider, or that of the module if the provider has none, and isActive() returns @ref False
+
+        @throw EVENT-THREAD-ERROR the event function could not be called in this process or ended with an error at once
     */
     observersReady() {
         # refused before the call takes a turn (startEvent() checks it again)
@@ -283,7 +321,16 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         }
 
         event_options = TSAI::getDataContextHash();
-        startEvent();
+        if (TsaiProcessState::Internal.runnerIsLimitedByOptions()) {
+            call_function(start_events, self);
+        } else {
+            startEvent();
+        }
+    }
+
+    #! Starts the events of a provider for the first time, for observersReady()
+    private:internal static startFirst(TypeScriptActionEventDataProvider prov) {
+        prov.startEvent();
     }
 
     #! Waits until the updates and starts that other threads called before have ended
@@ -406,9 +453,15 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     /** @param conn the new AbstractConnection object
         @param connobj the new connection object itself (ex: RestClient for a "rest" connection)
 
-        The event function is started again with the new connection, which sandboxed code cannot do.  So a tenant's
-        code is refused before anything changes, whatever connection it gives: the provider keeps its connection, and
-        its events go on.  Such code gets a provider with a connection of its own from copyForConnection()
+        The event function is started again with the new connection, and no sandbox governs it then.  The host's own
+        code can update the connection also when a sandbox governs it, if that sandbox does not limit connections,
+        binds or the file system, and the parse options of the code allow the network and the file system.  Other
+        sandboxed code is refused before anything changes, whatever connection it gives: the provider keeps its
+        connection, and its events go on.  Code that no sandbox governs can update it with any
+        parse options.  A tenant's code gets a provider with a connection of its own from copyForConnection()
+
+        If the events cannot be stopped or started again, the error is raised.  The provider has the new connection
+        then, and no events: a further update or observersReady() starts them
 
         Updates of the provider in several threads run one after the other in the order of the calls, so that the
         provider has one event source with the connection of the last one.  An update that fails or whose thread is
@@ -422,7 +475,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         that thread
 
         @throw TS-TENANT-ERROR the calling code is a tenant's (it is restricted, or its sandbox has an isolation
-        domain); the host updates the connection
+        domain), or it is sandboxed and has limits that the event function would not have; nothing has been changed,
+        and the host can update the connection
+        @throw EVENT-ERROR the events could not be stopped or started again; the provider has the new connection
         @throw UPDATE-CONNECTION-ERROR \a connobj is no RestClient object, the method is called by code that an
         update in the same thread calls or by an observer that handles an event of the provider, or the provider is
         being deleted
@@ -430,6 +485,13 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
     updateConnectionObjects(object conn, object connobj) {
         if (TenantActionRunner::isTenantCode()) {
             throw "TS-TENANT-ERROR", "sandboxed code cannot update the connection of an event data provider";
+        }
+        # decided here, as no sandbox is seen in the restart
+        bool sandboxed = SandboxManager::isSandboxed();
+        if (sandboxed && !TsaiProcessState::Internal.runnerIsHostWithoutLimits()) {
+            throw "TS-TENANT-ERROR", sprintf("the calling code cannot update the connection of event data provider %y: "
+                "the update starts the event function again, which would run outside the limits of the calling code; "
+                "the host can update the connection", name);
         }
         if (!(connobj instanceof RestClient)) {
             throw "UPDATE-CONNECTION-ERROR", sprintf("Data provider %y requires a \"RestClient\" object; got "
@@ -439,24 +501,38 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         on_exit endTurn();
         changeConnection(cast<RestConnection>(conn), cast<RestClient>(connobj));
         resetConnectionData();
-        # keeps the place of a running event source between its stop and its start: no other one can take it
-        EventSourcePlace place();
         try {
-            # also when the start is not reached, or runs the event function without a child process
-            on_exit place.giveUp();
-            stopIntern(NOTHING, NOTHING, NOTHING, place);
-            @debug {
-                # TEST: holds the update before the new start (see test/ts-child-processes.qtest)
-                *code hook = test_stop_hook;
-                if (hook) {
-                    hook("stopped");
-                }
+            if (sandboxed || TsaiProcessState::Internal.runnerIsLimitedByOptions()) {
+                call_function(restart_events, self, ends);
+            } else {
+                TypeScriptActionEventDataProvider::restartEvents(self, ends);
             }
-            # the restarted event function runs until the provider is stopped again
-            startEvent(True, place, ends);
         } catch (hash<ExceptionInfo> ex) {
             error("EVENT-ERROR", "Exception restarting event listener: %s", TSAI::getExceptionText(ex));
         }
+    }
+
+    #! Stops the event function of a provider and starts it again, for updateConnectionObjects()
+    /** Called in the turn of the update
+
+        @param prov the provider, which has the new connection already
+        @param ends the number of ends of the events when the update was called; see startEvent()
+    */
+    private:internal static restartEvents(TypeScriptActionEventDataProvider prov, int ends) {
+        # keeps the place of a running event source between its stop and its start: no other one can take it
+        EventSourcePlace place();
+        # also when the start is not reached, or runs the event function without a child process
+        on_exit place.giveUp();
+        prov.stopIntern(NOTHING, NOTHING, NOTHING, place);
+        @debug {
+            # TEST: holds the update before the new start (see test/ts-child-processes.qtest)
+            *code hook = test_stop_hook;
+            if (hook) {
+                hook("stopped");
+            }
+        }
+        # the restarted event function runs until the provider is stopped again
+        prov.startEvent(True, place, ends);
     }
 
     #! Is this object still generating events
@@ -626,8 +702,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
 
     #! Returns the checkpoint API passed to an in-process event function as its fourth argument
     /** @param commit the commit object of the run of the event function, which only the API holds
+        @param called called before the host's code that stores a checkpoint, if given
     */
-    private hash<auto> getCheckpointApi(TypeScriptEventCheckpointCommit commit) {
+    private hash<auto> getCheckpointApi(TypeScriptEventCheckpointCommit commit, *code called) {
         return {
             "reportPoll": sub (int state) {
                 TSAI::reportPoll(event.app, event.action, state);
@@ -640,6 +717,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 # values arriving from JavaScript are wrapped; unwrap them before storing
                 if (state instanceof JavaScriptObject) {
                     state = cast<JavaScriptObject>(state).toData();
+                }
+                if (called) {
+                    called();
                 }
                 commit.commit(state);
             },
@@ -662,25 +742,61 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         stop(True, NOTHING, proxy);
     }
 
-    private:internal startEventThread(Counter c, TypeScriptEventCheckpointCommit commit) {
-        on_exit {
-            m.lock();
-            on_exit m.unlock();
+    #! Runs the event function in the thread of a run
+    /** @param started gets one entry: a hash, which has the error as \c ex if the event function was not called or
+        ended with an error at once; the thread that starts the run raises it then.  A later error is only logged
+        @param commit the commit object of the run
+    */
+    private:internal startEventThread(Queue started, TypeScriptEventCheckpointCommit commit) {
+        bool told = False;
+        code tell = sub (*hash<ExceptionInfo> ex) {
+            if (!told) {
+                told = True;
+                # also when the thread is cancelled: the other thread waits for it
+                defer_thread_cancel(sub () {
+                    AutoLock al(m);
+                    started.push({"ex": ex});
+                    cond.broadcast();
+                });
+            }
+        };
+        # also when the thread is cancelled: a stop waits for the end of the run.  The cancellation stays pending
+        on_exit defer_thread_cancel(sub () {
+            AutoLock al(m);
             # the run's commit object is no longer valid
             invalidateCommit(commit);
             running = False;
+            remove wait_pool;
             if (waiting) {
                 cond.broadcast();
             }
-            info("Terminated JavaScript I/O event thread");
-        }
-        running = True;
-        # signal calling thread that we are running
-        c.dec();
+            try {
+                info("Terminated JavaScript I/O event thread");
+            } catch () {
+                # the thread ends normally also if the logger fails
+            }
+        });
+        # before the above: the other thread gets its entry while the run is still the current one
+        on_exit tell();
+        # called when the event function has been called, unless it has ended with an error already, and before this
+        # thread waits for a program that another thread can have (see endEventStart()); the functions that it gets call
+        # "tell" as well: they can wait for other code, which can wait for the end of the start
+        _ts_event_called = sub () { tell(); };
+        on_exit remove _ts_event_called;
+        # a stop ends the wait for a program of the in-process pool; called with the lock of the pool held
+        _ts_event_stopped = bool sub (JavaScriptInProcessPool pool) {
+            AutoLock al(m);
+            # either this thread sees the stop here, or the stop finds the pool and wakes this thread
+            wait_pool = pool;
+            return stop_flag;
+        };
+        on_exit remove _ts_event_stopped;
+        *hash<DataContextInfo> ctx;
         try {
-            *hash<DataContextInfo> ctx = getCallContextInfo(event_options);
+            ctx = getCallContextInfo(event_options);
             info("Running event function for @%s/%s: %s", event.app, event.action, event.key);
             getAsyncValue(event, ctx, sub (JavaScriptObject o) {
+                tell();
                 auto event = o.toData();
                 if (event.typeCode() != NT_HASH) {
                     throw "INVALID-EVENT-DATA", sprintf("Cannot raise event %y with type %y; must be a hash "
@@ -688,11 +804,127 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 }
                 deliver(event);
             }, bool sub () {
+                tell();
                 return stop_flag;
-            }, getCheckpointApi(commit));
+            }, getCheckpointApi(commit, sub () { tell(); }));
             info("Event function for @%s/%s: %s returned", event.app, event.action, event.key);
         } catch (hash<ExceptionInfo> ex) {
+            if (!told) {
+                # the thread that starts the run raises it
+                tell(ex);
+                return;
+            }
+            handleLateError(ex, ctx);
+        }
+    }
+
+    #! Handles an error that ended an event function in this process after its start
+    /** @param ex the error
+        @param ctx the context of the event function, whose logins no message has
+    */
+    private:internal handleLateError(hash<ExceptionInfo> ex, *hash<DataContextInfo> ctx) {
+        # also in a thread that was cancelled: the error would be lost
+        defer_thread_cancel(sub () {
+            # a stop that comes with a cancellation is no error; any other cancellation is
+            if (stop_flag && TSAI::isStopRequest(ex.err)) {
+                try {
+                    info("The thread of the event function was ended while it was stopped: %s", ex.err);
+                } catch () {
+                    # the thread ends normally also if the logger fails
+                }
+                return;
+            }
+            logEventError(TsaiProcessState::Internal.getCleanText(TSAI::getErrorLine(ex),
+                TsaiProcessState::Internal.getLogins(ctx, event.app), ex.err + ": "));
+        });
+    }
+
+    #! Logs the error that ended an event function after its start; raises no exception
+    /** The error is logged once: with the logger of the provider, or with that of the module if the provider has none
+        or its logger fails, or else written to the standard error output
+
+        @param text the text of the error, on one line and without logins
+    */
+    private:internal logEventError(string text) {
+        string msg = sprintf("The events of data provider %y for connection %y (app %y, action %y) have ended with an "
+            "error: %s", name, conn ? conn.name : NOTHING, event.app, event.action, text);
+        if (logger) {
+            try {
+                LoggerWrapper::error("%s", msg);
+                return;
+            } catch () {
+                # logged below
+            }
+        }
+        try {
+            TSAI::error("%s", msg);
+        } catch () {
+            try {
+                stderr.printf("%s\n", msg);
+            } catch () {
+                # nothing else can take the message
+            }
+        }
+    }
+
+    #! Starts the thread of a run and waits until the event function has been called; called with \c m held
+    /** The lock is given up while it waits, so that a stop in another thread can tell the run to stop meanwhile
+
+        @param commit the commit object of the run
+
+        @return the TID
+
+        @throw EVENT-THREAD-ERROR the event function was not called or ended with an error at once; the run has ended
+    */
+    private:internal int runEventThread(TypeScriptEventCheckpointCommit commit) {
+        Queue started();
+        int id = run_id;
+        int tid;
+        {
+            running = True;
+            thread_run = True;
+            on_error running = False;
+            tid = background startEventThread(started, commit);
+        }
+        *hash<ExceptionInfo> ex;
+        {
+            # this thread is stopped: so is the run, which the caller does not get
+            on_error {
+                if (running && run_id == id) {
+                    stop_flag = True;
+                    start_ended = True;
+                    endProgramWait();
+                }
+            }
+            while (started.empty()) {
+                cond.wait(m);
+            }
+            ex = started.get().ex;
+        }
+        if (ex) {
+            # the run ends without a wait for anything but the lock
+            while (running && run_id == id) {
+                ++waiting;
+                on_exit --waiting;
+                cond.wait(m);
+            }
             error("EVENT-THREAD-ERROR", "Exception in event thread: %s", TSAI::getExceptionText(ex));
+        }
+        return tid;
+    }
+
+    #! Ends the wait of a stopped run for a program of the in-process pool; called with \c m held and the stop flag set
+    /** The thread of the run can wait for a program that the caller of the stop has.  The lock is given up meanwhile,
+        as the waiting thread acquires it with the lock of the pool held; the run can have ended when this returns
+    */
+    private:internal endProgramWait() {
+        if (*JavaScriptInProcessPool pool = wait_pool) {
+            # also when the thread is cancelled: the caller needs the lock afterwards
+            defer_thread_cancel(sub () {
+                m.unlock();
+                on_exit m.lock();
+                TsaiProcessState::Internal.poolWake(pool);
+            });
         }
     }
 
@@ -858,8 +1090,18 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
                 hook("releasing");
             }
         }
-        TsaiProcessState::server.releaseEventSource(released, self, event.key, in_listener, release_timeout,
-            place);
+        if (TsaiProcessState::isLimitedStop()) {
+            call_function(release_source, released, self, event.key, in_listener, release_timeout, place);
+        } else {
+            TypeScriptActionEventDataProvider::releaseSource(released, self, event.key, in_listener, release_timeout,
+                place);
+        }
+    }
+
+    #! Releases the event source of a provider in the process server; see stop()
+    private:internal static releaseSource(JavaScriptProgramProxy proxy, TypeScriptActionEventDataProvider prov,
+            string key, *bool in_listener, *timeout release_timeout, *EventSourcePlace place) {
+        TsaiProcessState::server.releaseEventSource(proxy, prov, key, in_listener, release_timeout, place);
     }
 
     #! Stops the run of the event function in this process and waits for it to end; called with \c m held
@@ -890,6 +1132,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             }
             # the run that this call stops; a restart in another thread can start a new run meanwhile
             int id = run_id;
+            endProgramWait();
             while (running && run_id == id) {
                 ++waiting;
                 cond.wait(m);
@@ -939,8 +1182,9 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             last_end = 0;
         }
 
-        if (restart) {
+        if (restart || start_ended) {
             stop_flag = False;
+            start_ended = False;
         }
         ++run_id;
 
@@ -980,12 +1224,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
             # in-process pool uses the direct event thread path
             info("Starting in-process event thread for data provider %y for connection %y options %y", name,
                 conn.name, TypeScriptProxy::valueNames(event_options));
-            running = True;
-            thread_run = True;
-            on_error running = False;
-            Counter c(1);
-            int tid = background startEventThread(c, commit);
-            c.waitForZero();
+            int tid = runEventThread(commit);
             info("Started in-process event thread in TID %d", tid);
         } else if (TSAI::checkServer()) {
             info("Starting external process for data provider %y for connection %y options %y", name, conn.name,
@@ -998,10 +1237,7 @@ public class TypeScriptActionEventDataProvider inherits TypeScriptActionEventDat
         } else {
             info("Starting event thread for data provider %y for connection %y options %y", name, conn.name,
                 TypeScriptProxy::valueNames(event_options));
-            thread_run = True;
-            Counter c(1);
-            int tid = background startEventThread(c, commit);
-            c.waitForZero();
+            int tid = runEventThread(commit);
             info("Started event thread in TID %d", tid);
         }
     }

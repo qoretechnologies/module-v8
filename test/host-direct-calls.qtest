@@ -78,7 +78,29 @@ class SeveralErrorsAppender inherits LoggerAppenderWithLayout {
     }
 }
 
+#! Tells when the run of an event function in this process has ended
+class RunEndAppender inherits LoggerAppenderWithLayout {
+    public {
+        Queue ended();
+    }
+
+    constructor() : LoggerAppenderWithLayout("run-end", new LoggerLayoutPattern("%m")) {
+        open();
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG && params =~ /Terminated JavaScript I\/O event thread/) {
+            ended.push(True);
+        }
+    }
+}
+
 class HostDirectCallsTest inherits QUnit::Test {
+    public {
+        #! the longest wait for another thread; the test ends with an error then
+        const Guard = 2m;
+    }
+
     private {
         #! the module's log
         SeveralErrorsAppender log();
@@ -137,8 +159,26 @@ hash<auto> sub attempt(code c) {
         return {'err': ex.err, 'desc': ex.desc, 'arg': ex.arg};
     }
 }
+hash<auto> sub startEvents(object prov) {
+    return attempt(auto sub () {
+        prov.observersReady();
+        return prov.isActive();
+    });
+}
+hash<auto> sub stopEvents(object prov) {
+    return attempt(auto sub () {
+        prov.stopEvents();
+        return prov.isActive();
+    });
+}
 sub updateEvents(DataProvider::AbstractDataProvider prov, object conn) {
     prov.updateConnectionObjects(conn, conn.get(False));
+}
+hash<auto> sub updateConnection(object prov, object conn, object client) {
+    return attempt(auto sub () {
+        prov.updateConnectionObjects(conn, client);
+        return prov.isActive();
+    });
 }
 hash<auto> sub call(DataProvider::AbstractDataProvider prov, auto req) {
     return attempt(auto sub () { return prov.doRequest(req); });
@@ -342,6 +382,10 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
 
         #! has a character for each call of an app's function in the full runtime
         string calls_file;
+        #! gets one byte for each call of the event function "events-held"
+        File entered();
+        #! each byte lets one such call go on
+        File go();
 
         #! the code of a service of the main system, and that of a workflow
         Program main_system;
@@ -386,6 +430,17 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
             addTestCase(mode + ": a workspace's code with the right to control processes", \ownProgramTest());
             addTestCase(mode + ": the main system's code creates connections", \createTest());
             addTestCase(mode + ": code that no sandbox governs creates connections", \ungovernedCreateTest());
+            addTestCase(mode + ": the main system's code gives a running event provider a connection",
+                \mainEventConnectionTest());
+            addTestCase(mode + ": code that no sandbox governs starts and stops an event provider",
+                \ungovernedEventsTest());
+            if (mode != "server") {
+                addTestCase(mode + ": an event function that ends at once", \failedEventsTest());
+                addTestCase(mode + ": a stop before the first wait of an event function", \stopHeldEventsTest());
+                addTestCase(mode + ": a start that is cancelled", \cancelStartTest());
+            }
+            addTestCase(mode + ": code with limits gives a running event provider a connection",
+                \limitedEventConnectionTest());
             addTestCase(mode + ": the main system's code with the right to control processes",
                 \processControlTest());
             # the second sandbox allows uncontrolled APIs, so that only its isolation domain refuses the calls
@@ -471,6 +526,11 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
 
         calls_file = path + "calls";
         writeFile(calls_file, "");
+        # opened for reading and writing, so that neither this nor the event function waits for the other to open them
+        foreach hash<auto> i in ({"-entered": entered, "-go": go}.pairIterator()) {
+            assertEq(0, mkfifo(calls_file + i.key), i.key);
+            i.value.open2(calls_file + i.key, O_RDWR);
+        }
         writeFile(path + "schema.json", make_json({"openapi": "3.0.3", "info": {"title": App, "version": "1"},
             "paths": {"/items": {"post": {"operationId": "create", "responses": {"200": {"description": "ok",
                 "content": {"application/json": {"schema": {"type": "object",
@@ -525,6 +585,30 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
                 await new Promise((ok) => setTimeout(ok, 10));
             }
         }});
+    // event functions that end with an error at once: always, or only with the connection 'fails'
+    const run = async (ctx, update, should_stop) => {
+        for (let n = 1; !should_stop(); ++n) {
+            update({n, conn: ctx.conn_name});
+            await new Promise((ok) => setTimeout(ok, 10));
+        }
+    };
+    const failed = () => { throw new Error('made to fail'); };
+    // tells the test that it runs, and goes on, before its first await, when the test lets it
+    const held = async (...args) => {
+        const fs = require('fs');
+        fs.writeFileSync(calls_file + '-entered', '.');
+        const fd = fs.openSync(calls_file + '-go', 'r');
+        fs.readSync(fd, Buffer.alloc(1));
+        fs.closeSync(fd);
+        await run(...args);
+    };
+    for (const [action, event_function] of [['events-throw', failed], ['events-reject', async () => failed()],
+            ['events-held', held],
+            ['events-once', async (ctx, ...more) => ctx.conn_name === 'fails' ? failed() : await run(ctx, ...more)]]) {
+        api.registerAction({app, action, display_name: 'e', short_desc: 'e', desc: 'e', action_code: 1, event_function,
+            event_info: {desc: 'e', type: {type: 'hash', fields: {n: {type: 'int', display_name: 'n', short_desc: 'n',
+                desc: 'n'}, conn: {type: 'string', display_name: 'c', short_desc: 'c', desc: 'c'}}}}});
+    }
     // an app whose I/O a sandbox does not control
     if (%s) {
         const open_app = app + '-open';
@@ -958,6 +1042,233 @@ hash<auto> sub systemPolicyCall(DataProvider::AbstractDataProvider prov) {
         hash<auto> h = main_system.callFunction("callEntry", prov);
         assertEq("full", h.v.where, sprintf("%y", h));
         assertEq(before + 1, requests());
+    }
+
+    #! The events of a provider go on with the connection that the main system's code gives it
+    mainEventConnectionTest() {
+        object events = provider("events");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertEq("host", observer.next().conn);
+        # an observer of a workspace, whose code a sandbox with an isolation domain governs, gets the events as well
+        Program workspace(ServerOptions);
+        workspace.loadModule("DataProvider");
+        workspace.parse("class OwnObserver inherits DataProvider::Observer { public { Queue q(); } "
+            "update(string event_id, hash<auto> data_) { q.push(data_); } } "
+            "object sub ownObserver() { return new OwnObserver(); }", "workspace");
+        workspace.setSandboxManager(trustedSandbox("a"));
+        object own_observer = workspace.callFunction("ownObserver");
+        events.registerObserver(own_observer);
+        int no = 0;
+        foreach hash<auto> i in ({
+            "a service": main_system,
+            "a workflow": workflow,
+            "options that refuse external processes":
+                others."the main system's code whose options refuse external processes",
+            "options that refuse embedded logic": others."the main system's code whose options refuse embedded logic",
+            "options that refuse uncontrolled APIs":
+                others."the main system's code whose options refuse uncontrolled APIs",
+            "no sandbox": others."code that no sandbox governs",
+            "no sandbox, options that refuse the network and files": caller(ServerOptions | PO_NO_NETWORK
+                | PO_NO_FILESYSTEM),
+        }.pairIterator()) {
+            string name = "update-" + ++no;
+            TypeScriptAppRestConnection conn = connection(name);
+            hash<auto> h = i.value.callFunction("updateConnection", events, conn, conn.get(False));
+            assertEq({"v": True}, h, i.key);
+            assertTrue(events.getConnection() == conn, i.key);
+            while (observer.next().conn != name) {
+                # the queue still has events of the run before, which has ended
+            }
+            # one run goes on: the numbers of its events have no gap
+            hash<auto> event = observer.next();
+            assertEq({"n": event.n + 1, "conn": name}, observer.next(){"n", "conn"}, i.key);
+            while (own_observer.q.get(1m).conn != name) {
+                # as above
+            }
+        }
+
+        # a workspace's connection is refused as for the host: the error is raised, and the events have ended
+        TypeScriptAppRestConnection own = connection("own");
+        hash<auto> h = main_system.callFunction("updateConnection", events, own, own.get(False));
+        assertEq("EVENT-ERROR", h.err, h.desc);
+        assertRegex("events are not available for a tenant's connection", h.desc);
+        assertTrue(events.getConnection() == own);
+        assertFalse(events.isActive());
+        # a further update starts them again
+        TypeScriptAppRestConnection last = connection("last");
+        assertEq({"v": True}, main_system.callFunction("updateConnection", events, last, last.get(False)));
+        while (observer.next().conn != "last") {
+            # as above
+        }
+    }
+
+    #! Code that no sandbox governs is trusted, whatever its parse options refuse
+    ungovernedEventsTest() {
+        foreach hash<auto> i in ({
+            "no process control": others."code that no sandbox governs",
+            "no network and no files": caller(ServerOptions | PO_NO_NETWORK | PO_NO_FILESYSTEM),
+        }.pairIterator()) {
+            object events = provider("events");
+            EventObserver observer();
+            events.registerObserver(observer);
+            on_exit events.stopEvents();
+            assertEq({"v": True}, i.value.callFunction("startEvents", events), i.key);
+            hash<auto> event = observer.next();
+            assertEq({"n": event.n + 1, "conn": "host"}, observer.next(){"n", "conn"}, i.key);
+            assertEq({"v": False}, i.value.callFunction("stopEvents", events), i.key);
+        }
+    }
+
+    #! The start and the update of a provider whose event function ends with an error at once raise the error
+    failedEventsTest() {
+        foreach string action in ("events-throw", "events-reject") {
+            object events = provider(action);
+            assertThrows("EVENT-THREAD-ERROR", "made to fail", \events.observersReady(), NOTHING, action);
+            assertFalse(events.isActive(), action);
+        }
+        # the event function works with the first connection only
+        object events = provider("events-once");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        assertEq("host", observer.next().conn);
+        foreach hash<auto> i in ({
+            "the host": NOTHING,
+            "a service": main_system,
+            "no sandbox": others."code that no sandbox governs",
+        }.pairIterator()) {
+            TypeScriptAppRestConnection conn = connection("fails");
+            hash<auto> h;
+            if (i.value) {
+                h = i.value.callFunction("updateConnection", events, conn, conn.get(False));
+            } else {
+                h = attempt(auto sub () { events.updateConnectionObjects(conn, conn.get(False)); });
+            }
+            assertEq("EVENT-ERROR", h.err, i.key);
+            assertRegex("made to fail", h.desc, i.key);
+            assertFalse(events.isActive(), i.key);
+            # a further update starts the events
+            conn = connection("host");
+            events.updateConnectionObjects(conn, conn.get(False));
+            assertTrue(events.isActive(), i.key);
+        }
+    }
+
+    #! Starts a provider in a thread of its own, and returns when its event function holds
+    /** @param started gets the result of the start
+        @return the TID
+    */
+    private int startHeld(object events, Queue started) {
+        int tid = background sub () {
+            hash<auto> rv = attempt(auto sub () { events.observersReady(); return True; });
+            # the result is given in any case
+            clear_thread_cancel();
+            started.push(rv);
+        }();
+        assertEq(1, entered.readBinary(1, Guard).size());
+        # the start waits for the event function
+        assertTrue(started.empty());
+        return tid;
+    }
+
+    #! A stop in another thread reaches a run whose event function has not returned to its caller yet
+    stopHeldEventsTest() {
+        object events = provider("events-held");
+        EventObserver observer();
+        events.registerObserver(observer);
+        on_exit events.stopEvents();
+        # the event function does not hold any longer if the test fails
+        bool released = False;
+        on_exit if (!released) { go.write("."); }
+        Queue started();
+        startHeld(events, started);
+        Queue stopped();
+        background sub () {
+            stopped.push(attempt(auto sub () { events.stopEvents(); return events.isActive(); }));
+        }();
+        # nothing tells that the run has been told to stop: the state is read until then
+        date end = now_us() + Guard;
+        while (!events.isStopping()) {
+            if (now_us() > end) {
+                throw "TEST-ERROR", "the stop does not reach the run";
+            }
+            usleep(1ms);
+        }
+        # both wait for the event function
+        assertTrue(events.isActive());
+        assertTrue(started.empty());
+        assertTrue(stopped.empty());
+        released = True;
+        go.write(".");
+        assertEq({"v": True}, started.get(Guard));
+        assertEq({"v": False}, stopped.get(Guard));
+        assertFalse(events.isActive());
+        # the event function has seen the stop before its first event
+        assertTrue(observer.q.empty());
+    }
+
+    #! A start whose thread is cancelled ends its run, and the provider can be started again
+    cancelStartTest() {
+        object events = provider("events-held");
+        RunEndAppender log();
+        Logger logger("run-end", LoggerLevel::LevelAll);
+        logger.addAppender(log);
+        events.setLogger(logger);
+        EventObserver observer();
+        events.registerObserver(observer);
+        on_exit events.stopEvents();
+        # as above
+        bool released = False;
+        on_exit if (!released) { go.write("."); }
+        Queue started();
+        int tid = startHeld(events, started);
+        cancel_thread(tid);
+        assertEq("THREAD-CANCELLED", started.get(Guard).err);
+        # the run has been told to stop, and ends when the event function returns
+        assertTrue(events.isStopping());
+        assertTrue(events.isActive());
+        released = True;
+        go.write(".");
+        assertTrue(log.ended.get(Guard));
+        assertFalse(events.isActive());
+        assertTrue(observer.q.empty());
+
+        # the next run is not told to stop
+        go.write(".");
+        events.observersReady();
+        assertEq(1, entered.readBinary(1, Guard).size());
+        assertTrue(events.isActive());
+        assertFalse(events.isStopping());
+        map assertEq({"n": $1, "conn": "host"}, observer.next(){"n", "conn"}), (1, 2);
+    }
+
+    #! Code whose sandbox or options limit its I/O changes neither the connection nor the running events
+    limitedEventConnectionTest() {
+        object events = provider("events");
+        EventObserver observer();
+        events.registerObserver(observer);
+        events.observersReady();
+        on_exit events.stopEvents();
+        object before = events.getConnection();
+        TypeScriptAppRestConnection conn = connection("other");
+        foreach string name in ("options refuse the network", "options refuse files", "sandbox denies the network",
+                "sandbox denies private networks", "sandbox denies binds", "sandbox denies files",
+                "sandbox denies a path", "sandbox has a root directory", "sandbox has a list of paths",
+                "sandbox has a list of addresses", "sandbox has a list of ports") {
+            Program p = others{"the main system's code whose " + name};
+            hash<auto> h = p.callFunction("updateConnection", events, conn, conn.get(False));
+            assertEq("TS-TENANT-ERROR", h.err, name + ": " + h.desc);
+            assertRegex("outside the limits of the calling code; the host can update", h.desc, name);
+            assertTrue(events.getConnection() == before, name);
+            assertTrue(events.isActive(), name);
+            # the same run goes on: the numbers of its events have no gap
+            int n = observer.next().n;
+            assertEq({"n": n + 1, "conn": "host"}, observer.next(){"n", "conn"}, name);
+        }
     }
 
     #! A workspace changes neither the connection of an event provider that it was lent nor the running events

@@ -55,6 +55,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmUserAllowedValues,
   },
   statuses: {
@@ -98,7 +99,7 @@ const options = {
 
 /** The options as the filters of a search, with checked IDs. */
 const getFilters = (opts?: Record<string, any>): Record<string, any> =>
-  withTypedIds<Record<string, any>>({ ...opts }, ['ids']);
+  withTypedIds<Record<string, any>>({ ...opts }, ['ids', 'assignee_ids']);
 
 /** The newest items, which each poll looks at. */
 const ITEMS_PER_POLL = 20;

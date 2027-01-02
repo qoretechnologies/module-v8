@@ -38,6 +38,15 @@ manage event listeners without blocking core worker threads.
    passed with the child's own variables: `TS_PROXY_PROCESS_KEY` and the parent's
    call time limit in `QORE_TYPESCRIPT_CALL_TIMEOUT_SECS`, so the child applies it
    to the calls it runs.
+   One thread, the master listener, accepts the connections of all children and reads the first message of each
+   (`CC_STARTED`, or `CC_EVENT_START` for an event connection). It polls the connections whose message is not complete
+   together with the listening socket (`FirstMessageReader`), so a child that is slow does not hold up the others, and
+   its message can arrive in parts. A message has the startup timeout to arrive, as set when the connection is
+   accepted, and at least 60s (`FirstMessageTimeout`); then the connection is closed. A child that was started before
+   the startup timeout was lowered waits for the longer time, but its connection can have the shorter one. A size below
+   1 or above 4096 bytes (`MaxFirstMessageSize`) is refused before anything more is read. When 256 connections
+   (`MaxFirstMessages`) have no complete message, another one takes the place of the oldest one that has sent nothing,
+   or of the oldest one; this can be a child that is slow, whose start then fails.
 2) Parent sends commands with `sendCommandArgs()`:
    - `APP-CALL`, `SETUP-EVENT`, `GET-DYNAMIC-OPTIONS`, etc.
    - an `APP-CALL` has the directory of a dynamic app as an argument of its own,
@@ -133,7 +142,12 @@ for the running one. A stop waits for the event listener, so an observer that up
 handles one of its events is refused as well: `delivering` has the threads that give events to the observers.
 
 Sandboxed code cannot stop an event source that runs in a child process, and `stop()` refuses it also while an update
-is between the stop and the start, when the provider has no proxy.
+is between the stop and the start, when the provider has no proxy. An update by sandboxed code is refused before
+anything changes, as no sandbox governs the event function that it starts again. The exception is the host's own code
+without limits for its I/O (`TenantActionRunner::isHostWithoutLimits()`): its update stops and starts the event source
+as the module's own code (`restartEvents()`, called as a trusted build), so the checks for the caller's sandbox pass.
+The interrupt of that sandbox is not seen during the restart: the wait for the event function to return is limited in a
+child process (90 seconds), and has no limit in the current process, as for an update by code that no sandbox governs.
 
 `updateConnectionObjects()` stops the event source and starts it again. It gives the release an `EventSourcePlace`
 object, which gets the place in the same section in which the proxy becomes unused, so that no other start can take it,
@@ -157,14 +171,20 @@ does not know what an app's function does, so the rule goes by the type of the f
   and the calls listed in `JavaScriptProgramProxy::RepeatableCalls`, whose functions only return values, types, tables,
   records or the format of an event's data
 - sent once: every other call, also of a type that is not known: an action, a change of records, a transaction, a webhook
-  registration, a function that runs after a login. It fails with `CHILD-PROCESS-ENDED`, whose description says that the
-  call may have been carried out, and whose argument has the socket's error. The next command starts a new child. The
+  registration, a function that runs after a login. When the child ends, or its socket is closed, before the complete
+  reply has arrived, also after a part of it, the call fails with `CHILD-PROCESS-ENDED`; when the reply does not arrive
+  in time, it fails with `TS-ACTION-TIMEOUT` (see Command Flow for the time). Both descriptions say that the call may
+  have been carried out, and both arguments have `may_have_completed` with `True` and the socket's error, without
+  `alterr`. No socket error is given to the
+  caller itself, as callers repeat a call after such an error. The next command starts a new child. The
   functions for the request and response type of an action are called with the type of the action itself, and are sent
   once, too
 - a call that is sent once is still sent again when it is certain that the child has not run it. The child reads a command
   completely before it runs it, so it has not run one that was not sent completely. On Linux, the end of a child that had
   not read everything gives `ECONNRESET`, and an end of file otherwise (`isCommandUnread()`); other systems do not tell
-  the two apart
+  the two apart. The data that was not read can also be the `EXIT` of a proxy that is destroyed while its child runs the
+  call, so the reset proves nothing then, and the call fails with `CHILD-PROCESS-ENDED`. The proxy is marked as closing
+  before `EXIT` is sent, which is the only command that is sent while another one runs
 
 A child that ended while no command ran is noticed before the next command is sent (`readIdleMessages()`), so that this
 command goes to a new child and does not fail. Only a status message can be waiting there; any other message ends the
@@ -304,7 +324,12 @@ Once it has started, the child ends only with `exit()`, which ends the process a
 whatever they do. The end of a program, also one that ends with an unhandled exception, waits for all of its threads,
 and an event function has no time limit: it runs until it is stopped, and one with nothing to send never sees that its
 parent has ended. A child whose program ended otherwise while an event ran never ended (module-v8#295). So:
-- any error but a timeout while reading a command ends the command loop, after which the child calls `exit(0)`
+- any error but a timeout while reading a command ends the command loop, after which the child calls `exit(0)`. Only the
+  wait for the size of a command can time out in this sense (500ms), and the loop then waits again. Once the size has
+  arrived, the text is waited for up to `CommandTextTimeout` (30s, twice the time after which the parent gives up a
+  send), in one read, as its parts can arrive with any time between them; a text that does not arrive by then is a
+  `CMD-ERROR`, as nothing that follows could be read as a command. The end of the parent ends the wait at once. The
+  memory for the text grows with the data that arrives, not with the size that is announced
 - a send sees the end of the other process as `SOCKET-SEND-ERROR` with `EPIPE` or `ECONNRESET`, or as
   `SOCKET-CLOSED` or `SOCKET-NOT-OPEN` (`isSocketClosedError()`): on the command socket the parent is then closed,
   and the command loop ends when it would send a reply or read the next command; on the event socket the event is
@@ -343,6 +368,9 @@ command (`no`), and a status message has none.
 - the parent reads the command socket only in `waitForResponse()`, while a command waits for its reply, and does not
   read it between commands; a status message sent while no command runs therefore waits in the socket and is read by
   the next command
+- a reply is read only from the socket of the child that got the command: another thread can start a new child while a
+  command waits, and the new child's socket has the replies to other commands. The waiting command then ends with the
+  error of its own socket, which was closed
 - `waitForResponse()` logs a status message (at info level, with the stacks of the child's threads) and goes on
   waiting for the reply, so each command gets its own reply (module-v8#299). The message does not extend the wait,
   and does not count as the start of a reply (`reply_started`): a child that ends after it and before its reply is
@@ -358,7 +386,8 @@ command (`no`), and a status message has none.
 - the text of a message can arrive in parts with any time between them: it is read with one call that waits for all of
   it (`JavaScriptProgramProxy::recv()`), as a socket is closed when a read times out after a part of its data
 - the master listener reads only the first message of a command connection, which is the startup message: the
-  handler sends nothing before it (see above)
+  handler sends nothing before it (see above). Nothing after this message is read, as a status message or the first
+  messages of an event source can follow at once
 - the event socket carries only messages that the child sends of its own accord (`CC_EVENT`, `CC_EVENT_CHECKPOINT`,
   `CC_EVENT_TERMINATED`), and no replies: its listener logs and skips a message of an unknown type
 - `PC_EXIT` has no reply: the parent does not read the command socket after sending it
@@ -388,7 +417,10 @@ Key behaviors:
   always `SOCKET-CLOSED`, for callers that repeat a command after that error; the
   code of the old error itself depends on when the end was noticed. The key is
   given only here, where no child has run the command or it may be sent again,
-  and never with `CHILD-PROCESS-ENDED`. The description also says that
+  and never with `CHILD-PROCESS-ENDED` or `TS-ACTION-TIMEOUT`. The key
+  `may_have_completed` is `False` for a call that is sent once, as no child has run
+  it, and is left out for any other command, which a child that ended can have run.
+  The description also says that
   the command has not been sent, if no child got it or a part of it, or that the
   call has not been carried out, if it is a call that is sent once (see Commands
   that Are Sent Again). An error of the setup of the event source in the new
@@ -409,7 +441,7 @@ Key behaviors:
   then runs the converter in one, so the service has acted before the command is
   sent. Every error after the answer to a request that is not read-only by its
   HTTP method is therefore raised as `RESPONSE-CONVERSION-ERROR` without an
-  `alterr` key, with the text that is made for logs
+  `alterr` key and with `may_have_completed` `True`, with the text that is made for logs
   (`TypeScriptActionApiWithSchemaDataProvider::getAnsweredError()`); only a
   cancellation or another stop, and the `TS-TENANT-*` errors, keep their code.
   Of the answer, the text has the HTTP status, and the ID if it is a number.
@@ -446,6 +478,10 @@ propagated correctly.
 is terminated: a child that never starts, for the startup timeout test.
 `TS_PROXY_TEST_RESPONSE_TIMEOUT_MS` sets the time the parent waits for any
 command's answer.
+
+`TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS` and `TS_PROXY_TEST_MAX_FIRST_MESSAGES` replace the time for the first
+message of a connection and the number of connections whose first message is waited for
+(`test/ts-proxy-first-message.qtest`).
 
 `TS_PROXY_TEST_FORCE_SEND_ERROR` forces the next parent socket send to fail
 after startup, simulating EPIPE/SOCKET-CLOSED behavior when responding to a
@@ -529,7 +565,8 @@ not exist there); with an older process module, deleting it in the child waits f
 ## Operational Notes
 - The UNIX socket path is short to avoid the ~104-byte limit.
 - If the child ends before a reply arrived, a command that only reads or sets something up is sent again to a new child, at
-  most `RetryCounter::MaxRestarts` times; the call of an action fails with `CHILD-PROCESS-ENDED`
+  most `RetryCounter::MaxRestarts` times; the call of an action fails with `CHILD-PROCESS-ENDED`, or with
+  `TS-ACTION-TIMEOUT` if the child does not answer in time
 - A command whose reply has arrived is not sent again, also if the reply is an error, whatever its code or text is: an
   app can report an error such as `write EPIPE` for a socket of its own
 - EPIPE or socket-close failures can occur when the child exits; the proxy

@@ -6,6 +6,7 @@ import { contentfulBaseOptions } from '../../helpers/shared-options';
 import { getContentfulAssetAllowedValues } from '../../helpers/get-asset-allowed-values';
 import { flattenAsset, getDefaultLocale } from '../../helpers/contentful-type-mapping';
 import { ContentfulAssetResponseType } from '../../response-types';
+import { encodePathId } from '../../../../global/helpers/path-id';
 
 const action = 'get_asset';
 
@@ -14,6 +15,7 @@ const options = {
   asset_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getContentfulAssetAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -34,9 +36,11 @@ const GetAsset = QoreAppCreator.createLocalizedAction<typeof options>({
     const environmentId = obj?.environment_id || 'master';
 
     try {
+      // the ID is checked before the first request, which reads the default locale
+      const assetId = encodePathId(asset_id, 'asset_id', ContentfulError);
       const client = getContentfulScopedClient(context, space_id, environmentId);
       const defaultLocale = await getDefaultLocale(client);
-      const asset = await client.asset.get({ assetId: asset_id });
+      const asset = await client.asset.get({ assetId });
 
       return flattenAsset(asset, defaultLocale);
     } catch (error) {

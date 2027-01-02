@@ -575,7 +575,8 @@ class ConnectionClientRulesTest inherits QUnit::Test {
         }
     }
 
-    #! The hooks can be set only once in a process: another one sets the sandbox and not the resolver
+    #! The hooks can be set only once in a process: another one sets the sandbox and not the resolver, so that every
+    #! connection is refused
     oneHookTest() {
         runPart("sandbox");
     }
@@ -609,8 +610,10 @@ class ConnectionClientRulesTest inherits QUnit::Test {
                 refused(sub () { call(c.value.getDataProvider(), i.value); }, c.key + ": " + i.key, (),
                     "TS-TENANT-HOOK-MISSING.*setTenantContextResolver");
             }
-            assertEq(answer(i.value), call(connection("host", i.value[0], denied).getDataProvider(), i.value), i.key);
-            assertEq((denied + i.value[3],), handler.take(), i.key);
+            # a host with a hook for tenants and no resolver cannot tell its own connection from a tenant's: it is
+            # refused too, and nothing is sent
+            refused(sub () { call(connection("host", i.value[0], denied).getDataProvider(), i.value); },
+                "host: " + i.key, (), "TS-TENANT-HOOK-MISSING.*setTenantContextResolver");
         }
         assertEq(0, governed.getCurrent());
     }

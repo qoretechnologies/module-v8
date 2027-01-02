@@ -144,6 +144,11 @@ nothing JavaScriptProgram::seal() {
 /** The code that runs ends with an exception, and the program cannot be used any more: a caller that enforces a
     time limit on a call terminates the program and discards it
 
+    The call that this ends raises \c JAVASCRIPT-EXCEPTION, and its description says that the program was terminated.
+    Code that returns before the engine ends it gives its result.  Each later use of the program raises
+    \c JAVASCRIPT-PROGRAM-ERROR; so does a call whose result or exception is still being converted at the termination,
+    and an object that a call gave cannot be read afterwards.
+
     No code of the program runs afterwards.  Worker threads (the \c worker_threads module of
     Node.js) that the program started end when the program is destroyed and no value of it, such as a
     @ref JavaScriptPromise, is left.
@@ -334,6 +339,18 @@ int JavaScriptProgram::getUnhandledRejectionCount(bool at_start = False) {
 */
 bool JavaScriptProgram::isRestricted() [flags=CONSTANT] {
     return jsp->isRestricted();
+}
+
+//! Returns @ref True if the current thread runs code of the program
+/** This is the case in %Qore code that the program has called, in the thread that it was called in.  Such code cannot
+    wait for work of the program: the program goes on only when the %Qore code has returned.
+
+    @return @ref True if the current thread runs code of the program, @ref False if not, also if another thread does
+
+    @since v8 2.7
+*/
+bool JavaScriptProgram::isRunningInThread() [flags=RET_VALUE_ONLY] {
+    return jsp->isRunningInThread();
 }
 
 //! Destroys the JavaScript program and invalidates the object

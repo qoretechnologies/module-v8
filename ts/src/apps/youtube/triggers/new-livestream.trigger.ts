@@ -4,10 +4,10 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-triggers';
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
-import { getYouTubeUserChannelsAllowedValues } from '../helpers/get-user-channel-allowed-values';
+import { getYouTubeChannelAllowedValues } from '../helpers/get-channel-allowed-values';
 import { youtube_v3 } from '@googleapis/youtube';
-import { getYouTubeUserSubscriptionsAllowedValues } from '../helpers/get-user-subscriptions-allowed-values';
 import { extractYouTubeChannelId } from '../helpers/extract-channel-id-from-url';
+import { optionalId } from '../helpers/typed-id';
 
 const YouTubeNewLivestreamTrigger = QoreAppCreator.createLocalizedTrigger({
   app: YOUTUBE_APP_NAME,
@@ -17,15 +17,8 @@ const YouTubeNewLivestreamTrigger = QoreAppCreator.createLocalizedTrigger({
     channel: {
       type: 'string',
       required_groups: ['channel_selection'],
-      get_allowed_values: async (context) => {
-        const [channels, subscriptions] = await Promise.all([
-          getYouTubeUserChannelsAllowedValues(context),
-          getYouTubeUserSubscriptionsAllowedValues(context),
-        ]);
-
-        return [...channels, ...subscriptions];
-      },
       allowed_values_creatable: true,
+      get_allowed_values: getYouTubeChannelAllowedValues,
     },
     channel_url: {
       type: 'string',
@@ -39,7 +32,7 @@ const YouTubeNewLivestreamTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: YouTubeError,
     });
 
-    const channelId = context?.opts?.channel;
+    const channelId = optionalId(context?.opts?.channel, 'channel');
     const channelUrl = context?.opts?.channel_url;
 
     if (!channelId && !channelUrl) {
@@ -72,7 +65,7 @@ const YouTubeNewLivestreamTrigger = QoreAppCreator.createLocalizedTrigger({
       ErrorClass: YouTubeError,
     });
 
-    const channelId = context?.opts?.channel;
+    const channelId = optionalId(context?.opts?.channel, 'channel');
     const channelUrl = context?.opts?.channel_url;
 
     if (!channelId && !channelUrl) {

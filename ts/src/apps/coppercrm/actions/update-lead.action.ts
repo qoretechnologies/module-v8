@@ -21,7 +21,7 @@ import { getCopperCrmLeadAllowedValues } from '../helpers/get-lead-allowed-value
 import { getCopperCrmTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getCopperCrmUserAllowedValues } from '../helpers/get-user-allowed-values';
 import { CopperCrmLeadResponseType } from '../response-types/lead';
-import { typedId } from '../helpers/typed-id';
+import { typedId, withTypedIds } from '../helpers/typed-id';
 
 const action = 'update_lead';
 
@@ -46,6 +46,7 @@ const options = {
   },
   assignee_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmUserAllowedValues,
   },
   company_name: {
@@ -188,7 +189,9 @@ const UpdateLead = QoreAppCreator.createLocalizedAction<typeof options>({
       ? mapCopperCrmCustomFieldsObjectToArray(obj.custom_fields)
       : [];
 
-    const baseFields = omit(obj, ['custom_fields', 'lead_id']);
+    const baseFields = withTypedIds<Record<string, any>>(omit(obj, ['custom_fields', 'lead_id']), [
+      'assignee_id',
+    ]);
 
     const body = {
       ...baseFields,

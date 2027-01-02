@@ -65,6 +65,9 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         #! Whether to include response headers in the response (default: True for backwards compatibility)
         bool include_response_headers = True;
 
+        #! The action's own time limit, if any
+        *date request_timeout;
+
         #! Connection to REST schema path option map
         *hash<string, string> conn_opt_map;
 
@@ -183,7 +186,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             *hash<AsyncCallInfo> get_dynamic_response_type, *hash<AsyncCallInfo> request_data_converter,
             *hash<AsyncCallInfo> response_data_converter, *AbstractDataProviderType request_type,
             *AbstractDataProviderType response_type, bool include_response_headers = True,
-            *hash<string, bool> double_encoded_path_vars)
+            *hash<string, bool> double_encoded_path_vars, *date request_timeout)
             : TypeScriptActionApiDataProvider(action.action, api, fctx, get_dynamic_request_type,
             get_dynamic_response_type) {
         self.include_response_headers = include_response_headers;
@@ -192,6 +195,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         self.schema_path = schema_path;
         self.path_vars = path_vars;
         self.double_encoded_path_vars = double_encoded_path_vars;
+        self.request_timeout = request_timeout;
         self.conn_opt_map = conn_opt_map;
         self.request_data_converter = request_data_converter;
         self.response_data_converter = response_data_converter;
@@ -1038,7 +1042,17 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
     /** @param req the request to serialize and make according to the request type
         @param request_options the request options; will be processed by validateRequestOptions()
 
+        The request, with the receipt of the answer, has the time limit of the caller's other calls: for the host's
+        code, that of the action (\c io_timeout_secs) or else TypeScriptActionInterface::setCallTimeout(), and for a
+        tenant's code, the end of its call or else TsTenantLimits::max_timeout.  A login of the connection before it has
+        the limits of its client, and a function of the app that converts the request or the answer has the time limit
+        of such a call
+
         @return the response to the request
+
+        @throw REQUEST-TIMEOUT-ERROR the request reached its time limit; for a tenant's code, the error is
+        \c TS-TENANT-TIMEOUT.  The argument has the keys \c timeout_ms and \c may_have_completed, which is @ref False
+        only for a request that only reads: otherwise the service can have carried out the request
     */
     private auto makeSchemaRequest(auto req, *hash<auto> request_options) {
         TsaiProcessState::Internal.baseCheckCallerAccess(self);
@@ -1103,12 +1117,25 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             # synchronous client must send those octets unchanged; restore its policy even on failure.
             bool encoded = client.setPreEncodedUrls(True);
             on_exit client.setPreEncodedUrls(encoded);
-            rv = prov.doRequest(req, request_options + {"rest_client": client} +
-                (response_data_converter
-                    ? {"include_response_headers": True}
-                    : NOTHING
-                )
-            );
+            # the time without data has a limit in the client; this is the one for the whole request
+            int limit = TsaiProcessState::Internal.runnerGetRequestTime(request_timeout);
+            CancellationScope scope(limit, "the request reached its time limit");
+            try {
+                rv = prov.doRequest(req, request_options + {"rest_client": client} +
+                    (response_data_converter
+                        ? {"include_response_headers": True}
+                        : NOTHING
+                    )
+                );
+                scope.release();
+            } catch (hash<ExceptionInfo> ex) {
+                # any other cancellation goes on as it is
+                if (!scope.isOwn(ex)) {
+                    rethrow;
+                }
+                scope.release();
+                throwRequestTimeout(limit, !DataProviderReadOnlyHttpMethods{prov.getMethod().upr()});
+            }
         }
         if (!response_data_converter) {
             return res_only_body ? rv.body : rv;
@@ -1137,13 +1164,27 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
         }
     }
 
+    #! Raises the error of a request that reached its time limit
+    /** @param limit the limit in milliseconds
+        @param writes @ref False if the request only reads
+    */
+    private:internal throwRequestTimeout(int limit, bool writes) {
+        bool tenant = TenantActionRunner::isTenantCode() || exists _tenant_call;
+        throw tenant ? TenantActionRunner::ErrorTimeout : "REQUEST-TIMEOUT-ERROR",
+            sprintf("the request of app %y action %y was ended: it exceeded its time limit of %dms%s", app, getName(),
+                limit, writes ? "; the service may have carried it out: check the service before the action is repeated"
+                    : ""),
+            {"timeout_ms": limit, "may_have_completed": writes} + (tenant ? {"binding": "module"} : {});
+    }
+
     #! Returns the error for a request that the service has answered, when its answer cannot be given to the caller
     /** @param answer the answer of the service
         @param ex the error after the answer
 
         @return the keys \c err, \c desc and \c arg of the error to raise: the code is \c RESPONSE-CONVERSION-ERROR,
         except for an error that stops the running code and for the errors of the calls of tenants (\c TS-TENANT-*),
-        which keep their code; the argument has no \c alterr key
+        which keep their code; the argument has no \c alterr key, and that of \c RESPONSE-CONVERSION-ERROR has the key
+        \c may_have_completed with @ref True
     */
     private:internal static hash<auto> getAnsweredError(auto answer, hash<ExceptionInfo> ex) {
         # the text for a log: that of the caller can have the data of a response, and a log does not remove it from an
@@ -1182,7 +1223,8 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
             }
             return {"err": ex.err, "desc": desc, "arg": countRequest(ex.err, arg)};
         }
-        # the original argument is not given: it can have an "alterr" key, or data of the answer
+        # the original argument is not given: it can have an "alterr" key, or data of the answer, and its
+        # "may_have_completed" key would tell about the call of the converter
         return {
             "err": "RESPONSE-CONVERSION-ERROR",
             "desc": desc,
@@ -1190,6 +1232,7 @@ public class TypeScriptActionApiWithSchemaDataProvider inherits TypeScriptAction
                 "status_code": status,
                 "id": id,
                 "err": ex.err,
+                "may_have_completed": True,
             },
         };
     }

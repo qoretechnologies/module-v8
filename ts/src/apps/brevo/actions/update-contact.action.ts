@@ -5,6 +5,7 @@ import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoContactAttributeOptionsTypeWithAllowedValues } from '../helpers/get-contact-attributes-allowed-values';
 import { getBrevoListAllowedValues } from '../helpers/get-list-allowed-values';
+import { optionalNumbers, typedId } from '../helpers/typed-id';
 
 const action = 'update_contact';
 
@@ -12,6 +13,7 @@ const options = {
   identifier: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: async (context) => {
       const allowedValues = await getBrevoContactAllowedValues(context);
 
@@ -33,6 +35,7 @@ const options = {
       type: 'list',
       element_type: 'number',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoListAllowedValues,
     required: false,
   },
@@ -41,6 +44,7 @@ const options = {
       type: 'list',
       element_type: 'number',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoListAllowedValues,
     required: false,
   },
@@ -72,21 +76,24 @@ const updateContact = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: BrevoError,
     });
+    const checkedIdentifier = typedId(identifier, 'identifier');
 
     const { email, attributes, emailBlacklisted, extId, listIds, unlinkListIds, smsBlacklisted } =
       obj || {};
 
+    const checkedListIds = optionalNumbers(listIds, 'listIds');
+    const checkedUnlinkListIds = optionalNumbers(unlinkListIds, 'unlinkListIds');
     const client = createBrevoClient(token);
 
     try {
-      await client.contactsClient.updateContact(identifier, {
+      await client.contactsClient.updateContact(checkedIdentifier, {
         ...(attributes && { attributes }),
         ...(email && { email }),
         ...(typeof smsBlacklisted !== 'undefined' && { smsBlacklisted }),
         ...(typeof emailBlacklisted !== 'undefined' && { emailBlacklisted }),
         ...(extId && { extId }),
-        ...(listIds?.length && { listIds }),
-        ...(unlinkListIds?.length && { unlinkListIds }),
+        ...(checkedListIds?.length && { listIds: checkedListIds }),
+        ...(checkedUnlinkListIds?.length && { unlinkListIds: checkedUnlinkListIds }),
       });
 
       return { success: true };

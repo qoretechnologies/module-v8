@@ -384,8 +384,8 @@
           "message": "Benutzer nach Gruppenmitgliedschaft filtern"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned.",
-          "message": "Optionale Gruppenkennung zum Filtern von Benutzern, die Mitglieder einer bestimmten Gruppe sind. Wenn angegeben, werden nur Benutzer zurückgegeben, die dieser Gruppe angehören."
+          "source": "Optional group identifier to filter users who are members of a specific group. When specified, only users belonging to this group will be returned. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Optionale Gruppenkennung zum Filtern von Benutzern, die Mitglieder einer bestimmten Gruppe sind. Wenn angegeben, werden nur Benutzer zurückgegeben, die dieser Gruppe angehören. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF91c2Vycw.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",
@@ -512,8 +512,8 @@
           "message": "ID des zu löschenden Benutzers"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory.",
-          "message": "Die eindeutige Kennung des zu löschenden Benutzerkontos. Wählen Sie aus vorhandenen Benutzern in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the user account to be deleted. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Die eindeutige Kennung des zu löschenden Benutzerkontos. Wählen Sie aus vorhandenen Benutzern in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.display_name": {
           "source": "Get user",
@@ -536,8 +536,8 @@
           "message": "ID des abzurufenden Benutzers"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory.",
-          "message": "Die eindeutige Kennung des Benutzerkontos, für das Informationen abgerufen werden sollen. Wählen Sie aus bestehenden Benutzern in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the user account to retrieve information for. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID.",
+          "message": "Die eindeutige Kennung des Benutzerkontos, für das Informationen abgerufen werden sollen. Wählen Sie aus bestehenden Benutzern in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Benutzer; geben Sie für einen anderen dessen ID ein."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGlzYWJsZV91c2Vy.display_name": {
           "source": "Disable user",
@@ -864,8 +864,8 @@
           "message": "Kennung des zu aktualisierenden Benutzers"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory.",
-          "message": "Die eindeutige Kennung des zu aktualisierenden Benutzerkontos. Wählen Sie aus bestehenden Benutzern in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the user account to be updated. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Die eindeutige Kennung des zu aktualisierenden Benutzerkontos. Wählen Sie aus bestehenden Benutzern in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX3VzZXI.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1108,8 +1108,8 @@
           "message": "Hinzuzufügender Benutzer zur Gruppe"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory.",
-          "message": "Die eindeutige Kennung des Benutzers, der zur Gruppe hinzugefügt werden soll. Wählen Sie aus bestehenden Benutzern in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the user to be added to the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Die eindeutige Kennung des Benutzers, der zur Gruppe hinzugefügt werden soll. Wählen Sie aus bestehenden Benutzern in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.display_name": {
           "source": "Group ID",
@@ -1120,8 +1120,8 @@
           "message": "Zielgruppe"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.YWRkX3VzZXJfdG9fZ3JvdXA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory.",
-          "message": "Die eindeutige Kennung der Gruppe, zu der der Benutzer hinzugefügt werden soll. Wählen Sie aus bestehenden Gruppen in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the group to add the user to. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Die eindeutige Kennung der Gruppe, zu der der Benutzer hinzugefügt werden soll. Wählen Sie aus bestehenden Gruppen in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Gruppe treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.display_name": {
           "source": "Remove user from group",
@@ -1144,8 +1144,8 @@
           "message": "Quellgruppe"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory.",
-          "message": "Die eindeutige Kennung der Gruppe, aus der der Benutzer entfernt werden soll. Wählen Sie aus vorhandenen Gruppen in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the group to remove the user from. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Die eindeutige Kennung der Gruppe, aus der der Benutzer entfernt werden soll. Wählen Sie aus vorhandenen Gruppen in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Gruppe treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.display_name": {
           "source": "User ID",
@@ -1156,8 +1156,8 @@
           "message": "Aus der Gruppe zu entfernender Benutzer"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.cmVtb3ZlX3VzZXJfZnJvbV9ncm91cA.option.dXNlcl9pZA.desc": {
-          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory.",
-          "message": "Die eindeutige Kennung des Benutzers, der aus der Gruppe entfernt werden soll. Wählen Sie aus vorhandenen Benutzern in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the user to be removed from the group. Select from existing users in your directory. The list of choices has at most the 1000 most recent users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "Die eindeutige Kennung des Benutzers, der aus der Gruppe entfernt werden soll. Wählen Sie aus vorhandenen Benutzern in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Benutzer; geben Sie für einen anderen dessen ID ein. Prüfen Sie die ID: Eine falsche kann einen anderen Benutzer treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bGlzdF9ncm91cHM.display_name": {
           "source": "List groups",
@@ -1372,8 +1372,8 @@
           "message": "ID der zu löschenden Gruppe"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.ZGVsZXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory.",
-          "message": "Die eindeutige Kennung der zu löschenden Gruppe. Wählen Sie aus vorhandenen Gruppen in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the group to be deleted. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Die eindeutige Kennung der zu löschenden Gruppe. Wählen Sie aus vorhandenen Gruppen in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Gruppe treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.display_name": {
           "source": "Get group",
@@ -1396,8 +1396,8 @@
           "message": "Kennung der abzurufenden Gruppe"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Z2V0X2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory.",
-          "message": "Die eindeutige Kennung der Gruppe, für die Informationen abgerufen werden sollen. Wählen Sie aus bestehenden Gruppen in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the group to retrieve information for. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Die eindeutige Kennung der Gruppe, für die Informationen abgerufen werden sollen. Wählen Sie aus bestehenden Gruppen in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.Y3JlYXRlX2dyb3Vw.display_name": {
           "source": "Create group",
@@ -1568,8 +1568,8 @@
           "message": "ID der zu aktualisierenden Gruppe"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.Z3JvdXBfaWQ.desc": {
-          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory.",
-          "message": "Die eindeutige Kennung der zu aktualisierenden Gruppe. Wählen Sie aus vorhandenen Gruppen in Ihrem Verzeichnis aus."
+          "source": "The unique identifier of the group to be updated. Select from existing groups in your directory. The list of choices has at most the 1000 most recent groups; for another one, type its ID. Check it: a wrong ID can hit another group.",
+          "message": "Die eindeutige Kennung der zu aktualisierenden Gruppe. Wählen Sie aus vorhandenen Gruppen in Ihrem Verzeichnis aus. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Gruppe treffen."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.dXBkYXRlX2dyb3Vw.option.ZGlzcGxheU5hbWU.display_name": {
           "source": "Display name",
@@ -1760,8 +1760,8 @@
           "message": "Einer bestimmten Gruppe hinzugefügte Benutzer überwachen"
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.Z3JvdXBfaWQ.desc": {
-          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group.",
-          "message": "Optionale Gruppenkennung zur Überwachung neuer Benutzerhinzufügungen. Wenn angegeben, wird der Auslöser nur für Benutzer ausgelöst, die dieser bestimmten Gruppe hinzugefügt werden."
+          "source": "Optional group identifier to monitor for new user additions. When specified, the trigger will only fire for users added to this particular group. The list of choices has at most the 1000 most recent groups; for another one, type its ID.",
+          "message": "Optionale Gruppenkennung zur Überwachung neuer Benutzerhinzufügungen. Wenn angegeben, wird der Auslöser nur für Benutzer ausgelöst, die dieser bestimmten Gruppe hinzugefügt werden. Zur Auswahl stehen höchstens die 1000 neuesten Gruppen; geben Sie für eine andere deren ID ein."
         },
         "app.QXp1cmVBY3RpdmVEaXJlY3Rvcnk.action.bmV3X3VzZXI.option.ZmlsdGVy.display_name": {
           "source": "Filter criteria",

@@ -1,0 +1,431 @@
+#!/usr/bin/env qore
+# -*- mode: qore; indent-tabs-mode: nil -*-
+# Copyright 2026 Qore Technologies, s.r.o.
+# SPDX-License-Identifier: MIT
+#
+# The first message of a connection to the master listener can arrive late or in parts, and does not hold up the other
+# connections
+%prepend-module-path "${SCRIPT_DIR}/../qlib"
+
+%requires QUnit
+%requires FsUtil
+%try-module json
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module process
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module uuid
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%try-module yaml
+%define MISSING_EXTERNAL_MODULE
+%endtry
+%ifndef MISSING_EXTERNAL_MODULE
+%requires TypeScriptActionInterface
+%requires TypeScriptProxy
+%endif
+%requires v8
+
+%exec-class TsProxyFirstMessageTest
+
+%ifndef MISSING_EXTERNAL_MODULE
+#! A proxy that tells which event connections it gets
+class EventProxy inherits JavaScriptProgramProxy {
+    public {
+        Queue events();
+    }
+
+    #! Returns an event connection of the proxy, which has sent nothing
+    Socket connectEvent() {
+        return testConnectEventProxy();
+    }
+
+    disconnectEvent() {
+        testDisconnectEventProxy();
+    }
+
+    #! called by the master listener
+    startEventListener(Socket event_socket, hash<auto> v) [dom=PROCESS_CONTROL] {
+        event_socket.close();
+        events.push(v);
+    }
+}
+
+#! Gives the log messages to the test
+class QueueAppender inherits LoggerAppenderWithLayout {
+    public {
+        Queue messages();
+    }
+
+    constructor() : LoggerAppenderWithLayout("queue", new LoggerLayoutPattern("%m")) {
+    }
+
+    processEventImpl(int type, auto params) {
+        if (type == EVENT_LOG) {
+            messages.push(params);
+        }
+    }
+}
+
+class TsProxyFirstMessageTest inherits QUnit::Test {
+    public {
+        #! Safety ceiling for each wait: no wait is expected to take it
+        const Guard = 2m;
+
+        const App = "answer-test";
+
+        const TestVars = ("TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS", "TS_PROXY_TEST_MAX_FIRST_MESSAGES",
+            "TS_PROXY_UNANSWERED_READY", "TS_PROXY_UNANSWERED_RELEASE");
+    }
+
+    private {
+        TmpDir dir();
+        string path = getenv("PATH");
+        int fifos = 0;
+        *QueueAppender appender;
+        date startup_limit;
+    }
+
+    constructor() : Test("TsProxyFirstMessage", "1.0") {
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+        addTestCase("a child whose start message comes after that of another child", \lateChildTest());
+        addTestCase("a connection that sends nothing", \silentTest());
+        addTestCase("an event connection whose message arrives in parts", \eventTest());
+        addTestCase("a size that no first message has", \sizeTest());
+        addTestCase("a first message that is not complete in time", \timeoutTest());
+        addTestCase("the time that a first message has", \limitTest());
+        addTestCase("more silent connections than the listener waits for", \numberTest());
+        addTestCase("a connection that is closed before its message is complete", \closedTest());
+        addTestCase("the stop of the listener while it waits for a first message", \stopTest());
+        set_return_value(main());
+    }
+
+    globalSetUp() {
+        if (!JavaScriptProgramProxy::testHooksActive()) {
+            testSkip("the test hooks need the module with debugging enabled (--enable-debug)");
+        }
+        # the app of the calls; its functions are not called
+        string script = get_script_dir() + "/ts-proxy-unanswered-catalogue.js";
+        JavaScriptProgramPool pool("var exports = {};\n" + ReadOnlyFile::readTextFile(script), script,
+            sub (JavaScriptProgram pgm) {});
+        pool.getProgram().getGlobal().exports.actionsCatalogue.registerAppActions(
+            TypeScriptActionInterface::getInterface());
+        TypeScriptActionInterface::initApp(App, True);
+        JavaScriptProgramProxy::init(new Mutex());
+        startup_limit = JavaScriptProgramProxy::getStartupTimeout();
+        # the children are the test's
+        mkdir(dir.path + "/bin");
+        symlink(realpath(get_script_dir()) + "/ts-proxy-unanswered-child", dir.path + "/bin/ts-proxy");
+        setenv("PATH", dir.path + "/bin:" + path);
+    }
+
+    globalTearDown() {
+        setenv("PATH", path);
+        unsetenv("TS_PROXY_UNANSWERED_MODE");
+        # it ends whatever the tests left
+        JavaScriptProgramProxy::shutdown();
+        assertTrue(JavaScriptProgramProxy::testWaitMasterListenerStopped(Guard));
+    }
+
+    setUp() {
+        setenv("TS_PROXY_UNANSWERED_MODE", "right");
+        appender = new QueueAppender();
+        appender.open();
+        Logger logger("queue", LoggerLevel::LevelAll);
+        logger.addAppender(appender);
+        DataProvider::setGlobalLogger(logger);
+    }
+
+    tearDown() {
+        map unsetenv($1), TestVars;
+        if (startup_limit) {
+            JavaScriptProgramProxy::setStartupTimeout(startup_limit);
+        }
+        DataProvider::setGlobalLogger(new Logger("console", LoggerLevel::getLevelFatal()));
+    }
+
+    #! The other child starts and answers while the first one has sent nothing, or only a part of its message
+    lateChildTest() {
+        foreach string mode in ("start-late", "start-late-part") {
+            string ready = makeFifo();
+            string release = makeFifo();
+            setenv("TS_PROXY_UNANSWERED_READY", ready);
+            setenv("TS_PROXY_UNANSWERED_RELEASE", release);
+            setenv("TS_PROXY_UNANSWERED_MODE", mode);
+            Queue q();
+            background sub () {
+                try {
+                    q.push({"proxy": new JavaScriptProgramProxy()});
+                } catch (hash<ExceptionInfo> ex) {
+                    q.push({"err": ex.err, "desc": ex.desc});
+                }
+            }();
+            # the child has connected, and is the first one that the listener gets
+            assertEq("1", openFifo(ready, O_RDONLY).read(1), mode);
+            setenv("TS_PROXY_UNANSWERED_MODE", "right");
+            JavaScriptProgramProxy other();
+            assertEq(other.getInfo()."proxy-pid", call(other), mode);
+            assertEq(0, q.size(), mode);
+
+            openFifo(release, O_WRONLY).write("1");
+            hash<auto> r = q.get(Guard);
+            assertEq(NOTHING, r.err, mode + ": " + r.desc);
+            int pid = r.proxy.getInfo()."proxy-pid";
+            assertEq(pid, call(r.proxy), mode);
+            if (mode == "start-late-part") {
+                # the message that arrived together with the rest of the first one is still there
+                waitForLog(sprintf("Status message from PID %d ", pid), mode);
+            }
+        }
+    }
+
+    #! It is not closed when another child has started, and can still send its message
+    silentTest() {
+        JavaScriptProgramProxy proxy();
+        Socket silent = connect();
+        JavaScriptProgramProxy other();
+        assertOpen(silent, "silent");
+        assertEq(other.getInfo()."proxy-pid", call(other));
+        # the message is read: no proxy has its key
+        sendMessage(silent, {"cmd": TypeScriptProxy::CC_STARTED, "pkey": "none", "pid": getpid()});
+        waitForLog("invalid proxy key", "silent");
+        assertEof(silent, "silent");
+        assertEq(proxy.getInfo()."proxy-pid", call(proxy));
+    }
+
+    eventTest() {
+        EventProxy proxy();
+        Socket sock = proxy.connectEvent();
+        on_exit proxy.disconnectEvent();
+        hash<auto> v = {
+            "cmd": TypeScriptProxy::CC_EVENT_START,
+            "pkey": proxy.uniqueHash(),
+            "pid": proxy.getInfo()."proxy-pid",
+            "no": 3,
+        };
+        string msg = make_yaml(v);
+        sock.sendi8(msg.size());
+        sock.send(msg.substr(0, 10));
+        JavaScriptProgramProxy other();
+        assertEq(other.getInfo()."proxy-pid", call(other));
+        assertEq(0, proxy.events.size());
+        sock.send(msg.substr(10));
+        assertEq(v, proxy.events.get(Guard));
+    }
+
+    sizeTest() {
+        JavaScriptProgramProxy proxy();
+        int max = 4096;
+        foreach int size in (-1, 0, max + 1) {
+            Socket sock = connect();
+            sock.sendi8(size);
+            # without waiting for the text
+            waitForLog(sprintf("the first message of a connection has %d bytes", size), size.toString());
+            assertEof(sock, size.toString());
+        }
+        # the greatest size
+        hash<auto> v = {"cmd": TypeScriptProxy::CC_STARTED, "pkey": "none", "pid": getpid(), "x": "x"};
+        v.x = strmul("x", max - make_yaml(v).size() + 1);
+        assertEq(max, make_yaml(v).size());
+        Socket sock = connect();
+        sendMessage(sock, v);
+        waitForLog("invalid proxy key", "the greatest size");
+        assertEof(sock, "the greatest size");
+        assertEq(proxy.getInfo()."proxy-pid", call(proxy));
+    }
+
+    timeoutTest() {
+        JavaScriptProgramProxy proxy();
+        foreach bool part in (False, True) {
+            string what = part ? "a part" : "nothing";
+            # the part must be sent before the time has passed, also on a slow host
+            setenv("TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS", part ? "5000" : "200");
+            Socket sock = connect();
+            if (part) {
+                sock.sendi8(100);
+            }
+            waitForLog(sprintf("(%d bytes arrived)", part ? 8 : 0), what);
+            assertEof(sock, what);
+        }
+        unsetenv("TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS");
+        JavaScriptProgramProxy other();
+        assertEq(other.getInfo()."proxy-pid", call(other));
+    }
+
+    #! The time is at least 60 seconds, and that of the start of a child if it is longer
+    limitTest() {
+        JavaScriptProgramProxy proxy();
+        foreach date limit in (1s, 60s, 5m) {
+            JavaScriptProgramProxy::setStartupTimeout(limit);
+            appender.messages.clear();
+            Socket sock = connect();
+            waitForLog(sprintf("Waiting up to %y for the first message", limit > 60s ? limit : 60s),
+                sprintf("%y", limit));
+        }
+    }
+
+    numberTest() {
+        JavaScriptProgramProxy proxy();
+        setenv("TS_PROXY_TEST_MAX_FIRST_MESSAGES", "2");
+        Socket first = connect();
+        Socket part = connect();
+        part.sendi8(100);
+        # the oldest one that has sent nothing is closed
+        Socket third = connect();
+        assertEof(first, "the first one");
+        Socket fourth = connect();
+        assertEof(third, "the third one");
+        assertOpen(part, "the one that has sent a part");
+        # the oldest one is closed if each one has sent a part
+        fourth.sendi8(100);
+        # closed when this test ends
+        Socket fifth = connect();
+        assertEof(part, "the one that has sent a part");
+        assertOpen(fourth, "the fourth one");
+        # a child can start
+        JavaScriptProgramProxy other();
+        assertEq(other.getInfo()."proxy-pid", call(other));
+    }
+
+    closedTest() {
+        JavaScriptProgramProxy proxy();
+        foreach bool part in (False, True) {
+            string what = part ? "a part" : "nothing";
+            Socket sock = connect();
+            if (part) {
+                sock.sendi8(100);
+            }
+            sock.close();
+            # the text of an exception has its kind and its place before the code
+            waitForLog(("Proxy connection: error processing request: ", "SOCKET-CLOSED: "), what);
+            JavaScriptProgramProxy other();
+            assertEq(other.getInfo()."proxy-pid", call(other), what);
+        }
+    }
+
+    stopTest() {
+        JavaScriptProgramProxy proxy();
+        Socket silent = connect();
+        Socket part = connect();
+        part.sendi8(100);
+        # the listener has both
+        JavaScriptProgramProxy other();
+        assertOpen(silent, "silent");
+        assertOpen(part, "part");
+        JavaScriptProgramProxy::shutdown();
+        assertTrue(JavaScriptProgramProxy::testWaitMasterListenerStopped(Guard));
+        assertEof(silent, "silent");
+        assertEof(part, "part");
+        # the next proxy starts a listener
+        JavaScriptProgramProxy next();
+        assertEq(next.getInfo()."proxy-pid", call(next));
+    }
+
+    #! Returns a connection to the master listener
+    private Socket connect() {
+        Socket rv();
+        rv.connectUNIX(JavaScriptProgramProxy::testGetMasterPath());
+        return rv;
+    }
+
+    private sendMessage(Socket sock, hash<auto> v) {
+        string msg = make_yaml(v);
+        sock.sendi8(msg.size());
+        sock.send(msg);
+    }
+
+    #! The other side has not closed the connection
+    private assertOpen(Socket sock, string msg) {
+        *hash<ExceptionInfo> err;
+        bool data;
+        try {
+            data = sock.isDataAvailable(0);
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex;
+        }
+        assertEq(NOTHING, err.err, msg);
+        assertFalse(data, msg);
+    }
+
+    #! The other side closes the connection
+    private assertEof(Socket sock, string msg) {
+        string err = "no error";
+        try {
+            sock.recvBinary(1, Guard);
+        } catch (hash<ExceptionInfo> ex) {
+            err = ex.err;
+        }
+        # a connection that is closed with unread data is reset on Linux
+        assertTrue(inlist(err, ("SOCKET-CLOSED", "SOCKET-RECV-ERROR")), msg + ": " + err);
+    }
+
+    #! Waits for a log message with the text, or with each of the texts
+    private waitForLog(softlist<string> text, string msg) {
+        date end = now_us() + Guard;
+        while (True) {
+            date left = end - now_us();
+            string line;
+            try {
+                line = appender.messages.get(left < 1ms ? 1ms : left);
+            } catch (hash<ExceptionInfo> ex) {
+                fail(sprintf("%s: no log message with %y: %s", msg, text, ex.err));
+            }
+            if (!(select text, line.find($1) < 0)) {
+                break;
+            }
+        }
+    }
+
+    #! Returns the PID of the child that answered
+    private int call(JavaScriptProgramProxy proxy) {
+        return proxy.getAsyncValue(<AsyncCallInfo>{
+            "app": App,
+            "action": "call",
+            "type": "api_function",
+            "label": "test",
+            "key": sprintf("app-%s-call-api_function", App),
+        }, ({}, NOTHING, {"conn_name": "a", "conn_opts": {}})).answer[0];
+    }
+
+    private string makeFifo() {
+        string rv = sprintf("%s/fifo-%d", dir.path, ++fifos);
+        mkfifo(rv);
+        return rv;
+    }
+
+    #! Returns the FIFO when the other side has opened it; the test fails and does not wait for ever otherwise
+    private File openFifo(string fifo, int flags) {
+        Queue q();
+        background sub () {
+            try {
+                File f();
+                f.open2(fifo, flags);
+                q.push(f);
+            } catch (hash<ExceptionInfo> ex) {
+                q.push(ex);
+            }
+        }();
+        on_error {
+            # the thread ends
+            File f();
+            f.open2(fifo, O_RDWR | O_NONBLOCK);
+            q.get(Guard);
+        }
+        auto rv = q.get(Guard);
+        if (rv.typeCode() == NT_HASH) {
+            # for the other side of the FIFO, which the above would open
+            q.push(rv);
+            throw rv.err, rv.desc, rv.arg;
+        }
+        return rv;
+    }
+}
+%else
+class TsProxyFirstMessageTest inherits QUnit::Test {
+    constructor() : Test("TsProxyFirstMessage", "1.0") {
+        addTestCase("external dependencies", sub () { testSkip("json, process, uuid and yaml modules are required"); });
+        set_return_value(main());
+    }
+}
+%endif

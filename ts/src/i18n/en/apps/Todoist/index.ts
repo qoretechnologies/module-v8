@@ -134,7 +134,7 @@ const TodoistAppEn = {
           displayName: 'Section ID',
           shortDesc: 'The section within the project',
           longDesc:
-            'Organize the task within a specific section of the project for better categorization.',
+            'Organize the task within a specific section of the project for better categorization. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.',
         },
         order: {
           displayName: 'Order',
@@ -378,7 +378,8 @@ const TodoistAppEn = {
         section_id: {
           displayName: 'Section ID',
           shortDesc: 'Filter by section',
-          longDesc: 'Retrieve only tasks from a specific section within a project.',
+          longDesc:
+            'Retrieve only tasks from a specific section within a project. The list of choices has at most the first 500 sections; for another one, type its ID.',
         },
         label: {
           displayName: 'Label',
@@ -404,7 +405,7 @@ const TodoistAppEn = {
           displayName: 'Section ID',
           shortDesc: 'Destination section',
           longDesc:
-            'The section where you want to move the task. Either section_id or project_id must be specified.',
+            'The section where you want to move the task. Either section_id or project_id must be specified. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.',
         },
         project_id: {
           displayName: 'Project ID',
@@ -447,7 +448,8 @@ const TodoistAppEn = {
         section_id: {
           displayName: 'Section ID',
           shortDesc: 'Move to different section',
-          longDesc: 'Move the task to a different section within the project.',
+          longDesc:
+            'Move the task to a different section within the project. The list of choices has at most the first 500 sections; for another one, type its ID. Check it: a wrong ID can hit another section.',
         },
         order: {
           displayName: 'Order',
@@ -508,7 +510,7 @@ const TodoistAppEn = {
           displayName: 'Section ID',
           shortDesc: 'Filter by specific section',
           longDesc:
-            'Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow.',
+            'Optionally monitor only completed tasks from a specific section within a project. This allows you to track completions in specific areas of your workflow. The list of choices has at most the first 500 sections; for another one, type its ID.',
         },
         query: {
           displayName: 'Filter query',

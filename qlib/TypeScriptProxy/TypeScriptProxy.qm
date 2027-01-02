@@ -30,7 +30,7 @@
 %requires yaml
 
 module TypeScriptProxy {
-    version = "1.2";
+    version = "1.2.1";
     desc = "User module providing definitions for a TypeScript proxy API";
     author = "David Nichols <david@qore.org>";
     url = "http://qore.org";
@@ -53,6 +53,10 @@ module TypeScriptProxy {
 */
 
 /** @page typescriptproxyreleasenotes TypeScriptProxy Release Notes
+
+    @section TypeScriptProxy_v1_2_1 TypeScriptProxy v1.2.1
+    - a command is read completely when there is a pause between its size and its text, or between the parts of its
+      text, up to @ref TypeScriptProxy::TypeScriptProxy::CommandTextTimeout "CommandTextTimeout"
 
     @section TypeScriptProxy_v1_2 TypeScriptProxy v1.2
     - the command @ref TypeScriptProxy::PC_APP_CALL "PC_APP_CALL" makes a call with the directory of the app from the

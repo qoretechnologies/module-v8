@@ -11,6 +11,7 @@ import {
   TWebhookDeregisterFunction,
   TWebhookRegisterFunction,
 } from '@qoretechnologies/ts-toolkit';
+import { getOnlyWebhookWithUrl } from '../../../global/helpers/webhook-find';
 import { pipedriveApiClient } from '../helpers/client';
 
 type TPipedriveWebhookObjectType =
@@ -115,6 +116,28 @@ export const createPipedriveWebhookRegisterFunction = (
 
     return await registerPipedriveWebhook({ token: token!, url, objectType, action });
   };
+};
+
+/** Finds the webhook with an address, and returns what its registration returned; see getOnlyWebhookWithUrl() */
+export const findPipedriveWebhook = async (
+  context: TQoreAppActionFunctionContext<TCustomConnOptions>,
+  url: string
+): Promise<{ webhook: TPipedriveWebhook['data'] } | undefined> => {
+  const token = context.conn_opts?.token;
+
+  if (!token) {
+    throw new Error('Token is required to find a pipedrive webhook');
+  }
+
+  const response = await QorusRequest.get<{
+    data?: { data?: { id: number; subscription_url: string }[] };
+  }>(
+    { headers: { Authorization: `Bearer ${token}` }, path: '/v1/webhooks' },
+    { endpointId: 'Pipedrive', url: 'https://api.pipedrive.com' }
+  );
+  const found = getOnlyWebhookWithUrl(response?.data?.data, url, 'subscription_url');
+
+  return found && { webhook: { id: found.id } };
 };
 
 export const deregisterPipedriveWebhook: TWebhookDeregisterFunction<TCustomConnOptions> = async (

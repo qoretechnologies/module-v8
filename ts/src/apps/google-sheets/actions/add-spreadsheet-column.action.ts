@@ -5,7 +5,7 @@ import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { quoteSheetTitle, toColumnLetter } from './constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   spreadsheet_id: {
@@ -39,20 +39,25 @@ const createSpreadsheetColumn = QoreAppCreator.createLocalizedAction<typeof opti
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, spreadsheet_id, sheet_id, column_title, column_index } =
-      getQoreContextRequiredValues<{
-        token: string;
-        spreadsheet_id: string;
-        sheet_id: string;
-        column_title: string;
-        column_index: number;
-      }>({
-        context: { ...context, opts: obj },
-        optionFields: ['spreadsheet_id', 'sheet_id', 'column_title', 'column_index'],
-        connectionFields: ['token'],
-        ErrorClass: GoogleSheetsError,
-      });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const {
+      token,
+      spreadsheet_id: givenSpreadsheetId,
+      sheet_id,
+      column_title,
+      column_index,
+    } = getQoreContextRequiredValues<{
+      token: string;
+      spreadsheet_id: string;
+      sheet_id: string;
+      column_title: string;
+      column_index: number;
+    }>({
+      context: { ...context, opts: obj },
+      optionFields: ['spreadsheet_id', 'sheet_id', 'column_title', 'column_index'],
+      connectionFields: ['token'],
+      ErrorClass: GoogleSheetsError,
+    });
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     try {
       const sheetsClient = createGoogleSheetsClient(token);

@@ -552,8 +552,8 @@
           "message": "Liste der zu löschenden E-Mail-Adressen"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "Ein Array von E-Mail-Adressen, die aus der Bounce-Liste entfernt werden sollen. Erforderlich, wenn Delete All nicht auf true gesetzt ist."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Ein Array von E-Mail-Adressen, die aus der Bounce-Liste entfernt werden sollen. Erforderlich, wenn Delete All nicht auf true gesetzt ist. Zur Auswahl stehen höchstens die ersten 500 Adressen; geben Sie für eine andere deren ID (name@example.com) ein. Prüfen Sie die ID: Eine falsche kann eine andere Adresse treffen."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",
@@ -1176,8 +1176,8 @@
           "message": "Die zu verwendende SendGrid-Vorlage"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "Wählen Sie die dynamische Vorlage aus, die für diese E-Mail verwendet werden soll. Die Vorlage muss in Ihrem SendGrid-Konto erstellt worden sein."
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "Wählen Sie die dynamische Vorlage aus, die für diese E-Mail verwendet werden soll. Die Vorlage muss in Ihrem SendGrid-Konto erstellt worden sein. Zur Auswahl stehen höchstens die ersten 1000 Vorlagen; geben Sie für eine andere deren ID ein. Prüfen Sie die ID: Eine falsche kann eine andere Vorlage treffen."
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

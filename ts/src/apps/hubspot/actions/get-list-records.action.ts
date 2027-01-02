@@ -6,12 +6,14 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getHubspotListAllowedValues } from '../helpers/get-list-id-allowed-values';
 import { getHubspotListObjectPropertiesAllowedValues } from '../helpers/object-properties-allowed-values';
-import { HUBSPOT_APP_NAME } from '../constants';
+import { HUBSPOT_APP_NAME, HubspotError } from '../constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
+import { encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   listId: {
     type: 'string',
+    allowed_values_creatable: true,
     get_allowed_values: getHubspotListAllowedValues,
     required: true,
   },
@@ -49,6 +51,8 @@ export const getHubspotListRecordsAction = QoreAppCreator.createLocalizedAction(
       optionFields: ['listId'],
     });
 
+    const list = encodePathId(listId, 'listId', HubspotError);
+
     const after = obj?.after || '';
     const before = obj?.before || '';
     const limit = obj?.limit || 100;
@@ -69,7 +73,7 @@ export const getHubspotListRecordsAction = QoreAppCreator.createLocalizedAction(
           };
         }>(
           {
-            path: `/crm/v3/lists/${listId}/memberships/join-order`,
+            path: `/crm/v3/lists/${list}/memberships/join-order`,
             headers: {
               Authorization: `Bearer ${token}`,
             },
@@ -92,7 +96,7 @@ export const getHubspotListRecordsAction = QoreAppCreator.createLocalizedAction(
             headers: {
               Authorization: `Bearer ${token}`,
             },
-            path: `/crm/v3/lists/${listId}`,
+            path: `/crm/v3/lists/${list}`,
           },
           {
             endpointId: 'Hubspot',

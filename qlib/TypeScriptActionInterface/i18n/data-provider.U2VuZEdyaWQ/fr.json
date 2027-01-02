@@ -552,8 +552,8 @@
           "message": "Liste des adresses e-mail à supprimer"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "Un tableau d'adresses e-mail à supprimer de la liste des rebonds. Requis si Tout supprimer n'est pas défini sur true."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Un tableau d'adresses e-mail à supprimer de la liste des rebonds. Requis si Tout supprimer n'est pas défini sur true. La liste propose au maximum les 500 premières adresses ; pour une autre, saisissez son ID (name@example.com). Vérifiez-le : un ID erroné peut toucher une autre adresse."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",
@@ -1176,8 +1176,8 @@
           "message": "Le modèle SendGrid à utiliser"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "Sélectionnez le modèle dynamique à utiliser pour cet e-mail. Le modèle doit être créé dans votre compte SendGrid."
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "Sélectionnez le modèle dynamique à utiliser pour cet e-mail. Le modèle doit être créé dans votre compte SendGrid. La liste propose au maximum les 1000 premiers modèles ; pour un autre, saisissez son ID. Vérifiez-le : un ID erroné peut toucher un autre modèle."
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

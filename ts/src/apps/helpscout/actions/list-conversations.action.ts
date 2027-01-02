@@ -62,6 +62,7 @@ const options = {
     type: 'string',
     required: false,
     get_allowed_values: getHelpScoutTagNameAllowedValues,
+    allowed_values_creatable: true,
   },
   modifiedSince: {
     type: 'date',

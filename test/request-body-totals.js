@@ -6,6 +6,11 @@ const http = require("http");
 const { Readable } = require("stream");
 
 const KiB = 1024;
+
+// the address that a tenant's program requests while it is built, and the result of this request; only the copy of the
+// test's case has an address
+const buildUrl = "%BUILD_URL%";
+let built = Promise.resolve("no request");
 const bytes = (n) => Buffer.alloc(n, 120);
 
 // longer than any wait of the test: a request that has ended was ended by the runner, not by its own limit
@@ -29,6 +34,8 @@ const ways = {
         return ways["send, held"](url, n);
     },
     "send a stream": (url, n) => post(url, Readable.from((async function* () { yield bytes(n); })())),
+    // the result of the request that the program made while it was built
+    "built": () => built,
     "send in parts": (url, n) => open(url, (r) => {
         for (let i = 0; i < n; i += 64 * KiB) { r.write(bytes(Math.min(n - i, 64 * KiB))); }
         r.end();
@@ -139,6 +146,10 @@ const opt = (name, type) => ({type, "display_name": name, "short_desc": name, "d
 
 exports.actionsCatalogue = {
     registerAppActions: function(api) {
+        if (buildUrl.startsWith("http")) {
+            built = fetch(buildUrl).then((r) => r.arrayBuffer()).then((b) => `${b.byteLength} bytes`,
+                (e) => `${e.message}: ${e.cause?.message}`);
+        }
         api.registerApp({"name": "request-body-totals", "display_name": "Body totals", "short_desc": "B", "desc": "B",
             "groups": ["Other"], "logo": "PHN2Zy8+", "logo_file_name": "test.svg", "logo_mime_type": "image/svg+xml"});
         api.registerAction({"app": "request-body-totals", "action": "send", "action_code": 2, "display_name": "Send",

@@ -7,11 +7,13 @@ import { getAirtableRecordAllowedValues } from '../helpers/get-record-id-allowed
 import { getAirtableTableIdAllowedValues } from '../helpers/get-table-id-allowed-values';
 import { omit } from 'lodash';
 import { getAirtableRecordResponseType } from '../helpers/get-record-type';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 
 const options = {
   base_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getAirtableBaseIdAllowedValues,
     on_change: ['refetch'],
   },
@@ -44,10 +46,14 @@ const getRecord = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: AirtableError,
     });
 
-    const client = createAirtableClient(token).base(base_id).table(table_id);
+    // the client encodes the table, but not the base and the record
+    const client = createAirtableClient(token)
+      .base(encodePathId(base_id, 'base_id', AirtableError))
+      .table(checkPathId(table_id, 'table_id', AirtableError));
+    const id = encodePathId(record_id, 'record_id', AirtableError);
 
     try {
-      const record = await client.find(record_id);
+      const record = await client.find(id);
 
       return JSON.parse(JSON.stringify(omit(record, ['_table', '_rawJson'])));
     } catch (error) {

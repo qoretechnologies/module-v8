@@ -214,6 +214,10 @@ public hashdecl TsTenantLimits {
 
     #! the maximum time limit of a call
     /** An integer is a number of milliseconds (\c 30 is 30 milliseconds; \c 30s is 30 seconds)
+
+        It is also the longest time of a single request of an app's code, including one that the code makes while its
+        program is built, for no call, and of the request that the module makes for tenant code that runs in no call
+        and uses an action with a REST schema
     */
     timeout max_timeout = 30m;
 
@@ -829,11 +833,15 @@ public class TenantActionRunner {
             "runnerCutRequests": \TenantActionRunner::cutRequests(),
             "runnerIsHostCode": \TenantActionRunner::isHostCode(),
             "runnerIsHostCaller": \TenantActionRunner::isHostCaller(),
+            "runnerIsHostWithoutLimits": \TenantActionRunner::isHostWithoutLimits(),
+            "runnerIsLimitedByOptions": \TenantActionRunner::isLimitedByOptions(),
+            "runnerGetRequestTime": \TenantActionRunner::getRequestTime(),
             "runnerDispatchHost": \TenantActionRunner::dispatchHost(),
             "runnerSearchHost": \TenantActionRunner::searchHost(),
             "runnerIsTenantSource": \TenantActionRunner::isTenantSource(),
             "runnerHostPostAuth": \TenantActionRunner::callHostPostAuth(),
             "runnerHasResolver": \TenantActionRunner::hasResolver(),
+            "runnerHookState": \TenantActionRunner::getHookState(),
             "runnerCallResolver": \TenantActionRunner::callResolver(),
         });
 
@@ -955,6 +963,10 @@ public class TenantActionRunner {
 
         #! the host's resolver of a connection's tenant context (setTenantContextResolver())
         static *code context_resolver;
+
+        #! set by the setter of a hook for tenants, after its checks and before the hook is stored; never cleared;
+        #! under lock (see @ref typescriptactioninterface_tenant_hooks_order)
+        static bool tenants_used = False;
 
         #! the host's handler of the connection updates of tenants' calls (setConnectionUpdateHandler())
         static *code update_handler;
@@ -1181,9 +1193,15 @@ public class TenantActionRunner {
         every code hook.
     */
     private:internal static setHostHooks(*hash<auto> code_hooks, *hash<TsTenantLimits> host_limits) {
+        # the resolver first: a hook for tenants marks the process as one with tenants, and a call between the two
+        # would be refused for the missing resolver
+        if (code_hooks.tenant_context_resolver) {
+            TenantActionRunner::setTenantContextResolver(code_hooks.tenant_context_resolver);
+        }
         foreach hash<auto> i in (code_hooks.pairIterator()) {
             switch (i.key) {
-                case "tenant_context_resolver": TenantActionRunner::setTenantContextResolver(i.value); break;
+                # set above
+                case "tenant_context_resolver": break;
                 case "connection_update_handler": TenantActionRunner::setConnectionUpdateHandler(i.value); break;
                 case "egress_policy": TenantActionRunner::setEgressPolicy(i.value); break;
                 case "egress_meter": TenantActionRunner::setEgressMeter(i.value); break;
@@ -1296,6 +1314,7 @@ public class TenantActionRunner {
         if (egress_policy) {
             throw ErrorContext, "the egress policy is set already";
         }
+        tenants_used = True;
         egress_policy = check;
     }
 
@@ -1309,7 +1328,7 @@ public class TenantActionRunner {
         sandbox governs.
 
         A host that has tenants sets both this hook and setTenantContextResolver() before the first use of a tenant's
-        connection.
+        connection; see @ref typescriptactioninterface_tenant_hooks_order.
 
         @throw TS-TENANT-ERROR the hook is set already, or the calling code is sandboxed
     */
@@ -1319,6 +1338,7 @@ public class TenantActionRunner {
         if (trusted_call_sandbox) {
             throw ErrorContext, "the sandbox for the tenant calls of trusted code is set already";
         }
+        tenants_used = True;
         trusted_call_sandbox = run;
     }
 
@@ -1472,6 +1492,7 @@ public class TenantActionRunner {
         if (egress_meter) {
             throw ErrorContext, "the egress meter is set already";
         }
+        tenants_used = True;
         egress_meter = meter;
     }
 
@@ -1493,6 +1514,17 @@ public class TenantActionRunner {
         A connection that trusted code creates is given to the resolver before it exists, if its app calls a function
         in the constructor: see @ref typescriptactioninterface_connection_owner for the configuration keys that tell
         its owner.
+
+        @anchor typescriptactioninterface_tenant_hooks_order
+        A host that sets one of the hooks for tenants (setConnectionUpdateHandler(), setEgressMeter(),
+        setEgressPolicy(), setTenantLimits() or setTrustedCallSandbox()) has tenants: from then on, as long as no
+        resolver is set, every connection is refused when trusted code uses it through this module's data providers
+        and calls, and already when trusted code creates it if its app has a function that runs at the creation (a
+        post-auth function, for a connection without an OAuth2 grant) (\c TS-TENANT-HOOK-MISSING), as its owner is
+        not known; restricted code that uses a connection under its own sandbox gets its client.  A host that
+        uses the single setters therefore sets the resolver first; setHostHooks() and the hooks of
+        DataProvider::setModuleHostHooks() set it first by themselves.  A setter that refuses its value does not count.
+        A host that sets none of these hooks runs every connection that no tenant marked as trusted code.
 
         @throw TS-TENANT-ERROR the resolver is set already, or the calling code is sandboxed
     */
@@ -1529,6 +1561,7 @@ public class TenantActionRunner {
         if (update_handler) {
             throw ErrorContext, "the connection update handler is set already";
         }
+        tenants_used = True;
         update_handler = handler;
     }
 
@@ -1619,9 +1652,18 @@ public class TenantActionRunner {
         from the host's, so no code is the main system's then.
     */
     private:internal static bool isHostCaller() {
+        return TenantActionRunner::isHostWithoutLimits()
+            && !SandboxManager::isLentToRestricted(DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS);
+    }
+
+    #! Returns @ref True if the calling code is the host's own, a sandbox governs it, and it has no limits for its I/O
+    /** The limits are those of each sandbox that governs the code, for connections, binds and the file system, and the
+        parse options that refuse the network or the file system.  The other parse options do not count here; see
+        isHostCaller() for the code whose calls are made as those of trusted code
+    */
+    private:internal static bool isHostWithoutLimits() {
         if (!TenantActionRunner::isHostCode() || !V8::SandboxCapture::hasIsolationDomains()
-            || SandboxManager::isLentToRestricted(DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS
-                | DOM_NETWORK | DOM_FILESYSTEM)) {
+            || SandboxManager::isLentToRestricted(DOM_NETWORK | DOM_FILESYSTEM)) {
             return False;
         }
         foreach hash<auto> policy in (SandboxManager::getGoverningPolicies()) {
@@ -1634,6 +1676,16 @@ public class TenantActionRunner {
             }
         }
         return True;
+    }
+
+    #! Returns @ref True if no sandbox governs the calling code, but its parse options refuse what an app's code needs
+    /** Such code is trusted: the module starts, updates and stops an event provider for it with its own rights, which
+        the thread of an event function keeps, and not with those of the parse options
+    */
+    private:internal static bool isLimitedByOptions() {
+        return !SandboxManager::isSandboxed() && SandboxManager::isLentToRestricted(DOM_PROCESS_CONTROL
+            | DOM_THREAD_CONTROL | DOM_UNCONTROLLED_API | DOM_EMBEDDED_LOGIC | DOM_EXTERNAL_PROCESS | DOM_NETWORK
+            | DOM_FILESYSTEM);
     }
 
     #! Makes a call of the main system's own code, which a sandbox governs, as a call of trusted code is made
@@ -2032,10 +2084,14 @@ public class TenantActionRunner {
     }
 
     #! Returns @ref True if a connection has the rules of the restricted code that made it, and the host gives no others
+    /** A host that has set a hook for tenants gives others: getTrustedContext() finds the owner of the connection, or
+        refuses it if the host has set no tenant context resolver
+    */
     private:internal static bool hasOwnRules(AbstractConnection conn) {
         {
             AutoLock al(lock);
-            if (context_resolver || trusted_call_sandbox) {
+            # a trusted-call sandbox marks tenants_used as well
+            if (context_resolver || tenants_used) {
                 return False;
             }
         }
@@ -2060,12 +2116,21 @@ public class TenantActionRunner {
             reference<bool> tenant, bool tenant_provider = False) {
         # a connection that its host marked as a sandboxed caller's: never run as trusted code
         *code resolver;
+        bool used;
         {
             AutoLock al(lock);
             resolver = context_resolver;
+            used = tenants_used;
         }
         bool marked = TsaiProcessState::Internal.isTenantMarked(conn, exists resolver) || tenant_provider;
         if (!resolver) {
+            # a host that uses tenants and has no resolver cannot tell the owner of any connection
+            if (used && !marked) {
+                tenant = True;
+                throw ErrorHookMissing, sprintf("%s: connection %y: the host has set a hook for tenants but no tenant "
+                    "context resolver (TenantActionRunner::setTenantContextResolver()), so the owner of the connection "
+                    "is not known; the call is refused", label, conn.name), {"hook": "tenant_context_resolver"};
+            }
             if (marked) {
                 tenant = True;
                 throw ErrorHookMissing, sprintf("%s: connection %y belongs to a sandboxed caller, but the host has set "
@@ -2292,6 +2357,17 @@ public class TenantActionRunner {
         return exists context_resolver;
     }
 
+    #! Returns, read together under the lock, whether the host has set a tenant context resolver and a hook for tenants
+    /** @return a hash with the keys \c resolver and \c tenants_used
+    */
+    private:internal static hash<auto> getHookState() {
+        AutoLock al(lock);
+        return {
+            "resolver": exists context_resolver,
+            "tenants_used": tenants_used,
+        };
+    }
+
     #! Returns the answer of the host's tenant context resolver for a connection; @ref nothing if none is set
     private:internal static *hash<auto> callResolver(AbstractConnection conn) {
         *code resolver;
@@ -2323,15 +2399,18 @@ public class TenantActionRunner {
             return False;
         }
         *code resolver;
+        bool used;
         {
             AutoLock al(lock);
             resolver = context_resolver;
+            used = tenants_used;
         }
         if (TsaiProcessState::Internal.isTenantMarked(conn, exists resolver)) {
             return True;
         }
         if (!resolver) {
-            return False;
+            # the owner is not known in a host that uses tenants: the call is refused (getTrustedContext())
+            return used;
         }
         if (TsaiProcessState::Internal.resolveTenant(resolver, conn)) {
             return True;
@@ -2508,6 +2587,7 @@ public class TenantActionRunner {
         TenantActionRunner::checkLimits(new_limits);
         {
             AutoLock al(lock);
+            tenants_used = True;
             limits = new_limits;
         }
         # a waiting call can have room now, or never get it anymore
@@ -5965,6 +6045,22 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
         return limits;
     }
 
+    #! Returns the time in milliseconds that a request may take that the module makes itself for the calling code
+    /** It is the limit of the caller's other calls: the time that a tenant's call has left if the calling thread runs
+        one, the longest time of a call for other tenant code, and the call time limit of the module for the host's code
+
+        @param own the action's own time limit, if any; it replaces that of the module for the host's code
+    */
+    private:internal static int getRequestTime(*date own) {
+        if (*date deadline = _tenant_call.deadline) {
+            return max(get_duration_milliseconds(deadline - now_us()), 0);
+        }
+        if (exists _tenant_call || TenantActionRunner::isTenantCode()) {
+            return TenantActionRunner::getLimits().max_timeout;
+        }
+        return (own ?? TsaiProcessState::Internal.getCallTimeout()).durationMilliseconds();
+    }
+
     #! Returns the room that is kept for request bodies now, in bytes
     /** For the host's monitoring, and for tests: all of it is given back when no request runs and no call does
 
@@ -5998,8 +6094,10 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
     */
     private:internal static hash<auto> takeRequest(string bridge_key, string app, int body, int size) {
         hash<TsTenantLimits> lim = TenantActionRunner::getLimits();
-        # before anything is taken, as this can fail; it ends with the request, or here if the request is refused
-        CancellationScope scope();
+        # before anything is taken, as this can fail; it ends with the request, or here if the request is refused.  It
+        # has the longest time of a call as its own limit: while a program is built there is no call, and so no watchdog
+        # that ends its requests (see cutRequests()); the end of a call comes at the same time or before
+        CancellationScope scope(lim.max_timeout, "the request reached the end of its time");
         # also in a cancelled thread: what is taken and its record are one step
         hash<auto> rv = defer_thread_cancel(\TenantActionRunner::takeRequestIntern(), bridge_key, body, size, lim,
             scope);
@@ -6083,8 +6181,8 @@ globalThis.qoreTenantScan = function (entry, root_list, client_file) {
 
     #! Cancels the requests of a program that run; for trusted code
     /** Only the request is cancelled (see CancellationScope), not what its thread does after it.  Called by the
-        watchdog of a call or an event source, and when a call has ended: no request needs a thread or a timer of its
-        own for its end
+        watchdog of a call or an event source, and when a call has ended.  A request that no call has ends with the
+        limit of its scope (see takeRequest())
 
         @param bridge_key the key of the program's bridge
         @param now cancel only the requests whose latest time is before this time; if not given, all

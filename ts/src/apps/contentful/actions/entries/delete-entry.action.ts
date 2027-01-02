@@ -15,6 +15,7 @@ const options = {
   entry_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getContentfulEntryAllowedValues,
     depends_on: ['content_type_id'],
   },

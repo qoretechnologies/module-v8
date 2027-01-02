@@ -34,7 +34,9 @@ export const getActiveDirectoryFilterString = (
     return null;
   }
 
-  const { field, operator = 'eq', value } = filter;
+  const { field, operator = 'eq' } = filter;
+  // a quote in the text is written twice
+  const value = `${filter.value}`.replace(/'/g, "''");
 
   if (['eq', 'ne'].includes(operator)) {
     return `${field} ${operator} '${value}'`;

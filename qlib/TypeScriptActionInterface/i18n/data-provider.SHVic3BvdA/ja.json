@@ -4164,8 +4164,8 @@
           "message": "レコードを取得するHubSpotリスト"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3RfcmVjb3Jkcw.option.bGlzdElk.desc": {
-          "source": "The unique identifier of the HubSpot list to fetch records from.",
-          "message": "レコードを取得するHubSpotリストの一意の識別子。"
+          "source": "The unique identifier of the HubSpot list to fetch records from. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "レコードを取得するHubSpotリストの一意の識別子。選択肢に表示されるのは最初の 1000 件までのリストです。それ以外は ID を入力してください。"
         },
         "app.SHVic3BvdA.action.Z2V0X2xpc3RfcmVjb3Jkcw.option.YWZ0ZXI.display_name": {
           "source": "After",

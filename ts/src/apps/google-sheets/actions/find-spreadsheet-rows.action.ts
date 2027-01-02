@@ -6,7 +6,7 @@ import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { quoteSheetTitle, toColumnLetter } from './constants';
 import { getGoogleSheetHeadersAllowedValues } from '../helpers/get-headers-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const MAX_FETCH_SIZE = 1000;
 
@@ -171,13 +171,13 @@ const findSpreadsheetRows = QoreAppCreator.createLocalizedAction<typeof options>
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, spreadsheet_id, sheet_id } = getQoreContextRequiredValues({
+    const { token, spreadsheet_id: givenSpreadsheetId, sheet_id } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       optionFields: ['spreadsheet_id', 'sheet_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const search = obj?.search;
     const searchType = search?.type || 'contains';

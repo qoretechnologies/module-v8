@@ -77,7 +77,7 @@ const known = (keys: string[]) =>
     key
       .replace(/requestid=[0-9a-f-]{36}/, 'requestid=*')
       .replace(/"date":"[^"]+"/, '"date":"*"')
-      .replace(/qorus-webhook-\d+/, 'qorus-webhook-*')
+      .replace(/qore-webhook-\d+/, 'qore-webhook-*')
       .replace(/^(\S+ [^ ?]+)\?(?= )/, '$1')
   );
 
@@ -129,7 +129,7 @@ const WRITES: Array<[...TCall, request: string]> = [
     'typeform',
     '(webhook start)',
     { form_id: 'f' },
-    'PUT /forms/f/webhooks/qorus-webhook-* {"url":"https://hook.example.com/x","enabled":true}',
+    'PUT /forms/f/webhooks/qore-webhook-* {"url":"https://hook.example.com/x","enabled":true}',
   ],
   ['typeform', '(webhook end)', { form_id: 'f' }, 'DELETE /forms/f/webhooks/tag '],
 ];

@@ -8,6 +8,7 @@ import { Debugger } from '../../../../utils/Debugger';
 import { nextListPositionIfAny } from '../../../../global/helpers/list-position';
 import { IRecordPage } from '../../../../global/helpers/record-blocks';
 import { AIRTABLE_APP_NAME, AirtableError } from '../../constants';
+import { apiPath, checkPathId } from '../../../../global/helpers/path-id';
 
 export const AIRTABLE_API_URL = 'https://api.airtable.com';
 export const AIRTABLE_ALLOWED_VALUES_TIMEOUT = 60_000;
@@ -252,6 +253,8 @@ export const getAirtableBasesMap = async (options: {
       token,
       path: '/v0/meta/bases',
       object: 'bases',
+      // a base is found by its name, so all of them are needed
+      maxResults: Infinity,
     });
 
     const map: Record<string, TBase> = {};
@@ -304,7 +307,7 @@ export const getAirtableTablesMap = async (options: {
 
     const response = await airtableApiClient<{ tables: TTable[] }>({
       token,
-      path: `/v0/meta/bases/${baseId}/tables`,
+      path: apiPath`/v0/meta/bases/${checkPathId(baseId, 'base_id', AirtableError)}/tables`,
     });
 
     const map: Record<string, TTable> = {};

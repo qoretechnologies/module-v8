@@ -17,12 +17,14 @@ import { appsOfThisFile, eachOf } from './helpers/test-parts';
 // - "not_sent": fields whose value is in no request, and why
 // - "first_page": functions that read only the first page of the service: to be repaired
 // - "one_answer": functions that use the client for pages with a service that gives all entries in one answer
-// - "others": every other function of a required field that takes only an entry of its list.  Before a new function
-//   comes here, look whether it stops at a number of entries: then it belongs to "incomplete"
+// - "others": every other function of a required field that takes only an entry of its list.  Before a new function comes
+//   here, look whether it stops at a number of entries: then it belongs to "incomplete"
+// - "optional_others": the same for the functions that only optional fields have, in the apps of OPTIONAL_DONE.  They
+//   list the few settings of an account (stages, pipelines, kinds), or what the service limits itself
+// - "optional_open": functions that only optional fields have, whose list is not complete: to be repaired
 // A function without a name stands with the name of its field in brackets.  Optional fields are looked at only in the
-// apps of OPTIONAL_DONE, and only if their function is known here; fields that appear only after another choice
-// (get_dependent_options) are not looked at.
-// A typed ID is checked for its form before any request, and is one name in an address.
+// apps of OPTIONAL_DONE; fields that appear only after another choice (get_dependent_options) are not looked at.
+// A typed ID is checked for its form before any request, and is one name in an address
 // The files typed-ids-<number>.test.ts run these tests, each for its share of the apps (see helpers/test-parts.ts)
 
 interface IIncomplete {
@@ -43,8 +45,15 @@ const LOCALES = 'cs de es fr it ja ko pl sk uk zh-Hant zh-TW'.split(' ');
 
 /** A text that is no ID of a list, with characters that change an address; its form in an address and in a body */
 const TEXT = { id: 'typed/1?x#y', sent: /typed%2F1%3Fx%23y|"typed\/1\?x#y"/, raw: 'typed/1' };
-/** A number that is no ID of a list; its form in an address and in a body, where it is no text */
-const NUMBER = { id: '1234567', sent: /(?<![\w"-])1234567(?![\w".-])/, raw: undefined };
+/**
+ * A number that is no ID of a list; its form in an address, where a list has encoded commas, and in a body, where it is
+ * no text
+ */
+const NUMBER = {
+  id: '1234567',
+  sent: /((?<![\w"-])|(?<=%2C))1234567(?![\w".-])/,
+  raw: undefined,
+};
 /** The same in a field for a text */
 const NUMBER_TEXT = { ...NUMBER, sent: /"1234567"|(?<![\w"-])1234567(?![\w".-])/ };
 /** Texts that are no ID: in an address they lead to another one */
@@ -180,13 +189,32 @@ const ODOO_RECORD = {
   picked: false,
 };
 const ODOO_FIELDS = Object.fromEntries(
-  [...Object.keys(ODOO_RECORD), 'active', 'is_company', 'parent_id', 'partner_id', 'user_id'].map(
-    (name) => [
-      name,
-      name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
-    ]
-  )
+  [
+    ...Object.keys(ODOO_RECORD),
+    ...['active', 'is_company', 'parent_id', 'partner_id', 'user_id', 'team_id', 'stage_id'],
+    ...['priority', 'probability', 'date_deadline', 'tag_ids', 'category_id'],
+    ...['street', 'street2', 'city', 'zip', 'country_id', 'state_id'],
+    ...['campaign_id', 'medium_id', 'source_id', 'referred'],
+  ].map((name) => [
+    name,
+    name === 'product_id' ? { type: 'many2one', relation: 'product.product' } : { type: 'char' },
+  ])
 );
+
+const CONTENTFUL_LOCALES = { items: [{ code: 'en-US', default: true }], total: 1 };
+
+/** What the actions of YouTube look at in the answers for channels, videos, a search and a report */
+const YOUTUBE_ANSWER = {
+  items: [
+    {
+      id: '1',
+      snippet: { categoryId: '1', resourceId: { videoId: 'v1' } },
+      contentDetails: { relatedPlaylists: { uploads: 'u1' } },
+    },
+  ],
+  columnHeaders: [],
+  rows: [],
+};
 
 /** A page of the files of Google Drive, which has an address for the next one */
 const driveFiles = (mimeType: string) => (url: URL) => {
@@ -211,6 +239,47 @@ const SERVICES: Record<string, IService> = {
     // the tags of a contact are read after all tags
     answer: () => ({ id: '1', data: [], total: 0, tags: [] }),
     numbers: true,
+  },
+  'active-directory': {
+    page: ({ pathname }, number) => ({
+      value: page(number * 100, 100).map((item) => ({ ...item, displayName: item.name })),
+      '@odata.nextLink': `https://graph.microsoft.com${pathname}?$skiptoken=t${number + 1}`,
+    }),
+    answer: () => ({ id: '1', value: [{ id: '1' }] }),
+    opts: { displayName: 'n' },
+  },
+  airtable: {
+    page: ({ pathname }, number) =>
+      pathname === '/v0/meta/bases'
+        ? {
+            bases: page(number * 1000, 1000).map(({ id, name }) => ({ id: `app${id}`, name })),
+            offset: `o${number + 1}`,
+          }
+        : pathname.startsWith('/v0/meta/')
+          ? { tables: [{ id: '7', name: 't', fields: [], primaryFieldId: 'f1' }] }
+          : {
+              records: page(number * 100, 100).map(({ id, name }) => ({
+                id: `rec${id}`,
+                fields: { f1: name },
+              })),
+              // the service stops at the number of records that it is asked for; the first answer has the table
+              ...(number < 10 && { offset: `o${number + 1}` }),
+            },
+    // the answer to a deletion has the ID of the record, as the address has it
+    answer: ({ pathname }) => ({
+      id: pathname.split('/').pop(),
+      deleted: true,
+      fields: {},
+      tables: [],
+      records: [],
+    }),
+  },
+  asana: {
+    page: (_url, number) => ({
+      data: page(number * 100, 100).map(({ id, name }) => ({ gid: `${id}`, name })),
+      next_page: { offset: `o${number + 1}` },
+    }),
+    answer: () => ({ data: { gid: '1' } }),
   },
   attio: {
     page: (url) => {
@@ -442,8 +511,15 @@ const SERVICES: Record<string, IService> = {
     typed: ({ path: [name] }) => nameId(`${name}/typed-1`),
   },
   brevo: {
-    page: ({ searchParams }) => {
+    page: ({ pathname, searchParams }) => {
       const limit = Number(searchParams.get('limit') ?? 1000);
+      const kind = /\/contacts\/(lists|folders)$/.exec(pathname)?.[1];
+      if (kind) {
+        return { [kind]: page(Number(searchParams.get('offset')), limit), count: 5000 };
+      }
+      if (pathname.endsWith('/contacts')) {
+        return { contacts: page(0, limit).map((item) => ({ ...item, attributes: {} })) };
+      }
       return {
         items: page(0, limit).map((item) => ({
           id: `b${item.id}`,
@@ -452,6 +528,7 @@ const SERVICES: Record<string, IService> = {
       };
     },
     answer: () => ({ id: '1', items: [{ id: '1', attributes: {} }], count: 1 }),
+    opts: { emails: ['u@example.com'] },
   },
   'business-central': {
     page: ({ searchParams }) => ({
@@ -515,7 +592,12 @@ const SERVICES: Record<string, IService> = {
     answer: () => ({ id: '1', reply: { id: '1' }, thread: { id: '1' }, items: [{ id: '1' }] }),
   },
   clickup: {
-    page: ({ searchParams }) => {
+    page: ({ pathname, searchParams }, count) => {
+      if (pathname.startsWith('/api/v3/')) {
+        const entries = page(count * 100, 100).map((item) => ({ ...item, id: `c${item.id}` }));
+
+        return { docs: entries, data: entries, next_cursor: `p${count + 1}` };
+      }
       const number = Number(searchParams.get('page') ?? 0);
       const size = Number(searchParams.get('limit') ?? 100);
       const items = page(number * size, size).map((item) => ({
@@ -526,6 +608,36 @@ const SERVICES: Record<string, IService> = {
 
       return { tasks: items, last_page: (number + 1) * size >= TOTAL };
     },
+  },
+  contentful: {
+    page: ({ pathname, searchParams }) => {
+      if (pathname.endsWith('/locales')) {
+        return CONTENTFUL_LOCALES;
+      }
+      const items = page(Number(searchParams.get('skip')), Number(searchParams.get('limit')));
+
+      return {
+        items: items.map(({ id, name }) => ({
+          sys: { id: `i${id}` },
+          name,
+          fields: { title: { 'en-US': name } },
+        })),
+        total: TOTAL,
+      };
+    },
+    answer: ({ pathname }) => {
+      if (pathname.endsWith('/locales')) {
+        return CONTENTFUL_LOCALES;
+      }
+      const sys = { id: '1', version: 1, createdAt: '', updatedAt: '' };
+      const fields = /\/content_types(\/|$)/.test(pathname)
+        ? [{ id: 'f1', name: 'n', type: 'Symbol' }]
+        : { title: { 'en-US': 'n' }, file: { 'en-US': { url: 'u' } } };
+      const item = { sys, name: 'n', displayField: 'title', fields };
+
+      return { ...item, items: [item], total: 1 };
+    },
+    opts: { field_id: 'f1', title: 'n' },
   },
   coppercrm: {
     page: (_url, number) => page(number * 200, 200),
@@ -769,7 +881,7 @@ const SERVICES: Record<string, IService> = {
       }));
       return {
         _embedded: { [kind]: items },
-        page: { size, total_elements: TOTAL, total_pages: Math.ceil(TOTAL / size), number: p },
+        page: { size, totalElements: TOTAL, totalPages: Math.ceil(TOTAL / size), number: p },
       };
     },
     answer: () => ({
@@ -783,7 +895,7 @@ const SERVICES: Record<string, IService> = {
         savedReplies: [{ id: 1 }],
         users: [{ id: 1 }],
       },
-      page: { size: 1, total_elements: 1, total_pages: 1, number: 1 },
+      page: { size: 1, totalElements: 1, totalPages: 1, number: 1 },
     }),
     numbers: true,
     opts: { customerEmail: 'u@example.com', subject: 's', firstName: 'f' },
@@ -820,6 +932,24 @@ const SERVICES: Record<string, IService> = {
     answer: () => ({ id: '1', properties: {}, results: [] }),
     opts: { properties: {} },
     reads: /\/search |\/query /,
+  },
+  hubspot: {
+    page: (_url, number) => ({
+      hasMore: true,
+      offset: number + 1,
+      lists: page(number * 100, 100).map(({ id, name }) => ({ listId: `${id}`, name })),
+    }),
+    answer: () => ({ list: { objectTypeId: '0-1' }, results: [], total: 0 }),
+  },
+  patreon: {
+    page: (_url, number) => ({
+      data: page(number * 100, 100).map(({ id }) => ({ id: `${id}`, attributes: {} })),
+      meta: { pagination: { total: TOTAL, cursors: { next: `c${number + 1}` } } },
+    }),
+    answer: ({ pathname }) =>
+      /\/(posts|members)$/.test(pathname)
+        ? { data: [], meta: { pagination: { total: 0, cursors: { next: null } } } }
+        : { data: { id: '1', attributes: {} } },
   },
   odoo: {
     page: ({ pathname }, number) =>
@@ -883,13 +1013,28 @@ const SERVICES: Record<string, IService> = {
     extraOpts: { line_items: [{ amount: 1, account_id: '1', item_id: '1' }] },
   },
   sendgrid: {
-    page: ({ pathname }) =>
-      pathname.endsWith('/recipients')
+    page: ({ pathname }, number) =>
+      pathname === '/v3/templates'
         ? {
-            recipients: page(0, 1000).map(({ id }) => ({ id: `c${id}`, email: `${id}@a.example` })),
+            result: page(number * 200, 200).map(({ id, name }) => ({
+              id: `d-${id}`,
+              name,
+              versions: [],
+            })),
+            _metadata: { next: `https://api.sendgrid.com/v3/templates?page_token=t${number + 1}` },
           }
-        : page(0, 500).map(({ id }) => ({ email: `${id}@a.example`, created: 1, reason: 'r' })),
-    answer: () => [{ email: 'a@a.example', created: 1, reason: 'r' }],
+        : pathname.endsWith('/recipients')
+          ? {
+              recipients: page(0, 1000).map(({ id }) => ({
+                id: `c${id}`,
+                email: `${id}@a.example`,
+              })),
+            }
+          : page(0, 500).map(({ id }) => ({ email: `${id}@a.example`, created: 1, reason: 'r' })),
+    answer: ({ pathname }) =>
+      pathname.startsWith('/v3/templates')
+        ? { id: 'd-1', versions: [] }
+        : [{ email: 'a@a.example', created: 1, reason: 'r' }],
     opts: (action) => (action === 'delete_blocks' ? { deleteAll: false } : {}),
     // the action needs the addresses or this one
     emptyOpts: { deleteAll: true },
@@ -959,6 +1104,30 @@ const SERVICES: Record<string, IService> = {
       return { items, orders: items, pagination: { total: TOTAL } };
     },
   },
+  youtube: {
+    page: ({ pathname, searchParams }) => {
+      if (
+        searchParams.getAll('part').includes('contentDetails') &&
+        pathname.endsWith('/channels')
+      ) {
+        return YOUTUBE_ANSWER;
+      }
+      const first = Number(searchParams.get('pageToken') ?? 0);
+      const size = Number(searchParams.get('maxResults'));
+
+      return {
+        items: page(first, size).map(({ id, name }) => ({
+          id: `y${id}`,
+          snippet: { title: name, resourceId: { videoId: `v${id}`, channelId: `s${id}` } },
+        })),
+        nextPageToken: `${first + size}`,
+      };
+    },
+    answer: () => YOUTUBE_ANSWER,
+    opts: { title: 'n' },
+    // a trigger needs the channel or its address
+    emptyOpts: { channel_url: `https://www.youtube.com/channel/UC${'x'.repeat(22)}` },
+  },
   zohocrm: {
     page: (_url, number) => ({
       data: page(number * 200, 200).map((item) => ({
@@ -1012,9 +1181,11 @@ const run = (field: IField, text: string) =>
   runWith(field, hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text);
 /** The same with an empty value; a field for a number cannot have an empty text */
 const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
+/** Whether a field is a list, which can have its choices for the whole value, too */
+const isList = ({ several, option }: IField) => several || option.type?.type === 'list';
 /** What the action, trigger or lookup of a field gets, with this value of the field */
-const contextOf = (field: IField, id: unknown, empty = false) => {
-  const { app, item, path, several } = field;
+const contextOf = (field: IField, id: unknown, empty: boolean | 'text' = false) => {
+  const { app, item, path } = field;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = {
     ...inventedOptions(item.options, true),
@@ -1034,12 +1205,11 @@ const contextOf = (field: IField, id: unknown, empty = false) => {
     .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
     .reduce((value, next) => next(value), opts);
   const list = empty ? [] : [hasNumber(field) ? 1 : '1', id];
-  // a list can have its choices for the whole value, too
-  parent[last] = several || field.option.type?.type === 'list' ? list : id;
+  parent[last] = isList(field) && empty !== 'text' ? list : id;
 
   return { conn_opts: inventedConnection, opts };
 };
-const runWith = async (field: IField, id: unknown, empty = false) => {
+const runWith = async (field: IField, id: unknown, empty: boolean | 'text' = false) => {
   const { app, item } = field;
   const context = contextOf(field, id, empty);
   const { opts } = context;
@@ -1239,7 +1409,7 @@ describe('A typed ID', () => {
     expect(calls.flatMap(({ requests }) => requests)).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
       expect(error?.message).toMatch(
-        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+        /needs an ID|needs a resource name|must be the ID|is required|missing|given without a value/i
       );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
@@ -1266,10 +1436,13 @@ describe('A typed ID', () => {
 /** Optional fields with a cut list covered by these commits */
 const OPTIONAL_DONE = [
   'active-campaign',
+  'active-directory',
+  'asana',
   'attio',
   'azure-devops',
   'brevo',
   'clickup',
+  'contentful',
   'coppercrm',
   'front',
   'google-ads',
@@ -1278,10 +1451,12 @@ const OPTIONAL_DONE = [
   'google-sheets',
   'helpscout',
   'odoo',
+  'patreon',
   'quickbooks',
   'sendgrid',
   'sentry',
   'todoist',
+  'youtube',
   'zohocrm',
 ].filter((app) => {
   if (!everyApp.has(app)) {
@@ -1291,10 +1466,86 @@ const OPTIONAL_DONE = [
 });
 /** Cut-list getters used only on optional fields (not in typed-ids.json's required-field incomplete map) */
 const OPTIONAL_EXTRA: Record<string, Record<string, IIncomplete>> = {
+  brevo: {
+    getBrevoContactAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 contacts; for another one, type its ID',
+    },
+  },
+  contentful: {
+    getContentfulEnvironmentAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 environments; for another one, type its ID',
+    },
+  },
+  coppercrm: {
+    getCopperCrmUserAllowedValues: {
+      limit: 600,
+      says: 'The list of choices has at most the first 600 users; for another one, type its ID',
+    },
+  },
   front: {
     getFrontInboxAllowedValues: {
       limit: 500,
       says: 'The list of choices has at most the first 500 inboxes; for another one, type its ID',
+    },
+  },
+  helpscout: {
+    getHelpScoutOrganizationAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 organizations; for another one, type its ID',
+    },
+    getHelpScoutTagAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 tags; for another one, type its ID',
+    },
+  },
+  odoo: {
+    getOdooUserIdAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 users; for another one, type its ID',
+    },
+    getOdooLocationAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 locations; for another one, type its ID',
+    },
+    getOdooLeadTagAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 tags; for another one, type its ID',
+    },
+    getOdooMarketingSourceAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 sources; for another one, type its ID',
+    },
+    getOdooPartnerCategoryAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 categories; for another one, type its ID',
+    },
+    getOdooStateIdAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 states; for another one, type its ID',
+    },
+    getOdooUtmCampaignIdAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 campaigns; for another one, type its ID',
+    },
+  },
+  sendgrid: {
+    getSendGridBounceAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 addresses; for another one, type its ID',
+    },
+  },
+  todoist: {
+    getTodoistSectionAllowedValues: {
+      limit: 500,
+      says: 'The list of choices has at most the first 500 sections; for another one, type its ID',
+    },
+  },
+  youtube: {
+    getYouTubeChannelAllowedValues: {
+      limit: 1000,
+      says: 'The list of choices has at most the first 1000 channels; for another one, type its ID',
     },
   },
 };
@@ -1302,6 +1553,8 @@ const optionalLimitOf = ({ app, getter }: IField): IIncomplete | undefined =>
   incomplete[app]?.[getter] ?? OPTIONAL_EXTRA[app]?.[getter];
 /** Optional fields whose value only chooses another option's list and is not sent by the action */
 const OPTIONAL_NOT_SENT = new Set([
+  'patreon/get_member/campaignId',
+  'patreon/get_post/campaignId',
   'google-chat/delete_message/spaceId',
   'google-chat/get_member/spaceId',
   'google-chat/get_message/spaceId',
@@ -1318,16 +1571,50 @@ const EMPTY_REFUSED = new Set([
 
 /** What an update sends for an empty value that takes the item off */
 const EMPTY_SENT: Record<string, string> = {
+  'coppercrm/update_company/assignee_id': '"assignee_id":null',
   'coppercrm/update_company/primary_contact_id': '"primary_contact_id":null',
+  'coppercrm/update_lead/assignee_id': '"assignee_id":null',
+  'coppercrm/update_opportunity/assignee_id': '"assignee_id":null',
   'coppercrm/update_opportunity/company_id': '"company_id":null',
   'coppercrm/update_opportunity/primary_contact_id': '"primary_contact_id":null',
+  'coppercrm/update_person/assignee_id': '"assignee_id":null',
   'coppercrm/update_person/company_id': '"company_id":null',
+  'coppercrm/update_task/assignee_id': '"assignee_id":null',
   'front/update_conversation_assignee/assigneeId': '"assignee_id":null',
+  'odoo/update_partner/address_info.state_id': '"state_id":false',
   'odoo/update_partner/relationship_info.parent_id': '"parent_id":false',
+  'odoo/update_partner/relationship_info.user_id': '"user_id":false',
   'sentry/update_issue/assignedTo': '"assignedTo":""',
 };
 
-const optionalFieldsOf = (app: string): IField[] => {
+/** The actions of Contentful that change something: they refuse an environment that is given without a value */
+const CONTENTFUL_CHANGES = new Set([
+  'activate_content_type',
+  'add_field_to_content_type',
+  'archive_asset',
+  'archive_entry',
+  'create_asset',
+  'create_content_type',
+  'create_entry',
+  'deactivate_content_type',
+  'delete_asset',
+  'delete_content_type',
+  'delete_entry',
+  'delete_field_from_content_type',
+  'publish_asset',
+  'publish_entry',
+  'unpublish_asset',
+  'unpublish_entry',
+  'update_asset',
+  'update_content_type',
+  'update_entry',
+  'update_field_of_content_type',
+]);
+const refusesEmpty = ({ app, item, path }: IField) =>
+  app === 'contentful' && path[0] === 'environment_id' && CONTENTFUL_CHANGES.has(item.action);
+
+/** The optional fields with a list of choices of an app */
+const optionalChoicesOf = (app: string): IField[] => {
   const found: IField[] = [];
   const walk = (item: any, options: any, path: string[]) => {
     for (const [name, option] of Object.entries<any>(options ?? {})) {
@@ -1343,18 +1630,16 @@ const optionalFieldsOf = (app: string): IField[] => {
         if (get && !option.required) {
           const named = get.name && !/^get_(element_)?allowed_values$/.test(get.name);
           const getter = named ? get.name : `(${name})`;
-          if (incomplete[app]?.[getter] || OPTIONAL_EXTRA[app]?.[getter]) {
-            found.push({
-              app,
-              item,
-              path: at,
-              option,
-              get,
-              getter,
-              several,
-              typed: Boolean(typed),
-            });
-          }
+          found.push({
+            app,
+            item,
+            path: at,
+            option,
+            get,
+            getter,
+            several,
+            typed: Boolean(typed),
+          });
         }
       }
       if (option.type && typeof option.type === 'object') {
@@ -1369,7 +1654,8 @@ const optionalFieldsOf = (app: string): IField[] => {
   return found;
 };
 
-const optionalTypedFields = OPTIONAL_DONE.flatMap(optionalFieldsOf);
+const optionalChoices = OPTIONAL_DONE.flatMap(optionalChoicesOf);
+const optionalTypedFields = optionalChoices.filter((field) => Boolean(optionalLimitOf(field)));
 const optionalSentFields = optionalTypedFields.filter(
   (field) => !OPTIONAL_NOT_SENT.has(nameOf(field))
 );
@@ -1378,6 +1664,22 @@ const optionalNotSentFields = optionalTypedFields.filter((field) =>
 );
 
 describe('An optional field with a list of choices that is not complete', () => {
+  it('is known: each function of a field that takes only an entry of its list is in the data', () => {
+    const others: Record<string, string[]>[] = [known.optional_others, known.optional_open];
+    const unknown = optionalChoices.filter(
+      (field) =>
+        !field.typed &&
+        !optionalLimitOf(field) &&
+        !complete.some((functions) => functions[field.app]?.includes(field.getter))
+    );
+    const found = [...new Set(unknown.map(({ app, getter }) => `${app} ${getter}`))].sort();
+    const listed = others
+      .flatMap((functions) => Object.entries<string[]>(functions))
+      .filter(([app]) => mine.has(app))
+      .flatMap(([app, getters]) => getters.map((getter) => `${app} ${getter}`));
+    expect(found).toEqual(listed.sort());
+  });
+
   eachOf(it, OPTIONAL_DONE)('takes a typed ID in %s', (app) => {
     const appFields = optionalTypedFields.filter((field) => field.app === app);
     expect(appFields.length).toBeGreaterThan(0);
@@ -1451,7 +1753,17 @@ describe('An optional field with a list of choices that is not complete', () => 
     }
   );
 
-  eachOf(it, table(optionalTypedFields))(
+  eachOf(it, table(optionalTypedFields.filter(refusesEmpty)))(
+    'of %s refuses an empty value before any request, as on develop',
+    async (_name, field) => {
+      for (const { error, requests } of await runEmpty(field)) {
+        expect(error?.message).toContain('is given without a value');
+        expect(requests).toEqual([]);
+      }
+    }
+  );
+
+  eachOf(it, table(optionalTypedFields.filter((field) => !refusesEmpty(field))))(
     'of %s accepts an empty value without error, as on develop',
     async (_name, field) => {
       const emptyCalls = await runEmpty(field);
@@ -1468,6 +1780,29 @@ describe('An optional field with a list of choices that is not complete', () => 
       }
     }
   );
+
+  eachOf(it, table([...typedFields.filter((f) => !(nameOf(f) in notSent)), ...optionalSentFields]))(
+    'of %s is sent without the spaces around it',
+    async (_name, field) => {
+      const typed = typedOf(field);
+      const calls = await runWith(field, ` ${typed.id} `);
+      // a space outside of quotes is one of a query, which has no matter
+      const spaced = new RegExp(`(%20|\\+|["'] )${typed.id.slice(0, 5)}`);
+      // the values of the item of Webflow have the name of the option here, and are sent as they are
+      const requests = calls
+        .flatMap((call) => call.requests)
+        .map((request) => request.replace(/"fieldData":\{[^}]*\}/, ''));
+      expect(requests.filter((request) => spaced.test(request))).toEqual([]);
+    }
+  );
+
+  eachOf(
+    it,
+    table(optionalTypedFields.filter((field) => isList(field) && !EMPTY_REFUSED.has(nameOf(field))))
+  )('of %s, which is a list, takes an empty text as no value', async (_name, field) => {
+    const calls = await runWith(field, '', 'text');
+    expect(calls.map(({ error }) => error?.message)).toEqual(calls.map(() => undefined));
+  });
 
   eachOf(
     it,
@@ -1488,7 +1823,7 @@ describe('An optional field with a list of choices that is not complete', () => 
     ).toEqual([]);
     for (const { error } of calls.filter((_call, index) => sends[index])) {
       expect(error?.message).toMatch(
-        /needs an ID|needs a resource name|must be the ID|is required|missing/i
+        /needs an ID|needs a resource name|must be the ID|is required|missing|given without a value/i
       );
       expect(error?.message).toContain(field.path[field.path.length - 1]);
     }
@@ -1563,10 +1898,9 @@ describe('A typed ID of another field', () => {
   ];
   /** The apps in which such a function sends a typed ID */
   const WITH_LOOKUPS = [
-    ...'active-campaign attio azure-devops bigml calendly facebook-pages firestore'.split(' '),
-    ...'google-ads google-docs google-forms google-sheets google-tasks helpscout survey-monkey zendesk'.split(
-      ' '
-    ),
+    ...'active-campaign airtable asana attio azure-devops bigml calendly contentful'.split(' '),
+    ...'facebook-pages firestore google-ads google-docs google-forms google-sheets'.split(' '),
+    ...'google-tasks helpscout hubspot sendgrid survey-monkey zendesk'.split(' '),
   ];
   /** The functions of an action that ask the service for something while the user fills in the form */
   const lookupsOf = (item: any) => {
@@ -1588,7 +1922,10 @@ describe('A typed ID of another field', () => {
   };
 
   /** The choices that depend on the ID, and the reason why they do not send it */
-  const LOOKUPS_NOT_SENDING = new Set<string>([]);
+  const LOOKUPS_NOT_SENDING = new Set([
+    // the choice has all users, not only the members of the group
+    'active-directory/remove_user_from_group/group_id: options.user_id.get_allowed_values',
+  ]);
   /** The choices of a field that depends on the ID are made with it */
   const needs = (field: IField, path: string) => {
     const [place, option] = path.split('.');

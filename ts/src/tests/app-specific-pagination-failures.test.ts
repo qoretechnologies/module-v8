@@ -110,7 +110,7 @@ const fixtures: Fixture[] = [
   {
     app: 'helpscout',
     method: 'fetchHelpScoutPaginatedRecords',
-    page: { _embedded: { results: [item] }, page: { total_pages: 2 } },
+    page: { _embedded: { results: [item] }, page: { totalPages: 2 } },
     empty: { _embedded: { results: [] } },
   },
   {
@@ -305,6 +305,32 @@ describe('pagination boundaries exposed by failure propagation', () => {
     ]);
     expect(get.mock.calls[1][0].path).toBe('/items');
     expect(get.mock.calls[1][0].params).toMatchObject({ cursor: 'next' });
+  });
+
+  it('Help Scout reads all pages, or as many as the caller asks for', async () => {
+    const { fetchHelpScoutPaginatedRecords } = require('../apps/helpscout/helpers/constants');
+    const get = jest.spyOn(QorusRequest, 'get').mockImplementation(async (request: any) => {
+      const { page } = request.params;
+      return {
+        data: {
+          _embedded: { results: [{ id: `${page}a` }, { id: `${page}b` }] },
+          page: { number: page, size: 2, totalElements: 6, totalPages: 3 },
+        },
+      } as never;
+    });
+    const ids = async (more: object) => {
+      const [items] = await Promise.all([
+        fetchHelpScoutPaginatedRecords({ ...options, ...more }),
+        jest.runAllTimersAsync(),
+      ]);
+      return items.map(({ id }: { id: string }) => id);
+    };
+    expect(await ids({})).toEqual(['1a', '1b', '2a', '2b', '3a', '3b']);
+    expect(get.mock.calls.map(([request]) => request.params?.page)).toEqual([1, 2, 3]);
+
+    get.mockClear();
+    expect(await ids({ maxResults: 3 })).toEqual(['1a', '1b', '2a']);
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it('Figma accepts a non-paginated project response', async () => {

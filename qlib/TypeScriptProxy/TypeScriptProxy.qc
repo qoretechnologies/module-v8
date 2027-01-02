@@ -131,6 +131,15 @@ public class TypeScriptProxy {
     public {
         const DefaultIoTimeout = 15s;
 
+        #! The time that getCommand() waits for the text of a command once its size has arrived
+        /** The other process sends the text at once after the size and gives up after @ref DefaultIoTimeout, so a text
+            that is not there after twice that time does not come any more: the other process does not run, but has not
+            ended either, as its end is seen at once
+
+            @since %TypeScriptProxy 1.2.1
+        */
+        const CommandTextTimeout = 30s;
+
         #! The most values that valueNames() describes
         const MaxNamedValues = 100;
 
@@ -373,10 +382,28 @@ public class TypeScriptProxy {
     }
 
     #! Reads a string and returns the corresponding hash
+    /** @param to the time to wait for a command to arrive; the text of a command that has arrived is waited for as long
+        as the other process can need to send it (see @ref CommandTextTimeout)
+
+        @return the command
+
+        @throw SOCKET-TIMEOUT no command has arrived in time; the next call can wait again
+        @throw CMD-ERROR the command is invalid, or its text has not arrived in time; what follows on the socket cannot
+        be read as a command any more
+    */
     private hash<auto> getCommand(*timeout to) {
         # first read message size
         int i = recvi8(to);
-        string yaml = recv(i, to);
+        string yaml;
+        try {
+            yaml = recv(i, CommandTextTimeout);
+        } catch (hash<ExceptionInfo> ex) {
+            if (ex.err == "SOCKET-TIMEOUT") {
+                throw "CMD-ERROR", sprintf("the text of a command with %d bytes has not arrived within %y", i,
+                    CommandTextTimeout);
+            }
+            rethrow;
+        }
         auto v = parse_yaml(yaml);
         if (v.typeCode() != NT_HASH) {
             throw "CMD-ERROR", sprintf("Expecting type \"hash\"; got %y", v.fullType());

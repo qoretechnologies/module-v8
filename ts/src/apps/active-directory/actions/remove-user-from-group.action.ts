@@ -4,7 +4,7 @@ import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryGroupAllowedValues } from '../helpers/get-group-allowed-values';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 
 const action = 'remove_user_from_group';
 
@@ -12,12 +12,14 @@ const options = {
   group_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryGroupAllowedValues,
     on_change: ['refetch'],
   },
   user_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryUserAllowedValues,
     depends_on: ['group_id'],
   },
@@ -35,6 +37,9 @@ const removeUserFromGroup = QoreAppCreator.createLocalizedAction<typeof options>
       optionFields: ['user_id', 'group_id'],
       ErrorClass: ActiveDirectoryError,
     });
+
+    checkPathId(user_id, 'user_id', ActiveDirectoryError);
+    checkPathId(group_id, 'group_id', ActiveDirectoryError);
 
     const client = createActiveDirectoryClient(token);
 

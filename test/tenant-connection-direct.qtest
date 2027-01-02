@@ -5,8 +5,7 @@
 # Trusted code's calls for a tenant's connection are made in the tenant's context, with and without the process server,
 # also when the connection is being created; the host's own connections keep using the full runtime and the server
 #
-# test-parallel: exclusive - its processes needed 8955 MiB together, more than half of a job's memory
-%modern
+# test-memory: 4096 - its processes needed 2834 MiB together in a debug build
 %no-child-restrictions
 %prepend-module-path "${SCRIPT_DIR}/../qlib"
 %requires qore >= 3.0
@@ -18,6 +17,7 @@
 %requires RestClient
 %requires HttpServer
 %requires Mime
+%requires Util
 %requires json
 %exec-class TenantConnectionDirectTest
 
@@ -1553,11 +1553,12 @@ async function runWithTimeout(promise, delay) {
                     ("set", p, c));
                 trusted_code.callFunction("set", p, c);
                 assertTrue(p.getConnection() == c);
-                c = host();
-                # the provider has the connection; the event function is not started by code that a sandbox governs
-                assertThrows("EVENT-ERROR", "an event data provider cannot be used by sandboxed code",
-                    \host_code.callFunction(), ("update", p, c, c.get(False)));
+                # its sandbox has limits for connections, which an event function would not have: nothing changes
+                TypeScriptAppRestConnection other = host();
+                assertThrows("TS-TENANT-ERROR", "outside the limits of the calling code", \host_code.callFunction(),
+                    ("update", p, other, other.get(False)));
                 assertTrue(p.getConnection() == c);
+                assertFalse(p.isActive());
             }
             # it creates a connection of the host of an app with a post-auth function, which is called once, as the
             # host's: other code can use the connection too
@@ -1690,6 +1691,11 @@ async function runWithTimeout(promise, delay) {
         }
         assertEq(0, handler.searches.getCurrent() - start);
 
+        # the providers that give no events: DataProvider refuses the update since version 3.76, and did nothing before
+        *string no_events = compare_version(get_module_hash().DataProvider.version, "3.76") >= 0
+            ? "SANDBOX-OBJECT-ACCESS-ERROR"
+            : NOTHING;
+
         # another connection than the provider's: the sandboxed code does not own the provider
         foreach string how in ("own", "plain", "host", "same-tenant", "other-tenant", "copy", "update") {
             *TypeScriptAppRestConnection other;
@@ -1708,8 +1714,8 @@ async function runWithTimeout(promise, delay) {
                 } catch (hash<ExceptionInfo> ex0) {
                     ex = ex0;
                 }
-                # only an event data provider can be updated; the method of the others does nothing
-                assertEq(how == "update" && i.key != "events" ? NOTHING : expected, ex.err, how + " " + i.key);
+                # only an event data provider can be updated
+                assertEq(how == "update" && i.key != "events" ? no_events : expected, ex.err, how + " " + i.key);
             }
             tenants = {};
             assertEq("restricted", prov."types".doRequest().runtime, how);

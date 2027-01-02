@@ -5,7 +5,7 @@ import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-
 import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-values';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { sheets_v4 } from '@googleapis/sheets';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   source_spreadsheet_id: {
@@ -44,20 +44,32 @@ const copyWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, source_spreadsheet_id, source_sheet_id, destination_spreadsheet_id } =
-      getQoreContextRequiredValues<{
-        token: string;
-        source_spreadsheet_id: string;
-        source_sheet_id: string;
-        destination_spreadsheet_id: string;
-      }>({
-        context: { ...context, opts: obj },
-        optionFields: ['source_spreadsheet_id', 'source_sheet_id', 'destination_spreadsheet_id'],
-        connectionFields: ['token'],
-        ErrorClass: GoogleSheetsError,
-      });
-    checkPathId(source_spreadsheet_id, 'source_spreadsheet_id', GoogleSheetsError);
-    checkPathId(destination_spreadsheet_id, 'destination_spreadsheet_id', GoogleSheetsError);
+    const {
+      token,
+      source_spreadsheet_id: givenSourceSpreadsheetId,
+      source_sheet_id,
+      destination_spreadsheet_id: givenDestinationSpreadsheetId,
+    } = getQoreContextRequiredValues<{
+      token: string;
+      source_spreadsheet_id: string;
+      source_sheet_id: string;
+      destination_spreadsheet_id: string;
+    }>({
+      context: { ...context, opts: obj },
+      optionFields: ['source_spreadsheet_id', 'source_sheet_id', 'destination_spreadsheet_id'],
+      connectionFields: ['token'],
+      ErrorClass: GoogleSheetsError,
+    });
+    const source_spreadsheet_id = idText(
+      givenSourceSpreadsheetId,
+      'source_spreadsheet_id',
+      GoogleSheetsError
+    );
+    const destination_spreadsheet_id = idText(
+      givenDestinationSpreadsheetId,
+      'destination_spreadsheet_id',
+      GoogleSheetsError
+    );
 
     const new_sheet_name = obj?.new_sheet_name;
     const insert_sheet_index = obj?.insert_sheet_index;

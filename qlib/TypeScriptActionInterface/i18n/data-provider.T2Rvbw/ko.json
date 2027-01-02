@@ -624,8 +624,8 @@
           "message": "할당된 영업 담당자별 필터링"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요."
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -672,8 +672,8 @@
           "message": "태그별 필터"
         },
         "app.T2Rvbw.action.dXBkYXRlZF9sZWFk.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "지정된 태그 중 하나라도 포함된 리드에 대해서만 트리거합니다. 태그에 관계없이 모든 리드를 모니터링하려면 비워 두세요."
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "지정된 태그 중 하나라도 포함된 리드에 대해서만 트리거합니다. 태그에 관계없이 모든 리드를 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 태그만 표시됩니다. 다른 태그는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.bmV3X3RyYW5zZmVy.display_name": {
           "source": "New transfer",
@@ -828,8 +828,8 @@
           "message": "할당된 영업 담당자별 필터링"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dXNlcl9pZA.desc": {
-          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.",
-          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요."
+          "source": "Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.",
+          "message": "지정된 영업 담당자에게 할당된 리드에 대해서만 트리거합니다. 모든 사용자를 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.c3RhZ2VfaWQ.display_name": {
           "source": "Stage",
@@ -876,8 +876,8 @@
           "message": "태그별 필터"
         },
         "app.T2Rvbw.action.bmV3X2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.",
-          "message": "지정된 태그 중 하나라도 포함된 리드에 대해서만 트리거합니다. 태그에 관계없이 모든 리드를 모니터링하려면 비워 두세요."
+          "source": "Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.",
+          "message": "지정된 태그 중 하나라도 포함된 리드에 대해서만 트리거합니다. 태그에 관계없이 모든 리드를 모니터링하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 태그만 표시됩니다. 다른 태그는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.dmFsaWRhdGVfdHJhbnNmZXI.display_name": {
           "source": "Validate transfer",
@@ -1144,8 +1144,8 @@
           "message": "주 또는 도"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "국가 내 주/도 또는 지역"
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "국가 내 주/도 또는 지역. 선택 항목에는 처음 1000개까지의 주만 표시됩니다. 다른 주는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주에 영향을 줄 수 있습니다"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1264,8 +1264,8 @@
           "message": "이 파트너에 대한 책임 있는 사용자"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "이 파트너를 관리하는 Odoo 사용자."
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 파트너를 관리하는 Odoo 사용자. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -1276,8 +1276,8 @@
           "message": "파트너 카테고리 또는 태그"
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "파트너를 분류하고 정리하기 위한 카테고리 또는 태그입니다."
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "파트너를 분류하고 정리하기 위한 카테고리 또는 태그입니다. 선택 항목에는 처음 1000개까지의 카테고리만 표시됩니다. 다른 카테고리는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 카테고리에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -1560,8 +1560,8 @@
           "message": "주/도 선택"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The state or province of the contact address.",
-          "message": "연락처 주소의 주 또는 도."
+          "source": "The state or province of the contact address. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "연락처 주소의 주 또는 도. 선택 항목에는 처음 1000개까지의 주만 표시됩니다. 다른 주는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -1696,8 +1696,8 @@
           "message": "할당된 영업사원"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The salesperson assigned to this lead.",
-          "message": "이 리드에 할당된 영업사원."
+          "source": "The salesperson assigned to this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 리드에 할당된 영업사원. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",
@@ -1720,8 +1720,8 @@
           "message": "마케팅 캠페인"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The marketing campaign that generated this lead.",
-          "message": "이 리드를 생성한 마케팅 캠페인."
+          "source": "The marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "이 리드를 생성한 마케팅 캠페인. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 캠페인에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -1756,8 +1756,8 @@
           "message": "마케팅 소스"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The specific source that generated this lead.",
-          "message": "이 리드를 생성한 구체적인 출처."
+          "source": "The specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "이 리드를 생성한 구체적인 출처. 선택 항목에는 처음 1000개까지의 소스만 표시됩니다. 다른 소스는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 소스에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -1840,8 +1840,8 @@
           "message": "리드를 분류하기 위한 태그"
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "List of tags to help categorize and organize this lead.",
-          "message": "이 리드를 분류하고 정리하는 데 도움이 되는 태그 목록입니다."
+          "source": "List of tags to help categorize and organize this lead. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "이 리드를 분류하고 정리하는 데 도움이 되는 태그 목록입니다. 선택 항목에는 처음 1000개까지의 태그만 표시됩니다. 다른 태그는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 태그에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.dXBkYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Partner",
@@ -3216,8 +3216,8 @@
           "message": "이 위치의 재고만"
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.bG9jYXRpb25faWQ.desc": {
-          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations.",
-          "message": "이 위치의 재고만 반환합니다(예: \"WH/Stock\"). 모든 내부 위치를 대상으로 하려면 비워 두세요."
+          "source": "Returns only the stock in this location, as \"WH/Stock\". Leave it empty for all internal locations. The list of choices has at most the first 1000 locations; for another one, type its ID.",
+          "message": "이 위치의 재고만 반환합니다(예: \"WH/Stock\"). 모든 내부 위치를 대상으로 하려면 비워 두세요. 선택 항목에는 처음 1000개까지의 위치만 표시됩니다. 다른 위치는 ID를 입력하세요."
         },
         "app.T2Rvbw.action.Z2V0X3N0b2NrX29uX2hhbmQ.option.aW5jbHVkZV9zdWJsb2NhdGlvbnM.display_name": {
           "source": "Include sublocations",
@@ -4120,8 +4120,8 @@
           "message": "주 또는 도"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "State, province, or region within the country.",
-          "message": "국가 내 주/도 또는 지역"
+          "source": "State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "국가 내 주/도 또는 지역. 선택 항목에는 처음 1000개까지의 주만 표시됩니다. 다른 주는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주에 영향을 줄 수 있습니다"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4240,8 +4240,8 @@
           "message": "이 파트너에 대한 책임 있는 사용자"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.cmVsYXRpb25zaGlwX2luZm8.field.dXNlcl9pZA.desc": {
-          "source": "Odoo user responsible for managing this partner.",
-          "message": "이 파트너를 관리하는 Odoo 사용자."
+          "source": "Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 파트너를 관리하는 Odoo 사용자. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.display_name": {
           "source": "Categories",
@@ -4252,8 +4252,8 @@
           "message": "파트너 카테고리 또는 태그"
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.Y2F0ZWdvcnlfaWRz.desc": {
-          "source": "Categories or tags to classify and organize partners.",
-          "message": "파트너를 분류하고 정리하기 위한 카테고리 또는 태그입니다."
+          "source": "Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.",
+          "message": "파트너를 분류하고 정리하기 위한 카테고리 또는 태그입니다. 선택 항목에는 처음 1000개까지의 카테고리만 표시됩니다. 다른 카테고리는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 카테고리에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX3BhcnRuZXI.option.YWN0aXZl.display_name": {
           "source": "Active",
@@ -4524,8 +4524,8 @@
           "message": "주/도 ID(주 레코드 ID 사용)"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RhdGVfaWQ.desc": {
-          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance.",
-          "message": "Odoo의 주 또는 성 레코드 ID입니다. 귀하의 Odoo 인스턴스에서 적절한 주 ID를 사용하십시오."
+          "source": "The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.",
+          "message": "Odoo의 주 또는 성 레코드 ID입니다. 귀하의 Odoo 인스턴스에서 적절한 주 ID를 사용하십시오. 선택 항목에는 처음 1000개까지의 주만 표시됩니다. 다른 주는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWRkcmVzc19pbmZv.field.c3RyZWV0.display_name": {
           "source": "Street",
@@ -4660,8 +4660,8 @@
           "message": "할당된 영업 담당자의 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.c2FsZXNfaW5mbw.field.dXNlcl9pZA.desc": {
-          "source": "The ID of the user who is assigned as the salesperson for this lead.",
-          "message": "이 리드의 영업 담당자로 지정된 사용자의 ID입니다."
+          "source": "The ID of the user who is assigned as the salesperson for this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.",
+          "message": "이 리드의 영업 담당자로 지정된 사용자의 ID입니다. 선택 항목에는 처음 1000개까지의 사용자만 표시됩니다. 다른 사용자는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 사용자에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.display_name": {
           "source": "Marketing information",
@@ -4684,8 +4684,8 @@
           "message": "마케팅 캠페인 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.Y2FtcGFpZ25faWQ.desc": {
-          "source": "The ID of the marketing campaign that generated this lead.",
-          "message": "이 리드를 생성한 마케팅 캠페인의 ID입니다."
+          "source": "The ID of the marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.",
+          "message": "이 리드를 생성한 마케팅 캠페인의 ID입니다. 선택 항목에는 처음 1000개까지의 캠페인만 표시됩니다. 다른 캠페인은 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 캠페인에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.bWVkaXVtX2lk.display_name": {
           "source": "Medium",
@@ -4720,8 +4720,8 @@
           "message": "리드 소스 ID"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.bWFya2V0aW5nX2luZm8.field.c291cmNlX2lk.desc": {
-          "source": "The ID of the specific source that generated this lead.",
-          "message": "이 리드를 생성한 특정 소스의 ID입니다."
+          "source": "The ID of the specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.",
+          "message": "이 리드를 생성한 특정 소스의 ID입니다. 선택 항목에는 처음 1000개까지의 소스만 표시됩니다. 다른 소스는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 소스에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.YWN0aXZpdHlfaW5mbw.display_name": {
           "source": "Activity information",
@@ -4804,8 +4804,8 @@
           "message": "리드와 연결할 태그 ID 목록"
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.dGFnX2lkcw.desc": {
-          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads.",
-          "message": "이 리드를 분류하고 정리하기 위한 태그 ID 목록입니다. 태그는 리드를 필터링하고 그룹화하는 데 도움이 됩니다."
+          "source": "A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.",
+          "message": "이 리드를 분류하고 정리하기 위한 태그 ID 목록입니다. 태그는 리드를 필터링하고 그룹화하는 데 도움이 됩니다. 선택 항목에는 처음 1000개까지의 태그만 표시됩니다. 다른 태그는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 태그에 영향을 줄 수 있습니다."
         },
         "app.T2Rvbw.action.Y3JlYXRlX2xlYWQ.option.cGFydG5lcl9pZA.display_name": {
           "source": "Customer",

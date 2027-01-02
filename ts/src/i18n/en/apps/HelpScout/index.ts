@@ -108,7 +108,7 @@ const HelpScoutAppEn = {
           displayName: 'Tags',
           shortDesc: 'Tags to add to the conversation',
           longDesc:
-            'A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.',
+            'A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.',
         },
         autoReply: {
           displayName: 'Auto reply',
@@ -165,7 +165,8 @@ const HelpScoutAppEn = {
         organizationId: {
           displayName: 'Organization',
           shortDesc: 'The customer company or organization',
-          longDesc: 'The company or organization the customer belongs to.',
+          longDesc:
+            'The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.',
         },
         location: {
           displayName: 'Location',
@@ -387,7 +388,7 @@ const HelpScoutAppEn = {
           displayName: 'Tag',
           shortDesc: 'Filter by tag',
           longDesc:
-            'Only return conversations with this tag. You can specify multiple tags separated by commas.',
+            'Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.',
         },
         modifiedSince: {
           displayName: 'Modified since',
@@ -495,7 +496,8 @@ const HelpScoutAppEn = {
         tags: {
           displayName: 'Tags',
           shortDesc: 'Filter by tag IDs',
-          longDesc: 'Comma-separated list of tag IDs to filter the report by.',
+          longDesc:
+            'Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.',
         },
         types: {
           displayName: 'Types',
@@ -546,7 +548,8 @@ const HelpScoutAppEn = {
         tags: {
           displayName: 'Tags',
           shortDesc: 'Filter by tag IDs',
-          longDesc: 'Comma-separated list of tag IDs to filter the report by.',
+          longDesc:
+            'Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.',
         },
         folders: {
           displayName: 'Folders',
@@ -640,7 +643,7 @@ const HelpScoutAppEn = {
           displayName: 'Tags',
           shortDesc: 'Tags to add',
           longDesc:
-            'A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.',
+            'A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.',
         },
       },
     },

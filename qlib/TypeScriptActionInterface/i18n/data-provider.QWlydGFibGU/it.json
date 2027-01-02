@@ -480,8 +480,8 @@
           "message": "L'ID della base Airtable"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to query",
-          "message": "Seleziona la base Airtable che contiene la tabella che desideri interrogare"
+          "source": "Select the Airtable base that contains the table you want to query. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleziona la base Airtable che contiene la tabella che desideri interrogare. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID"
         },
         "app.QWlydGFibGU.action.bGlzdF9yZWNvcmRz.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2460,8 +2460,8 @@
           "message": "L'ID della base Airtable"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table with the record you want to retrieve",
-          "message": "Seleziona la base Airtable che contiene la tabella con il record che desideri recuperare"
+          "source": "Select the Airtable base that contains the table with the record you want to retrieve. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleziona la base Airtable che contiene la tabella con il record che desideri recuperare. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2484,8 +2484,8 @@
           "message": "L'ID del record da recuperare"
         },
         "app.QWlydGFibGU.action.Z2V0X3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to retrieve",
-          "message": "Seleziona o inserisci l'ID del record specifico che desideri recuperare"
+          "source": "Select or enter the ID of the specific record you want to retrieve. The list of choices has at most the first 1000 records; for another one, type its ID",
+          "message": "Seleziona o inserisci l'ID del record specifico che desideri recuperare. Le opzioni comprendono al massimo i primi 1000 record; per un altro, digita il suo ID"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.display_name": {
           "source": "Create record",
@@ -2508,8 +2508,8 @@
           "message": "L'ID della base Airtable"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base where you want to create the new record",
-          "message": "Seleziona la base Airtable in cui desideri creare il nuovo record"
+          "source": "Select the Airtable base where you want to create the new record. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base",
+          "message": "Seleziona la base Airtable in cui desideri creare il nuovo record. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra base"
         },
         "app.QWlydGFibGU.action.Y3JlYXRlX3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2544,8 +2544,8 @@
           "message": "L'ID della base Airtable"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table with the record to delete",
-          "message": "Seleziona la base Airtable che contiene la tabella con il record da eliminare"
+          "source": "Select the Airtable base that contains the table with the record to delete. The list of choices has at most the first 1000 bases; for another one, type its ID. Check it: a wrong ID can hit another base",
+          "message": "Seleziona la base Airtable che contiene la tabella con il record da eliminare. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID. Controllalo: un ID errato può riguardare un'altra base"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2568,8 +2568,8 @@
           "message": "L'ID del record da eliminare"
         },
         "app.QWlydGFibGU.action.ZGVsZXRlX3JlY29yZA.option.cmVjb3JkX2lk.desc": {
-          "source": "Select or enter the ID of the specific record you want to delete",
-          "message": "Seleziona o inserisci l'ID del record specifico che desideri eliminare"
+          "source": "Select or enter the ID of the specific record you want to delete. The list of choices has at most the first 1000 records; for another one, type its ID. Check it: a wrong ID can hit another record",
+          "message": "Seleziona o inserisci l'ID del record specifico che desideri eliminare. Le opzioni comprendono al massimo i primi 1000 record; per un altro, digita il suo ID. Controllalo: un ID errato può riguardare un altro record"
         },
         "app.QWlydGFibGU.action.bGlzdF9iYXNlcw.display_name": {
           "source": "List bases",
@@ -2616,8 +2616,8 @@
           "message": "L'ID della base Airtable"
         },
         "app.QWlydGFibGU.action.bGlzdF90YWJsZXM.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base for which you want to list all available tables",
-          "message": "Seleziona la base Airtable per cui desideri elencare tutte le tabelle disponibili"
+          "source": "Select the Airtable base for which you want to list all available tables. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleziona la base Airtable per cui desideri elencare tutte le tabelle disponibili. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.display_name": {
           "source": "New record",
@@ -2640,8 +2640,8 @@
           "message": "L'ID della base di Airtable da monitorare"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to monitor for new records",
-          "message": "Seleziona la base di Airtable che contiene la tabella che desideri monitorare per i nuovi record"
+          "source": "Select the Airtable base that contains the table you want to monitor for new records. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleziona la base di Airtable che contiene la tabella che desideri monitorare per i nuovi record. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID"
         },
         "app.QWlydGFibGU.action.bmV3X3JlY29yZA.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",
@@ -2688,8 +2688,8 @@
           "message": "L'ID della base di Airtable da monitorare"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.option.YmFzZV9pZA.desc": {
-          "source": "Select the Airtable base that contains the table you want to monitor for record updates",
-          "message": "Seleziona la base di Airtable che contiene la tabella che desideri monitorare per gli aggiornamenti dei record"
+          "source": "Select the Airtable base that contains the table you want to monitor for record updates. The list of choices has at most the first 1000 bases; for another one, type its ID",
+          "message": "Seleziona la base di Airtable che contiene la tabella che desideri monitorare per gli aggiornamenti dei record. Le opzioni comprendono al massimo le prime 1000 basi; per un'altra, digita il suo ID"
         },
         "app.QWlydGFibGU.action.dXBkYXRlZF9yZWNvcmQ.option.dGFibGVfaWQ.display_name": {
           "source": "Table ID",

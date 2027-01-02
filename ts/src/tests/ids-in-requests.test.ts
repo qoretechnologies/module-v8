@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // IDs and texts that stand in an address, a filter or a query, beside the fields of typed-ids.test.ts
+import { getAirtableBaseIdByName } from '../apps/airtable/helpers/record-based/constants';
 import { fetchBusinessCentralRecords } from '../apps/business-central/helpers/constants';
 import { inventedConnection, inventedOptions } from './helpers/invented-values';
 import { StandInService } from './helpers/stand-in-service';
@@ -97,6 +98,35 @@ it("sends the data source of Notion as one name in the address when a field's ch
   expect(sent.filter((request) => !request.split(' ')[1].includes(SENT))).toEqual([]);
 });
 
+describe('The tags of Help Scout', () => {
+  const call = (name: string, more: Record<string, unknown>) => {
+    const item = itemOf('helpscout', name);
+    const opts = { ...inventedOptions(item.options, true), ...more };
+
+    return run(() => item.api_function(opts, {}, { conn_opts: inventedConnection, opts }));
+  };
+
+  it('can be typed as names, which are one value of the query', async () => {
+    const { tag } = itemOf('helpscout', 'list_conversations').options;
+    expect(tag.allowed_values_creatable).toBe(true);
+    expect(tag.desc).toContain('at most the first 500 tags; for another one, type its name');
+    const { requests } = await call('list_conversations', { tag: 'a&b,c d' });
+    expect(requests).toHaveLength(1);
+    expect(new URL(requests[0].split(' ')[1], 'http://x').searchParams.get('tag')).toBe('a&b,c d');
+  });
+
+  it.each(['get_company_report', 'get_email_report'])(
+    'are not sent by %s without a value',
+    async (name) => {
+      for (const tags of [undefined, null, '']) {
+        const { requests, error } = await call(name, { tags });
+        expect([tags, error, requests.length]).toEqual([tags, undefined, 1]);
+        expect(requests[0]).not.toContain('tags=');
+      }
+    }
+  );
+});
+
 describe('A text in a query of Google Drive', () => {
   it.each([
     ['google-docs', 'search_documents'],
@@ -156,3 +186,70 @@ it('writes a quote twice in a filter of Business Central', async () => {
   const url = new URL(requests[0].split(' ')[1], 'https://example.com');
   expect(url.searchParams.get('$filter')).toBe("displayName eq 'Anna''s'");
 });
+
+describe('A request of Airtable', () => {
+  const call = (name: string, opts: Record<string, unknown>, answer: unknown) =>
+    run(
+      () =>
+        itemOf('airtable', name).api_function(opts, {}, { conn_opts: inventedConnection, opts }),
+      answer
+    );
+  const queryOf = (request: string) =>
+    new URL(request.split(' ')[1], 'https://example.com').searchParams;
+
+  it.each([
+    ['equals', "{Name} = 'Anna\\'s \\\\'"],
+    ['contains', "FIND('Anna\\'s \\\\', {Name})"],
+  ])('has a filter of type "%s" whose text ends only at its own quote', async (type, formula) => {
+    const filter = { field: 'Name', value: "Anna's \\", type };
+    const opts = { base_id: 'app1', table_id: 'tbl1', filter };
+    const { requests, error } = await call('list_records', opts, { records: [] });
+    expect(error).toBeUndefined();
+    expect(requests).toHaveLength(1);
+    expect(queryOf(requests[0]).get('filterByFormula')).toBe(formula);
+  });
+
+  it('for the bases starts at the given offset', async () => {
+    const given = await call('list_bases', { offset: 'itr1/app1' }, { bases: [] });
+    expect(given.requests.map((request) => queryOf(request).get('offset'))).toEqual(['itr1/app1']);
+    const none = await call('list_bases', {}, { bases: [] });
+    expect(none.requests.map((request) => queryOf(request).has('offset'))).toEqual([false]);
+  });
+
+  it('finds a base by its name also on a later page', async () => {
+    const pages = [
+      {
+        bases: Array.from({ length: 1000 }, (_, i) => ({ id: `app${i}`, name: `b${i}` })),
+        offset: 'o1',
+      },
+      { bases: [{ id: 'appLast', name: 'last' }] },
+    ];
+    const { result, error } = await service.run({ answer: () => pages.shift() }, () =>
+      getAirtableBaseIdByName({ token: 't', baseName: 'last' })
+    );
+    expect(error).toBeUndefined();
+    expect(result).toBe('appLast');
+  });
+});
+
+it.each(['get_member/memberId', 'get_post/postId'])(
+  'checks the campaign of Patreon before the choices of %s are read',
+  async (name) => {
+    const [action, option] = name.split('/');
+    const { get_allowed_values } = itemOf('patreon', action).options[option];
+    const call = (campaignId: string) =>
+      run(() => get_allowed_values({ conn_opts: inventedConnection, opts: { campaignId } }), {
+        data: [],
+        meta: { pagination: { total: 0, cursors: { next: null } } },
+      });
+    const { requests, error } = await call(ID);
+    expect(error).toBeUndefined();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].split(' ')[1]).toContain(`/campaigns/${SENT}/`);
+    for (const id of WRONG) {
+      const { requests: sent, error: refused } = await call(id);
+      expect([id, sent]).toEqual([id, []]);
+      expect(refused?.message).toContain('campaignId');
+    }
+  }
+);

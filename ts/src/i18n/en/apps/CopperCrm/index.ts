@@ -56,7 +56,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'User assigned to this company',
-          longDesc: 'The CopperCRM user who will be assigned to manage this company',
+          longDesc:
+            'The CopperCRM user who will be assigned to manage this company. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         contact_type_id: {
           displayName: 'Contact type',
@@ -187,7 +188,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'User assigned to this lead',
-          longDesc: 'The CopperCRM user who will be assigned to manage this lead',
+          longDesc:
+            'The CopperCRM user who will be assigned to manage this lead. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         company_name: {
           displayName: 'Company name',
@@ -361,7 +363,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'User assigned to this opportunity',
-          longDesc: 'The CopperCRM user who will be assigned to manage this opportunity',
+          longDesc:
+            'The CopperCRM user who will be assigned to manage this opportunity. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         close_date: {
           displayName: 'Close date',
@@ -497,7 +500,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'User assigned to this person',
-          longDesc: 'The CopperCRM user who will be assigned to manage this contact',
+          longDesc:
+            'The CopperCRM user who will be assigned to manage this contact. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         company_id: {
           displayName: 'Company',
@@ -654,7 +658,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'User assigned to this task',
-          longDesc: 'The CopperCRM user who will be assigned to complete this task',
+          longDesc:
+            'The CopperCRM user who will be assigned to complete this task. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         due_date: {
           displayName: 'Due date',
@@ -882,7 +887,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Assigned users',
-          longDesc: 'Filter companies by assigned users',
+          longDesc:
+            'Filter companies by assigned users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         contact_type_ids: {
           displayName: 'Contact types',
@@ -1017,7 +1023,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Assigned users',
-          longDesc: 'Filter leads by assigned users',
+          longDesc:
+            'Filter leads by assigned users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         status_ids: {
           displayName: 'Statuses',
@@ -1137,7 +1144,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Assigned users',
-          longDesc: 'Filter opportunities by assigned users',
+          longDesc:
+            'Filter opportunities by assigned users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         company_ids: {
           displayName: 'Companies',
@@ -1319,7 +1327,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Assigned users',
-          longDesc: 'Filter people by assigned users',
+          longDesc:
+            'Filter people by assigned users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         contact_type_ids: {
           displayName: 'Contact types',
@@ -1430,7 +1439,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Assigned users',
-          longDesc: 'Filter tasks by assigned users',
+          longDesc:
+            'Filter tasks by assigned users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         statuses: {
           displayName: 'Statuses',
@@ -1559,7 +1569,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'Updated assignee',
-          longDesc: 'The new CopperCRM user to assign to this company',
+          longDesc:
+            'The new CopperCRM user to assign to this company. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         contact_type_id: {
           displayName: 'Contact type',
@@ -1693,7 +1704,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'Updated assignee',
-          longDesc: 'The new CopperCRM user to assign to this lead',
+          longDesc:
+            'The new CopperCRM user to assign to this lead. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         company_name: {
           displayName: 'Company name',
@@ -1870,7 +1882,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'Updated assignee',
-          longDesc: 'The new CopperCRM user to assign to this opportunity',
+          longDesc:
+            'The new CopperCRM user to assign to this opportunity. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         close_date: {
           displayName: 'Close date',
@@ -2011,7 +2024,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'Updated assignee',
-          longDesc: 'The new CopperCRM user to assign to this contact',
+          longDesc:
+            'The new CopperCRM user to assign to this contact. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         company_id: {
           displayName: 'Company',
@@ -2170,7 +2184,8 @@ const CopperCrmAppEn = {
         assignee_id: {
           displayName: 'Assignee',
           shortDesc: 'Updated assignee',
-          longDesc: 'The new CopperCRM user to assign to this task',
+          longDesc:
+            'The new CopperCRM user to assign to this task. The list of choices has at most the first 600 users; for another one, type its ID. Check it: a wrong ID can hit another user',
         },
         due_date: {
           displayName: 'Due date',
@@ -2251,7 +2266,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Filter by assignee',
-          longDesc: 'Only trigger for companies assigned to these users',
+          longDesc:
+            'Only trigger for companies assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         contact_type_ids: {
           displayName: 'Contact types',
@@ -2365,7 +2381,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Filter by assignee',
-          longDesc: 'Only trigger for leads assigned to these users',
+          longDesc:
+            'Only trigger for leads assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         status_ids: {
           displayName: 'Statuses',
@@ -2484,7 +2501,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Filter by assignee',
-          longDesc: 'Only trigger for opportunities assigned to these users',
+          longDesc:
+            'Only trigger for opportunities assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         company_ids: {
           displayName: 'Companies',
@@ -2625,7 +2643,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Filter by assignee',
-          longDesc: 'Only trigger for people assigned to these users',
+          longDesc:
+            'Only trigger for people assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         contact_type_ids: {
           displayName: 'Contact types',
@@ -2715,7 +2734,8 @@ const CopperCrmAppEn = {
         assignee_ids: {
           displayName: 'Assignees',
           shortDesc: 'Filter by assignee',
-          longDesc: 'Only trigger for tasks assigned to these users',
+          longDesc:
+            'Only trigger for tasks assigned to these users. The list of choices has at most the first 600 users; for another one, type its ID',
         },
         statuses: {
           displayName: 'Statuses',

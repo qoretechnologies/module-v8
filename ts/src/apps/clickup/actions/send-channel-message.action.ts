@@ -7,6 +7,7 @@ import { getClickUpGroupIdAllowedValues } from '../helpers/get-group-id-allowed-
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
 import { getClickUpWorkspaceMemberIdAllowedValues } from '../helpers/get-workspace-member-id-allowed-values';
 import { apiPath } from '../../../global/helpers/path-id';
+import { typedId } from '../helpers/typed-id';
 
 const options = {
   workspace: {
@@ -18,6 +19,7 @@ const options = {
   channel: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpChannelIdAllowedValues,
   },
   assignee: {
@@ -76,9 +78,11 @@ const sendChannelMessage = QoreAppCreator.createLocalizedAction<typeof options>(
 
     const { assignee, group_assignee, followers, content_format } = obj || {};
 
+    const channelId = typedId(channel, 'channel');
+
     try {
       return await clickUpClient.post(
-        clickUpClient.v3(apiPath`workspaces/${workspace}/chat/channels/${channel}/messages`),
+        clickUpClient.v3(apiPath`workspaces/${workspace}/chat/channels/${channelId}/messages`),
         {
           content,
           type,

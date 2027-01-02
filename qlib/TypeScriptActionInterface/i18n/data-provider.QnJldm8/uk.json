@@ -384,8 +384,8 @@
           "message": "Списки для додавання контакту"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to automatically add the contact to upon creation.",
-          "message": "Масив ID списків для автоматичного додавання контакту під час створення."
+          "source": "Array of list IDs to automatically add the contact to upon creation. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Масив ID списків для автоматичного додавання контакту під час створення. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -444,8 +444,8 @@
           "message": "Контакт для видалення"
         },
         "app.QnJldm8.action.ZGVsZXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "Унікальний ідентифікатор контакту для остаточного видалення. Може бути адресою електронної пошти, ID контакту, номером телефону, зовнішнім ID, WhatsApp ID або номером стаціонарного телефону."
+          "source": "Unique identifier for the contact to delete permanently. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Унікальний ідентифікатор контакту для остаточного видалення. Може бути адресою електронної пошти, ID контакту, номером телефону, зовнішнім ID, WhatsApp ID або номером стаціонарного телефону. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.display_name": {
           "source": "Get contact",
@@ -468,8 +468,8 @@
           "message": "Ідентифікатор контакту (email, ID, телефон тощо)"
         },
         "app.QnJldm8.action.Z2V0X2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number.",
-          "message": "Унікальний ідентифікатор контакту. Може бути адресою електронної пошти, ID контакту, номером телефону (SMS), зовнішнім ID, WhatsApp ID або номером стаціонарного телефону."
+          "source": "Unique identifier for the contact. Can be email address, contact ID, phone number (SMS), external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Унікальний ідентифікатор контакту. Може бути адресою електронної пошти, ID контакту, номером телефону (SMS), зовнішнім ID, WhatsApp ID або номером стаціонарного телефону. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.display_name": {
           "source": "List contacts",
@@ -536,8 +536,8 @@
           "message": "Фільтрувати контакти за членством у списку"
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned.",
-          "message": "Масив ID списків для фільтрації контактів. Буде повернено лише контакти, що належать до цих списків."
+          "source": "Array of list IDs to filter contacts. Only contacts belonging to these lists will be returned. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "Масив ID списків для фільтрації контактів. Буде повернено лише контакти, що належать до цих списків. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bGlzdF9jb250YWN0cw.option.ZmlsdGVy.display_name": {
           "source": "Attribute filter",
@@ -596,8 +596,8 @@
           "message": "Контакт для оновлення"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.aWRlbnRpZmllcg.desc": {
-          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number.",
-          "message": "Унікальний ідентифікатор контакту, який потрібно оновити. Може бути адресою електронної пошти, ID контакту, номером телефону, зовнішнім ID, WhatsApp ID або номером міського телефону."
+          "source": "Unique identifier for the contact to update. Can be email address, contact ID, phone number, external ID, WhatsApp ID, or landline number. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Унікальний ідентифікатор контакту, який потрібно оновити. Може бути адресою електронної пошти, ID контакту, номером телефону, зовнішнім ID, WhatsApp ID або номером міського телефону. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWw.display_name": {
           "source": "New email address",
@@ -632,8 +632,8 @@
           "message": "Списки для додавання контакту"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Array of list IDs to add the contact to.",
-          "message": "Масив ідентифікаторів списків, до яких потрібно додати контакт."
+          "source": "Array of list IDs to add the contact to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Масив ідентифікаторів списків, до яких потрібно додати контакт. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.display_name": {
           "source": "Remove from lists",
@@ -644,8 +644,8 @@
           "message": "Списки, з яких потрібно видалити контакт"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.dW5saW5rTGlzdElkcw.desc": {
-          "source": "Array of list IDs to remove the contact from.",
-          "message": "Масив ідентифікаторів списків, з яких потрібно видалити контакт."
+          "source": "Array of list IDs to remove the contact from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Масив ідентифікаторів списків, з яких потрібно видалити контакт. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbnRhY3Q.option.ZW1haWxCbGFja2xpc3RlZA.display_name": {
           "source": "Email blacklisted",
@@ -760,8 +760,8 @@
           "message": "Цільовий список"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to add contacts to.",
-          "message": "Унікальний ідентифікатор списку, до якого потрібно додати контакти."
+          "source": "Unique identifier of the list to add contacts to. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Унікальний ідентифікатор списку, до якого потрібно додати контакти. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -784,8 +784,8 @@
           "message": "ID контактів для додавання"
         },
         "app.QnJldm8.action.YWRkX2NvbnRhY3RzX3RvX2xpc3Q.option.aWRz.desc": {
-          "source": "Array of contact IDs to add to the list.",
-          "message": "Масив ID контактів для додавання до списку."
+          "source": "Array of contact IDs to add to the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Масив ID контактів для додавання до списку. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.display_name": {
           "source": "Create list",
@@ -820,8 +820,8 @@
           "message": "Папка для створення списку"
         },
         "app.QnJldm8.action.Y3JlYXRlX2xpc3Q.option.Zm9sZGVySWQ.desc": {
-          "source": "Folder where the list will be created. Required for list organization.",
-          "message": "Папка, у якій буде створено список. Обов'язково для організації списків."
+          "source": "Folder where the list will be created. Required for list organization. The list of choices has at most the first 1000 folders; for another one, type its ID. Check it: a wrong ID can hit another folder.",
+          "message": "Папка, у якій буде створено список. Обов'язково для організації списків. Для вибору доступні щонайбільше перші 1000 папок; для іншої введіть її ID. Перевірте його: хибний ID може стосуватися іншої папки."
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.display_name": {
           "source": "Delete list",
@@ -844,8 +844,8 @@
           "message": "Список для видалення"
         },
         "app.QnJldm8.action.ZGVsZXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to delete permanently.",
-          "message": "Унікальний ідентифікатор списку контактів для остаточного видалення."
+          "source": "Unique identifier of the contact list to delete permanently. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Унікальний ідентифікатор списку контактів для остаточного видалення. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.display_name": {
           "source": "Get list",
@@ -868,8 +868,8 @@
           "message": "Список для отримання"
         },
         "app.QnJldm8.action.Z2V0X2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to retrieve details for.",
-          "message": "Унікальний ідентифікатор списку контактів, для якого потрібно отримати дані."
+          "source": "Unique identifier of the contact list to retrieve details for. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "Унікальний ідентифікатор списку контактів, для якого потрібно отримати дані. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bGlzdF9saXN0cw.display_name": {
           "source": "List all lists",
@@ -948,8 +948,8 @@
           "message": "Вихідний список"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the list to remove contacts from.",
-          "message": "Унікальний ідентифікатор списку, з якого потрібно видалити контакти."
+          "source": "Unique identifier of the list to remove contacts from. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Унікальний ідентифікатор списку, з якого потрібно видалити контакти. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.ZW1haWxz.display_name": {
           "source": "Email addresses",
@@ -972,8 +972,8 @@
           "message": "Ідентифікатори контактів для видалення"
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.aWRz.desc": {
-          "source": "Array of contact IDs to remove from the list.",
-          "message": "Масив ідентифікаторів контактів, які потрібно видалити зі списку."
+          "source": "Array of contact IDs to remove from the list. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Масив ідентифікаторів контактів, які потрібно видалити зі списку. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.cmVtb3ZlX2NvbnRhY3RzX2Zyb21fbGlzdA.option.YWxs.display_name": {
           "source": "Remove all",
@@ -1008,8 +1008,8 @@
           "message": "Список для оновлення"
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bGlzdElk.desc": {
-          "source": "Unique identifier of the contact list to update.",
-          "message": "Унікальний ідентифікатор списку контактів, який потрібно оновити."
+          "source": "Unique identifier of the contact list to update. The list of choices has at most the first 1000 lists; for another one, type its ID. Check it: a wrong ID can hit another list.",
+          "message": "Унікальний ідентифікатор списку контактів, який потрібно оновити. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого списку."
         },
         "app.QnJldm8.action.dXBkYXRlX2xpc3Q.option.bmFtZQ.display_name": {
           "source": "New name",
@@ -1092,8 +1092,8 @@
           "message": "Пов'язати контакти з компанією"
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company.",
-          "message": "Масив ID контактів для пов'язування з цією компанією."
+          "source": "Array of contact IDs to associate with this company. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Масив ID контактів для пов'язування з цією компанією. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.Y3JlYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1232,8 +1232,8 @@
           "message": "Компанії, пов'язані з контактом"
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter companies that are associated with a specific contact.",
-          "message": "Фільтрувати компанії, пов'язані з певним контактом."
+          "source": "Filter companies that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Фільтрувати компанії, пов'язані з певним контактом. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bGlzdF9jb21wYW5pZXM.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1340,8 +1340,8 @@
           "message": "Оновити зв'язки з контактами"
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay.",
-          "message": "Масив ідентифікаторів контактів для зв'язку з цією компанією. Додає зв'язки; наявні залишаються."
+          "source": "Array of contact IDs to associate with this company. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Масив ідентифікаторів контактів для зв'язку з цією компанією. Додає зв'язки; наявні залишаються. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.dXBkYXRlX2NvbXBhbnk.option.bGlua2VkRGVhbHM.display_name": {
           "source": "Associated deals",
@@ -1400,8 +1400,8 @@
           "message": "Пов'язати контакти з угодою"
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal.",
-          "message": "Масив ID контактів для пов'язування з цією угодою."
+          "source": "Array of contact IDs to associate with this deal. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Масив ID контактів для пов'язування з цією угодою. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.Y3JlYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1528,8 +1528,8 @@
           "message": "Угоди, пов'язані з контактом"
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Filter deals that are associated with a specific contact.",
-          "message": "Фільтрувати угоди, пов'язані з певним контактом."
+          "source": "Filter deals that are associated with a specific contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Фільтрувати угоди, пов'язані з певним контактом. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bGlzdF9kZWFscw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by company",
@@ -1612,8 +1612,8 @@
           "message": "Оновити зв'язки з контактами"
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29udGFjdHNJZHM.desc": {
-          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay.",
-          "message": "Масив ідентифікаторів контактів для зв'язку з цією угодою. Додає зв'язки; наявні залишаються."
+          "source": "Array of contact IDs to associate with this deal. Adds links; existing ones stay. The list of choices has at most the first 1000 contacts; for another one, type its ID. Check it: a wrong ID can hit another contact.",
+          "message": "Масив ідентифікаторів контактів для зв'язку з цією угодою. Додає зв'язки; наявні залишаються. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID. Перевірте його: хибний ID може стосуватися іншого контакту."
         },
         "app.QnJldm8.action.dXBkYXRlX2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWRz.display_name": {
           "source": "Associated companies",
@@ -1648,8 +1648,8 @@
           "message": "Запускати лише для компаній, пов'язаних із контактом"
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact.",
-          "message": "Необов'язковий фільтр для запуску лише тоді, коли створюються компанії, пов'язані з указаним контактом."
+          "source": "Optional filter to only trigger when companies are created that are linked to the specified contact. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Необов'язковий фільтр для запуску лише тоді, коли створюються компанії, пов'язані з указаним контактом. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bmV3X2NvbXBhbnk.option.bGlua2VkRGVhbHNJZA.display_name": {
           "source": "Filter by deal",
@@ -1696,8 +1696,8 @@
           "message": "Запускати лише для певних списків"
         },
         "app.QnJldm8.action.bmV3X2NvbnRhY3Q.option.bGlzdElkcw.desc": {
-          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts.",
-          "message": "Необов'язковий фільтр для запуску лише тоді, коли контакти створюються у вказаних списках. Якщо порожньо, спрацьовує для всіх нових контактів."
+          "source": "Optional filter to only trigger when contacts are created in the specified lists. If empty, triggers for all new contacts. The list of choices has at most the first 1000 lists; for another one, type its ID.",
+          "message": "Необов'язковий фільтр для запуску лише тоді, коли контакти створюються у вказаних списках. Якщо порожньо, спрацьовує для всіх нових контактів. Для вибору доступні щонайбільше перші 1000 списків; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bmV3X2RlYWw.display_name": {
           "source": "New deal",
@@ -1720,8 +1720,8 @@
           "message": "Запускати лише для угод, пов'язаних із контактами"
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29udGFjdHNJZA.desc": {
-          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts.",
-          "message": "Необов'язковий фільтр для запуску лише тоді, коли створюються угоди, пов'язані з указаними контактами."
+          "source": "Optional filter to only trigger when deals are created that are linked to the specified contacts. The list of choices has at most the first 1000 contacts; for another one, type its ID.",
+          "message": "Необов'язковий фільтр для запуску лише тоді, коли створюються угоди, пов'язані з указаними контактами. Для вибору доступні щонайбільше перші 1000 контактів; для іншого введіть його ID."
         },
         "app.QnJldm8.action.bmV3X2RlYWw.option.bGlua2VkQ29tcGFuaWVzSWQ.display_name": {
           "source": "Filter by companies",

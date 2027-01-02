@@ -376,8 +376,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
                 "changes (ts-event-checkpoint-proxy.qtest: refusedStopTest())",
             "TypeScriptActionEventDataProvider::stopEvents": "calls stop()",
             "TypeScriptActionEventDataProvider::terminated": "the caller's own provider",
-            "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code before anything "
-                "changes",
+            "TypeScriptActionEventDataProvider::updateConnectionObjects": "refuses a tenant's code, and other "
+                "sandboxed code with limits, before anything changes (host-direct-calls.qtest)",
             "TypeScriptActionEventDataProvider::getSourceOrdering": "a constant of the provider",
             # the capability with which a run of an event function stores the provider's checkpoints
             # (qoretechnologies/qore#7940): persistEventCheckpoint() accepts only the object that the provider made for
@@ -396,6 +396,9 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionWebhookEventDataProvider::observersReady": "the webhook API refuses sandboxed code",
             "TypeScriptActionWebhookEventDataProvider::stopEvents": "refuses sandboxed code before anything changes "
                 "(ts-proxy-app-dir.qtest: refusedStopTest())",
+            "TypeScriptActionWebhookEventDataProvider::updateConnectionObjects": "refuses a tenant's code, and other "
+                "sandboxed code with limits, before anything changes (webhook-registration.qtest: "
+                "updateSandboxedTest())",
             "TypeScriptActionRecordBasedDataProvider::constructor": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::beginTransaction": "the caller's own provider",
             "TypeScriptActionRecordBasedDataProvider::commit": "the caller's own provider",
@@ -673,6 +676,8 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             "TypeScriptActionApiWithSchemaDataProvider::path_vars": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::query_set": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::request_key": ROwnMember,
+            # a tenant's call does not use it: it has the limit of the call or that of the host (getRequestTime())
+            "TypeScriptActionApiWithSchemaDataProvider::request_timeout": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::request_type_done": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::res_only_body": ROwnMember,
             "TypeScriptActionApiWithSchemaDataProvider::response_type_done": ROwnMember,
@@ -1156,7 +1161,7 @@ class TenantProcessWideStateTest inherits QUnit::Test {
             assertEq(i.value, trusted.callFunction("run", args()), i.key);
         }
         assertEq(7, TypeScriptActionInterface::getInterface().size());
-        assertEq(3, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
+        assertEq(4, TypeScriptActionInterface::getInterface().getCatalogueProtocolVersion());
         assertEq(2, TypeScriptActionInterface::getTestInterface().size());
         assertEq("host", TypeScriptActionInterface::getCall(HostCallKey).label);
         assertTrue(TypeScriptActionInterface::checkInProcessServer() == host_ip);

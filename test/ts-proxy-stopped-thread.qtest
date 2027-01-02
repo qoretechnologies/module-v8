@@ -36,6 +36,11 @@ class TsProxyStoppedThreadTest inherits QUnit::Test {
         return isUnreapedProc(p);
     }
 
+    #! For the test: keeps a process to be looked after later
+    static testKeep(Process p) {
+        retainUnreapedProc(p);
+    }
+
     #! For the test: returns the child process
     *Process testGetProcess() {
         return proc;
@@ -74,6 +79,23 @@ bool sub is_kept(Process p) {
     return JavaScriptProgramProxy::testKept(p);
 }
 
+# ends the child process of the proxy with an older process kept; tells if the older one is still kept at three points
+hash<auto> sub end_with_older(object proxy, Process older) {
+    JavaScriptProgramProxy::testKeep(older);
+    hash<auto> rv = {"before": is_kept(older)};
+    Process child = proxy.testGetProcess();
+    # called after the child process was ended, and before the wait for it
+    JavaScriptProgramProxy::setTestAfterTerminateHook(sub (Process p) {
+        if (p == child) {
+            rv.child_ended = is_kept(older);
+        }
+    });
+    on_exit JavaScriptProgramProxy::setTestAfterTerminateHook();
+    proxy.testEnd();
+    rv.after = is_kept(older);
+    return rv;
+}
+
 int sub call(object proxy) {
     return proxy.getAsyncValue(<AsyncCallInfo>{
         "app": "a",
@@ -107,6 +129,7 @@ sub shutdown() {
         }
         addTestCase("a child that is ended, not stopped", \endTest(), (NOTHING, False));
         addTestCase("a child that cannot be ended, not stopped", \endTest(), (NOTHING, True));
+        addTestCase("a child is ended before an older one is looked after", \olderTest());
         addTestCase("an event listener that is told to stop, not stopped", \listenerTest());
         addTestCase("a lock that is held by another thread", \lockTest(), False);
         addTestCase("a lock that is held by another thread, and a child that cannot be ended", \lockTest(), True);
@@ -192,6 +215,24 @@ sub shutdown() {
         }
         assertFalse(pgm.callFunction("is_kept", child), "the process has been looked after");
         delete proxy;
+    }
+
+    #! An older process that was kept is looked after only when the child process has been ended
+    olderTest() {
+        if (!isDebug()) {
+            testSkip("the test needs the module with debugging enabled (--enable-debug)");
+        }
+        # it has ended already, so that looking after it always succeeds
+        Process older("true");
+        assertTrue(older.wait(Guard));
+        object proxy = pgm.callFunction("get_proxy");
+        on_exit delete proxy;
+        assertEq(proxy.testGetProcess().id(), pgm.callFunction("call", proxy));
+        assertEq({
+            "before": True,
+            "child_ended": True,
+            "after": False,
+        }, pgm.callFunction("end_with_older", proxy, older));
     }
 
     listenerTest(*string state) {

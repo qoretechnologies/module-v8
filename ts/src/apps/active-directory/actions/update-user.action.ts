@@ -1,7 +1,7 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { omit } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { encodePathId } from '../../../global/helpers/path-id';
+import { checkPathId, encodePathId } from '../../../global/helpers/path-id';
 import { ACTIVE_DIRECTORY_APP_NAME, ActiveDirectoryError } from '../constants';
 import { createActiveDirectoryClient } from '../helpers/constants';
 import { getActiveDirectoryUserAllowedValues } from '../helpers/get-user-allowed-values';
@@ -12,6 +12,7 @@ const options = {
   user_id: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getActiveDirectoryUserAllowedValues,
   },
   displayName: {
@@ -109,6 +110,8 @@ const updateUser = QoreAppCreator.createLocalizedAction<typeof options>({
       optionFields: ['user_id'],
       ErrorClass: ActiveDirectoryError,
     });
+
+    checkPathId(user_id, 'user_id', ActiveDirectoryError);
 
     const {
       displayName,

@@ -113,6 +113,10 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
     private {
         # static: the host's code that the module keeps must not hold the test object
         static JavaScriptProgramPool catalogue_pool;
+        #! the directories whose files the tenants' programs may load
+        list<string> roots;
+        #! the package that the catalogue of the tenants' programs loads, or an empty string if it loads none
+        *string library;
         #! the scheme of the URLs that the host's policy refuses, if any
         static *string refused_scheme;
         #! the host and the port that the host's policy refuses, if any
@@ -225,11 +229,11 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
-        list<string> dirs = (get_script_dir(),);
+        roots = (get_script_dir(), realpath(dir));
         if (*string node_modules = ENV.QORE_V8_TEST_NODE_MODULES) {
-            dirs += realpath(node_modules);
+            roots += realpath(node_modules);
         }
-        TenantActionRunner::setCatalogue(script, dirs, catalogue_pool);
+        setLibrary("fetch");
         TypeScriptActionInterface::initApp("redirect-test", True);
         TenantActionRunner::setEgressPolicy(bool sub (string tenant, *string connection, hash<UrlInfo> url,
                 list<string> ips) {
@@ -273,9 +277,33 @@ auto sub run(TypeScriptActionInterface::TypeScriptAppRestConnection conn) {
         return sprintf("%s/hop/%d/%s", origin, status, make_hex_string(location));
     }
 
+    #! Sets the catalogue of the tenants' programs to one that loads only the package that makes the requests
+    /** Every call loads the catalogue's script again, and the packages together take more time than the call.  The
+        package is loaded when the script is, as in the shipped apps
+
+        @param via the way in which the request is made: the name of a package, or one of the script's own ways
+    */
+    private setLibrary(string via) {
+        string name = {"fetch": True, "http": True, "follow": True}{via} ? "" : via;
+        if (library === name) {
+            return;
+        }
+        string path = sprintf("%s/redirects-%s.js", realpath(dir), name.val() ? make_hex_string(name) : "none");
+        if (!is_file(path)) {
+            File f();
+            f.open2(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+            f.write(sprintf("const onlyLibrary = %s;\n", make_json(name))
+                + ReadOnlyFile::readTextFile(get_script_dir() + "/tenant-redirects.js"));
+            f.close();
+        }
+        TenantActionRunner::setCatalogue(path, roots, catalogue_pool);
+        library = name;
+    }
+
     #! makes the request as a tenant's code
     private hash<auto> run(string url, hash<auto> init = {}, string via = "fetch", *string mode,
             *list<hash<auto>> before) {
+        setLibrary(via);
         Program p(PO_NEW_STYLE | PO_NO_CHILD_PO_RESTRICTIONS);
         p.parse(Source, "run");
         SandboxManager sm();

@@ -8,20 +8,20 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from './constants';
 import { nextListPositionIfAny } from '../../../global/helpers/list-position';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getGoogleTaskAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context) => {
-  const { token, taskList } = getQoreContextRequiredValues({
+  const { token, taskList: givenTaskList } = getQoreContextRequiredValues({
     context,
     connectionFields: ['token'],
     optionFields: ['taskList'],
     ErrorClass: GoogleTasksError,
   });
 
-  checkPathId(taskList, 'taskList', GoogleTasksError);
+  const taskList = idText(givenTaskList, 'taskList', GoogleTasksError);
   const client = createGoogleTasksClient(token);
   try {
     const initialTasksResponse = await client.tasks.list({

@@ -127,7 +127,7 @@ const SendGridAppEn = {
           displayName: 'Emails',
           shortDesc: 'List of email addresses to delete',
           longDesc:
-            'An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.',
+            'An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.',
         },
       },
     },
@@ -495,7 +495,7 @@ const SendGridAppEn = {
           displayName: 'Template ID',
           shortDesc: 'The SendGrid template to use',
           longDesc:
-            'Select the dynamic template to use for this email. The template must be created in your SendGrid account.',
+            'Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.',
         },
         values: {
           displayName: 'Template values',

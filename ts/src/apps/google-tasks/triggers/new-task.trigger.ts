@@ -7,7 +7,7 @@ import { listItemsForTrigger } from '../../../global/helpers/list-for-trigger';
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient, GOOGLE_TASKS_MAX_PAGE_SIZE } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const action = 'new_task';
 
@@ -31,13 +31,13 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
   action_code: EQoreAppActionCode.EVENT,
   options,
   event_function: async (context, update, should_stop) => {
-    const { token, taskList } = getQoreContextRequiredValues({
+    const { token, taskList: givenTaskList } = getQoreContextRequiredValues({
       context,
       connectionFields: ['token'],
       optionFields: ['taskList'],
       ErrorClass: GoogleTasksError,
     });
-    checkPathId(taskList, 'taskList', GoogleTasksError);
+    const taskList = idText(givenTaskList, 'taskList', GoogleTasksError);
 
     const includeAssigned = context?.opts?.includeAssigned || false;
 
@@ -61,13 +61,13 @@ const NewTask = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: async (context) => {
-    const { token, taskList } = getQoreContextRequiredValues({
+    const { token, taskList: givenTaskList } = getQoreContextRequiredValues({
       context,
       connectionFields: ['token'],
       optionFields: ['taskList'],
       ErrorClass: GoogleTasksError,
     });
-    checkPathId(taskList, 'taskList', GoogleTasksError);
+    const taskList = idText(givenTaskList, 'taskList', GoogleTasksError);
 
     const includeAssigned = context?.opts?.includeAssigned || false;
 

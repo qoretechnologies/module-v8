@@ -7,22 +7,9 @@ const path = require('node:path');
 const requireCatalogue = createRequire(path.resolve(process.argv[2], 'package.json'));
 const cli = path.resolve(process.argv[2], 'node_modules/.bin/semver');
 assert.equal(require('node:child_process').execFileSync(cli, ['1.2.3'], { encoding: 'utf8' }).trim(), '1.2.3');
-const { actionsCatalogue } = requireCatalogue('./dist/index.js');
-actionsCatalogue.initializeCatalogue();
-actionsCatalogue.loadAllNewApps();
-const inventory = [];
-let apps = 0;
-let actions = 0;
-actionsCatalogue.registerAppActions({
-  getCatalogueProtocolVersion() { return 3; },
-  registerDiscoveryInventory(batch) { inventory.push(...batch); },
-  registerApp() { ++apps; },
-  registerExistingApp() { ++apps; },
-  registerAction() { ++actions; },
-});
-assert.equal(apps, 81);
-assert.equal(actions, 1426);
-assert.equal(inventory.length, 1507);
+const { checkRegistration } = require('./registration.js');
+const { apps, actions } = checkRegistration(requireCatalogue('./dist/index.js'),
+  require('../expected-inventory.json'));
 assert.throws(() => requireCatalogue.resolve('@rollup/rollup-linux-x64-gnu'), { code: 'MODULE_NOT_FOUND' });
 assert.throws(() => requireCatalogue.resolve('jest'), { code: 'MODULE_NOT_FOUND' });
 assert.equal(require('node:fs').existsSync(path.resolve(process.argv[2], 'node_modules/node-gyp')), false);
@@ -46,6 +33,6 @@ assert.equal(derived.iv.length, 16);
   const space = await client.space.get({ spaceId: 'offline-test' });
   assert.equal(space.name, 'Offline test');
   assert.equal(requests, 1);
-  console.log(JSON.stringify({ apps, actions, identities: inventory.length,
+  console.log(JSON.stringify({ apps, actions, identities: apps + actions,
     contentful_mock_request: 'PASS', native_rollup_absent: true, jest_absent: true, node_gyp_absent: true, katex_render: 'PASS', evp_runtime: 'PASS' }));
 })().catch((error) => { console.error(error); process.exitCode = 1; });

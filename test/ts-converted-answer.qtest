@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT
 #
 # An action with a REST schema makes its request without JavaScript, and a function of the app converts the answer.
-# After the service has answered, each error is final for a caller that repeats a call after an error of a connection
+# After the service has answered, each error is final for a caller that repeats a call after an error of a connection.
+# The request has a time limit, however long the service sends its answer
 %modern
 %no-child-restrictions
 
@@ -53,6 +54,82 @@ class ServiceHandler inherits AbstractHttpRequestHandler {
     }
 }
 
+#! A service with TLS whose answers never end: each byte comes long before the client's limit for a quiet connection
+class SlowService {
+    public {
+        int port;
+        #! gets the method of each request that has arrived
+        Queue arrived();
+        #! gets an entry for each client that has closed its connection
+        Queue gone();
+    }
+
+    private {
+        Socket listener();
+        SSLCertificate cert;
+        SSLPrivateKey key;
+        Counter running();
+        bool stopped = False;
+    }
+
+    constructor(SSLCertificate cert, SSLPrivateKey key) {
+        self.cert = cert;
+        self.key = key;
+        listener.bindINET("127.0.0.1", 0, True);
+        listener.listen();
+        port = listener.getSocketInfo().port;
+        running.inc();
+        background serve();
+    }
+
+    stop() {
+        stopped = True;
+        running.waitForZero();
+        listener.close();
+    }
+
+    private serve() {
+        on_exit running.dec();
+        while (!stopped) {
+            if (*Socket s = listener.accept(100ms)) {
+                running.inc();
+                background serveOne(s);
+            }
+        }
+    }
+
+    private serveOne(Socket s) {
+        on_exit running.dec();
+        on_exit s.close();
+        bool request;
+        try {
+            s.setCertificate(cert);
+            s.setPrivateKey(key);
+            s.upgradeServerToSSL(20s);
+            hash<auto> h = s.readHTTPHeader(20s);
+            if (int size = h."content-length".toInt()) {
+                s.recvBinary(size, 20s);
+            }
+            s.send("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1000000\r\n"
+                "Connection: close\r\n\r\n");
+            request = True;
+            arrived.push(h.method);
+            while (!stopped) {
+                s.send(" ");
+                # the client sends nothing more: data to read is the end of its connection
+                if (s.isDataAvailable(50ms)) {
+                    break;
+                }
+            }
+        } catch (hash<ExceptionInfo> ex) {
+            # the client is gone
+        }
+        if (request) {
+            gone.push(True);
+        }
+    }
+}
+
 #! Keeps the log messages of this process
 class CaptureAppender inherits LoggerAppenderWithLayout {
     private {
@@ -96,6 +173,9 @@ class ConvertedAnswerTest inherits QUnit::Test {
     public {
         const App = "converted-answer";
 
+        #! the same app with the address of the slow service: the address of a connection is that of its app
+        const SlowApp = App + "-slow";
+
         #! only a guard against a hang
         const Guard = 5m;
 
@@ -111,6 +191,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
     private {
         TmpDir dir();
         HttpServer server;
+        SlowService slow;
         ServiceHandler handler();
         CaptureAppender capture();
         Logger logger("converted-answer", LoggerLevel::LevelAll);
@@ -129,6 +210,9 @@ class ConvertedAnswerTest inherits QUnit::Test {
         addTestCase("a tenant's converter fails", \tenantTest());
         addTestCase("a tenant's converter is refused", \refusedTest());
         addTestCase("a tenant's time is over before the converter starts", \tenantTimeTest());
+        addTestCase("an answer that does not end", \slowTest());
+        addTestCase("an action with a time limit of its own", \ownLimitTest());
+        addTestCase("a CancellationScope of the caller cancels the call while the answer comes", \slowScopeTest());
         addTestCase("start of the process server", \startTest());
         addTestCase("with child processes: the converter fails", \failedConverterTest());
         addTestCase("the child process ends while it converts the answer", \endedChildTest());
@@ -149,6 +233,8 @@ class ConvertedAnswerTest inherits QUnit::Test {
         int port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0,
             "key": new SSLPrivateKey(ReadOnlyFile::readTextFile(base + "key.pem")),
             "cert": new SSLCertificate(ReadOnlyFile::readTextFile(base + "cert.pem")), "enable_h3": False}).port;
+        slow = new SlowService(new SSLCertificate(ReadOnlyFile::readTextFile(base + "cert.pem")),
+            new SSLPrivateKey(ReadOnlyFile::readTextFile(base + "key.pem")));
         int http_port = server.addListener(<HttpListenerOptionInfo>{"node": "127.0.0.1", "service": 0}).port;
 
         hash<auto> response = {"description": "ok", "content": {"application/json": {"schema": {"type": "object",
@@ -158,43 +244,54 @@ class ConvertedAnswerTest inherits QUnit::Test {
                 "post": {"operationId": "create", "responses": {"200": response, "201": response}},
                 "get": {"operationId": "read", "responses": {"200": response, "201": response}},
             }}}));
+        hash<auto> urls;
+        urls{App} = sprintf("https://127.0.0.1:%d", port);
+        urls{SlowApp} = sprintf("https://127.0.0.1:%d", slow.port);
         string source = sprintf("exports.actionsCatalogue = {registerAppActions: (api) => {
-    const app = %s;
     const http = %s;
-    api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
-        logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: %s,
-        rest: {data: 'json', url: %s, oauth2_grant_type: 'authorization_code', oauth2_auth_url: http + '/authorize',
-            oauth2_token_url: http + '/token', oauth2_client_id: 'made-up-id', oauth2_client_secret: 'made-up-value'}});
-    const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
-        desc: name, action_code: 2, openapi_path: '/items/POST', ...more});
-    action('plain', {});
-    action('works', {response_data_converter: () => ({body: {pid: process.pid}})});
-    const failed = async () => { throw new Error('made-up failure'); };
-    action('error', {response_data_converter: failed});
-    // an error with the data of a response, as an HTTP client of an app raises it
-    action('response-error', {response_data_converter: async (res) => {
-        throw Object.assign(new Error('made-up failure'),
-            {response: {status: 400, statusText: 'Bad', headers: {}, data: res.body}});
-    }});
-    action('read-error', {openapi_path: '/items/GET', response_data_converter: failed});
-    action('read', {openapi_path: '/items/GET', response_data_converter: () => ({body: {pid: process.pid}})});
-    action('ends', {response_data_converter: async () => {
-        process.kill(process.pid, 'SIGKILL');
-        await new Promise(() => {});
-    }});
-    action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
-    // a tenant's program refuses the builtin
-    action('refused', {response_data_converter: async () => { require('fs'); }});
-    action('refused-after-request', {response_data_converter: async () => {
-        await fetch(http + '/other');
-        require('fs');
-    }});
-    action('read-refused', {openapi_path: '/items/GET', response_data_converter: async () => { require('fs'); }});
-    action('request-refused', {request_data_converter: async () => { require('fs'); }});
-    action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
+    const schema = %s;
+    for (const [app, url] of Object.entries(%s)) {
+        api.registerApp({name: app, display_name: 'A', short_desc: 'A', desc: 'A', groups: ['Other'], logo: 'PHN2Zy8+',
+            logo_file_name: 'test.svg', logo_mime_type: 'image/svg+xml', openapi: schema,
+            rest: {data: 'json', url, oauth2_grant_type: 'authorization_code', oauth2_auth_url: http + '/authorize',
+                oauth2_token_url: http + '/token', oauth2_client_id: 'made-up-id',
+                oauth2_client_secret: 'made-up-value'}});
+        const action = (name, more) => api.registerAction({app, action: name, display_name: name, short_desc: name,
+            desc: name, action_code: 2, openapi_path: '/items/POST', ...more});
+        action('plain', {});
+        action('read-plain', {openapi_path: '/items/GET'});
+        action('own-limit', {io_timeout_secs: 4});
+        // only a promise gets the limit as a timer
+        action('own-limit-converter', {io_timeout_secs: 1,
+            response_data_converter: async () => ({body: {limit: 0}})});
+        action('works', {response_data_converter: () => ({body: {pid: process.pid}})});
+        const failed = async () => { throw new Error('made-up failure'); };
+        action('error', {response_data_converter: failed});
+        // an error with the data of a response, as an HTTP client of an app raises it
+        action('response-error', {response_data_converter: async (res) => {
+            throw Object.assign(new Error('made-up failure'),
+                {response: {status: 400, statusText: 'Bad', headers: {}, data: res.body}});
+        }});
+        action('read-error', {openapi_path: '/items/GET', response_data_converter: failed});
+        action('read', {openapi_path: '/items/GET', response_data_converter: () => ({body: {pid: process.pid}})});
+        action('ends', {response_data_converter: async () => {
+            process.kill(process.pid, 'SIGKILL');
+            await new Promise(() => {});
+        }});
+        action('waits', {response_data_converter: async () => { await fetch(http + '/hold'); return {body: {}}; }});
+        // a tenant's program refuses the builtin
+        action('refused', {response_data_converter: async () => { require('fs'); }});
+        action('refused-after-request', {response_data_converter: async () => {
+            await fetch(http + '/other');
+            require('fs');
+        }});
+        action('read-refused', {openapi_path: '/items/GET', response_data_converter: async () => { require('fs'); }});
+        action('request-refused', {request_data_converter: async () => { require('fs'); }});
+        action('request', {request_data_converter: (req) => req, response_data_converter: (res) => res});
+    }
 }};
-", make_json(App), make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
-            make_json(sprintf("https://127.0.0.1:%d", port)));
+", make_json(sprintf("http://127.0.0.1:%d", http_port)), make_json(base + "schema.json"),
+            make_json(urls));
         string script = base + "catalogue.js";
         writeFile(script, source);
         # the child processes load the app from the script, and the module of this source tree
@@ -202,12 +299,14 @@ class ConvertedAnswerTest inherits QUnit::Test {
         setenv("QORE_MODULE_DIR", get_script_dir() + "/../qlib"
             + ((*string md = getenv("QORE_MODULE_DIR")).val() ? ":" + md : ""));
         pool = new JavaScriptProgramPool("var exports = {};\nasync function runWithTimeout(p, d) { "
-            "return await (typeof p === 'function' ? p() : p); }\n" + source, script,
+            "const rv = await (typeof p === 'function' ? p() : p); "
+            # the converter of "own-limit-converter" returns the limit that it got
+            "return rv?.body?.limit === 0 ? {body: {limit: d}} : rv; }\n" + source, script,
             sub (V8::JavaScriptProgram pgm) {
                 pgm.getGlobal().exports.actionsCatalogue.registerAppActions(TypeScriptActionInterface::getInterface());
             });
         TenantActionRunner::setCatalogue(script, (dir.path,), pool);
-        TypeScriptActionInterface::initApp(App, True);
+        map TypeScriptActionInterface::initApp($1, True), (App, SlowApp);
         TenantActionRunner::setTenantContextResolver(*hash<auto> sub (AbstractConnection conn) {
             return conn.name == "own" ? {"tenant": "a", "connection": conn.name, "conn_opts": {}} + limit : NOTHING;
         });
@@ -224,6 +323,9 @@ class ConvertedAnswerTest inherits QUnit::Test {
     globalTearDown() {
         TypeScriptActionInterface::shutdownServer();
         delete server;
+        if (slow) {
+            slow.stop();
+        }
     }
 
     setUp() {
@@ -241,8 +343,8 @@ class ConvertedAnswerTest inherits QUnit::Test {
         f.write(text);
     }
 
-    private auto callOnce(string action, string conn = "host") {
-        TypeScriptAppRestConnection c({"name": conn, "url": "tsrest-" + App + "://", "opts": {
+    private auto callOnce(string action, string conn = "host", string app = App) {
+        TypeScriptAppRestConnection c({"name": conn, "url": "tsrest-" + app + "://", "opts": {
             "ssl_verify_cert": False,
             "token": "made-up-token",
         }});
@@ -293,6 +395,8 @@ class ConvertedAnswerTest inherits QUnit::Test {
         assertFalse(isRepeated(r.ex), msg);
         if (err == ConversionError) {
             assertEq((201, "4711"), (r.ex.arg.status_code, r.ex.arg.id), msg);
+            # also if no process could start for the converter: the request of the action counts
+            assertTrue(r.ex.arg.may_have_completed === True, msg);
             assertRegex(r.ex.arg.err, r.ex.desc, msg);
         }
         # nothing else of the answer
@@ -415,6 +519,96 @@ class ConvertedAnswerTest inherits QUnit::Test {
             "may_have_completed": True}, r.ex.arg);
     }
 
+    #! The request has the time limit of the caller's other calls: the host's code has another one than a tenant's
+    slowTest() {
+        hash<string, int> limits = {"REQUEST-TIMEOUT-ERROR": 2000, "TS-TENANT-TIMEOUT": 3000};
+        TenantActionRunner::setTenantLimits(<TsTenantLimits>{"max_timeout": 3s});
+        on_exit TenantActionRunner::setTenantLimits(<TsTenantLimits>{});
+        TypeScriptActionInterface::setCallTimeout(2s);
+        on_exit TypeScriptActionInterface::setCallTimeout(TypeScriptActionInterface::DefaultCallTimeout);
+        SandboxManager sm();
+        sm.setNetworkDefaultPolicy(True);
+        sm.setIsolationDomain("a");
+        Program tenant(PO_NEW_STYLE | PO_NO_PROCESS_CONTROL);
+        map tenant.loadModule($1), ("ConnectionProvider", "DataProvider", "TypeScriptActionInterface");
+        tenant.parse("auto sub run(string url, string action) {
+    TypeScriptAppRestConnection c({'name': 'own', 'url': url, 'opts': {'ssl_verify_cert': False,
+        'token': 'made-up-token'}});
+    return c.getDataProvider().getChildProviderPath(action).doRequest({});
+}", "tenant");
+        tenant.setSandboxManager(sm);
+        hash<string, code> callers = {
+            "REQUEST-TIMEOUT-ERROR": auto sub (string action) { return callOnce(action, "host", SlowApp); },
+            "TS-TENANT-TIMEOUT": auto sub (string action) {
+                return tenant.callFunction("run", "tsrest-" + SlowApp + "://", action);
+            },
+        };
+        foreach hash<auto> caller in (callers.pairIterator()) {
+            foreach hash<auto> i in ({"plain": ("POST", True), "read-plain": ("GET", False)}.pairIterator()) {
+                string msg = caller.key + ": " + i.key;
+                hash<auto> error = {};
+                try {
+                    caller.value(i.key);
+                } catch (hash<ExceptionInfo> ex) {
+                    error = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+                }
+                assertEq(caller.key, error.err, msg + ": " + error.desc);
+                assertRegex(sprintf("exceeded its time limit of %dms", limits{caller.key}), error.desc, msg);
+                assertEq(i.value[1], error.desc.contains("the service may have carried it out"), msg);
+                assertEq((limits{caller.key}, i.value[1]), (error.arg.timeout_ms, error.arg.may_have_completed),
+                    msg);
+                assertFalse(isRepeated(error), msg);
+                # one request was made, and its connection was closed
+                assertEq(i.value[0], slow.arrived.get(1m), msg);
+                assertTrue(slow.gone.get(1m), msg);
+                assertEq(0, slow.arrived.size(), msg);
+            }
+        }
+    }
+
+    #! For the host's code, io_timeout_secs of the action replaces the limit of the module, also if it is longer
+    ownLimitTest() {
+        TypeScriptActionInterface::setCallTimeout(2s);
+        on_exit TypeScriptActionInterface::setCallTimeout(TypeScriptActionInterface::DefaultCallTimeout);
+        hash<auto> error = {};
+        try {
+            callOnce("own-limit", "host", SlowApp);
+        } catch (hash<ExceptionInfo> ex) {
+            error = {"err": ex.err, "desc": ex.desc, "arg": ex.arg};
+        }
+        assertEq("REQUEST-TIMEOUT-ERROR", error.err, error.desc);
+        assertEq({"timeout_ms": 4000, "may_have_completed": True}, error.arg);
+        assertEq("POST", slow.arrived.get(1m));
+        assertTrue(slow.gone.get(1m));
+        # it is that of the converter as well
+        assertEq(1000, callOnce("own-limit-converter").limit);
+    }
+
+    #! The caller knows its own cancellation by the argument, and the error does not tell of the time limit
+    slowScopeTest() {
+        Queue scopes();
+        Queue q();
+        background sub () {
+            CancellationScope scope();
+            scopes.push(scope);
+            hash<auto> rv = {};
+            try {
+                callOnce("plain", "host", SlowApp);
+            } catch (hash<ExceptionInfo> ex) {
+                rv = {"err": ex.err, "desc": ex.desc, "own": scope.isOwn(ex)};
+            }
+            scope.release();
+            q.push(rv);
+        }();
+        CancellationScope scope = scopes.get(Guard);
+        assertEq("POST", getWithin(slow.arrived, 2m, "the request did not arrive within 2 minutes"));
+        scope.cancel("the caller has no more time");
+        hash<auto> rv = getWithin(q, 1m, "the cancelled call did not end within a minute");
+        assertEq({"err": "THREAD-CANCELLED", "own": True}, rv - "desc", rv.desc);
+        assertNRegex("time limit", rv.desc);
+        assertTrue(slow.gone.get(1m));
+    }
+
     startTest() {
         JavaScriptProgramProxy::setStartupTimeout(5m);
         assertTrue(TypeScriptActionInterface::startServer());
@@ -509,6 +703,7 @@ class ConvertedAnswerTest inherits QUnit::Test {
         hash<CallResult> r = call("request");
         assertEq(0, r.requests, r.ex.err + ": " + r.ex.desc);
         assertNeq(ConversionError, r.ex.err);
+        assertTrue(r.ex.arg.may_have_completed === False, sprintf("%y", r.ex.arg));
         # a request that only reads is repeated
         r = call("read");
         assertEq((MaxCalls, MaxCalls), (r.requests, r.calls), r.ex.err + ": " + r.ex.desc);

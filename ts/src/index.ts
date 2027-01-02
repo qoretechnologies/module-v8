@@ -1,2 +1,2 @@
 export { qtester } from './qtests/QTester';
-export { actionsCatalogue } from './ActionsCatalogue';
+export { actionsCatalogue, CATALOGUE_PROTOCOL_VERSION } from './ActionsCatalogue';

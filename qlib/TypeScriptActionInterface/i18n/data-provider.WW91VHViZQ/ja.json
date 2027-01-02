@@ -360,8 +360,8 @@
           "message": "動画を追加するプレイリストのID"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cGxheWxpc3RJZA.desc": {
-          "source": "The unique identifier of the YouTube playlist where the video will be added",
-          "message": "動画を追加するYouTubeプレイリストの一意の識別子"
+          "source": "The unique identifier of the YouTube playlist where the video will be added. The list of choices has at most the first 1000 playlists; for another one, type its ID. Check it: a wrong ID can hit another playlist",
+          "message": "動画を追加するYouTubeプレイリストの一意の識別子。選択肢に表示されるのは最初の 1000 件までのプレイリストです。それ以外は ID を入力してください。ID を確認してください。誤った ID は別のプレイリストに影響することがあります"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.display_name": {
           "source": "Video ID",
@@ -372,8 +372,8 @@
           "message": "プレイリストに追加する動画のID"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to be added to the playlist",
-          "message": "プレイリストに追加するYouTube動画の一意の識別子"
+          "source": "The unique identifier of the YouTube video to be added to the playlist. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "プレイリストに追加するYouTube動画の一意の識別子。選択肢に表示されるのは最初の 1000 件までの動画です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の動画に影響することがあります"
         },
         "app.WW91VHViZQ.action.YWRkX3ZpZGVvX3RvX3BsYXlsaXN0.option.cG9zaXRpb24.display_name": {
           "source": "Position",
@@ -940,8 +940,8 @@
           "message": "アナリティクスを取得するチャンネル"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.Y2hhbm5lbA.desc": {
-          "source": "The YouTube channel ID to retrieve analytics data for",
-          "message": "アナリティクスデータを取得するYouTubeチャンネルID"
+          "source": "The YouTube channel ID to retrieve analytics data for. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "アナリティクスデータを取得するYouTubeチャンネルID。選択肢に表示されるのは最初の 1000 件までのチャンネルです。それ以外は ID を入力してください"
         },
         "app.WW91VHViZQ.action.Z2V0X3JlcG9ydA.option.bWF4UmVzdWx0cw.display_name": {
           "source": "Maximum results",
@@ -1060,8 +1060,8 @@
           "message": "コメントを取得する動画のID"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.dmlkZW9JZA.desc": {
-          "source": "The unique identifier of the YouTube video to retrieve comments from",
-          "message": "コメントを取得するYouTube動画の一意の識別子"
+          "source": "The unique identifier of the YouTube video to retrieve comments from. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "コメントを取得するYouTube動画の一意の識別子。選択肢に表示されるのは最初の 1000 件までの動画です。それ以外は ID を入力してください"
         },
         "app.WW91VHViZQ.action.bGlzdF92aWRlb19jb21tZW50cw.option.b3JkZXI.display_name": {
           "source": "Sort order",
@@ -1244,8 +1244,8 @@
           "message": "更新する動画"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.dmlkZW8.desc": {
-          "source": "The YouTube video to update",
-          "message": "更新するYouTube動画"
+          "source": "The YouTube video to update. The list of choices has at most the first 1000 videos; for another one, type its ID. Check it: a wrong ID can hit another video",
+          "message": "更新するYouTube動画。選択肢に表示されるのは最初の 1000 件までの動画です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の動画に影響することがあります"
         },
         "app.WW91VHViZQ.action.dXBkYXRlX3ZpZGVvX2RldGFpbHM.option.Y2F0ZWdvcnk.display_name": {
           "source": "Category",
@@ -1592,8 +1592,8 @@
           "message": "コメントを監視するYouTube動画"
         },
         "app.WW91VHViZQ.action.bmV3X3ZpZGVvX2NvbW1lbnQ.option.dmlkZW8.desc": {
-          "source": "Select the YouTube video to monitor for new comments",
-          "message": "新しいコメントを監視するYouTube動画を選択します"
+          "source": "Select the YouTube video to monitor for new comments. The list of choices has at most the first 1000 videos; for another one, type its ID",
+          "message": "新しいコメントを監視するYouTube動画を選択します。選択肢に表示されるのは最初の 1000 件までの動画です。それ以外は ID を入力してください"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.display_name": {
           "source": "New channel video",
@@ -1616,8 +1616,8 @@
           "message": "監視するYouTubeチャンネル"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbA.desc": {
-          "source": "Select the YouTube channel to monitor for new video uploads",
-          "message": "新しい動画のアップロードを監視するYouTubeチャンネルを選択します"
+          "source": "Select the YouTube channel to monitor for new video uploads. The list of choices has at most the first 1000 channels; for another one, type its ID",
+          "message": "新しい動画のアップロードを監視するYouTubeチャンネルを選択します。選択肢に表示されるのは最初の 1000 件までのチャンネルです。それ以外は ID を入力してください"
         },
         "app.WW91VHViZQ.action.bmV3X2NoYW5uZWxfdmlkZW8.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",
@@ -1676,8 +1676,8 @@
           "message": "ライブ配信を監視するYouTubeチャンネル"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbA.desc": {
-          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams.",
-          "message": "オプションで特定のチャンネルによってライブ配信を絞り込みます。すべてのライブ配信を監視する場合は空のままにします。"
+          "source": "Optionally filter livestreams by a specific channel. Leave empty to monitor all livestreams. The list of choices has at most the first 1000 channels; for another one, type its ID.",
+          "message": "オプションで特定のチャンネルによってライブ配信を絞り込みます。すべてのライブ配信を監視する場合は空のままにします。選択肢に表示されるのは最初の 1000 件までのチャンネルです。それ以外は ID を入力してください。"
         },
         "app.WW91VHViZQ.action.bmV3X2xpdmVzdHJlYW0.option.Y2hhbm5lbF91cmw.display_name": {
           "source": "Channel URL",

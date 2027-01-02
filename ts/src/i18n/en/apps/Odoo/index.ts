@@ -125,7 +125,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               state_id: {
                 displayName: 'State',
                 shortDesc: 'State or province',
-                longDesc: 'State, province, or region within the country.',
+                longDesc:
+                  'State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.',
               },
             },
           },
@@ -170,7 +171,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Assigned user',
                 shortDesc: 'User responsible for this partner',
-                longDesc: 'Odoo user responsible for managing this partner.',
+                longDesc:
+                  'Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
             },
           },
@@ -178,7 +180,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         category_ids: {
           displayName: 'Categories',
           shortDesc: 'Partner categories or tags',
-          longDesc: 'Categories or tags to classify and organize partners.',
+          longDesc:
+            'Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.',
         },
         active: {
           displayName: 'Active',
@@ -329,7 +332,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               state_id: {
                 displayName: 'State',
                 shortDesc: 'State or province',
-                longDesc: 'State, province, or region within the country.',
+                longDesc:
+                  'State, province, or region within the country. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.',
               },
             },
           },
@@ -374,7 +378,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Assigned user',
                 shortDesc: 'User responsible for this partner',
-                longDesc: 'Odoo user responsible for managing this partner.',
+                longDesc:
+                  'Odoo user responsible for managing this partner. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
             },
           },
@@ -382,7 +387,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         category_ids: {
           displayName: 'Categories',
           shortDesc: 'Partner categories or tags',
-          longDesc: 'Categories or tags to classify and organize partners.',
+          longDesc:
+            'Categories or tags to classify and organize partners. The list of choices has at most the first 1000 categories; for another one, type its ID. Check it: a wrong ID can hit another category.',
         },
         active: {
           displayName: 'Active',
@@ -576,7 +582,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
                 displayName: 'State',
                 shortDesc: 'State/Province ID (use state record ID)',
                 longDesc:
-                  'The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance.',
+                  'The ID of the state or province record in Odoo. Use the appropriate state ID from your Odoo instance. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.',
               },
             },
           },
@@ -591,7 +597,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Salesperson',
                 shortDesc: 'ID of the assigned salesperson',
-                longDesc: 'The ID of the user who is assigned as the salesperson for this lead.',
+                longDesc:
+                  'The ID of the user who is assigned as the salesperson for this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
               team_id: {
                 displayName: 'Sales team',
@@ -633,7 +640,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               campaign_id: {
                 displayName: 'Campaign',
                 shortDesc: 'ID of the marketing campaign',
-                longDesc: 'The ID of the marketing campaign that generated this lead.',
+                longDesc:
+                  'The ID of the marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.',
               },
               medium_id: {
                 displayName: 'Medium',
@@ -644,7 +652,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               source_id: {
                 displayName: 'Source',
                 shortDesc: 'ID of the lead source',
-                longDesc: 'The ID of the specific source that generated this lead.',
+                longDesc:
+                  'The ID of the specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.',
               },
               referred: {
                 displayName: 'Referred by',
@@ -698,7 +707,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Tags',
           shortDesc: 'List of tag IDs to associate with the lead',
           longDesc:
-            'A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads.',
+            'A list of tag IDs to categorize and organize this lead. Tags help with filtering and grouping leads. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.',
         },
         partner_id: {
           displayName: 'Customer',
@@ -1143,7 +1152,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               state_id: {
                 displayName: 'State',
                 shortDesc: 'State/province selection',
-                longDesc: 'The state or province of the contact address.',
+                longDesc:
+                  'The state or province of the contact address. The list of choices has at most the first 1000 states; for another one, type its ID. Check it: a wrong ID can hit another state.',
               },
             },
           },
@@ -1158,7 +1168,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               user_id: {
                 displayName: 'Salesperson',
                 shortDesc: 'Assigned salesperson',
-                longDesc: 'The salesperson assigned to this lead.',
+                longDesc:
+                  'The salesperson assigned to this lead. The list of choices has at most the first 1000 users; for another one, type its ID. Check it: a wrong ID can hit another user.',
               },
               team_id: {
                 displayName: 'Sales team',
@@ -1198,7 +1209,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               campaign_id: {
                 displayName: 'Campaign',
                 shortDesc: 'Marketing campaign',
-                longDesc: 'The marketing campaign that generated this lead.',
+                longDesc:
+                  'The marketing campaign that generated this lead. The list of choices has at most the first 1000 campaigns; for another one, type its ID. Check it: a wrong ID can hit another campaign.',
               },
               medium_id: {
                 displayName: 'Medium',
@@ -1208,7 +1220,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
               source_id: {
                 displayName: 'Source',
                 shortDesc: 'Marketing source',
-                longDesc: 'The specific source that generated this lead.',
+                longDesc:
+                  'The specific source that generated this lead. The list of choices has at most the first 1000 sources; for another one, type its ID. Check it: a wrong ID can hit another source.',
               },
               referred: {
                 displayName: 'Referred by',
@@ -1255,7 +1268,8 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
         tag_ids: {
           displayName: 'Tags',
           shortDesc: 'Tags to categorize the lead',
-          longDesc: 'List of tags to help categorize and organize this lead.',
+          longDesc:
+            'List of tags to help categorize and organize this lead. The list of choices has at most the first 1000 tags; for another one, type its ID. Check it: a wrong ID can hit another tag.',
         },
         partner_id: {
           displayName: 'Partner',
@@ -1811,7 +1825,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Location',
           shortDesc: 'Only the stock in this location',
           longDesc:
-            'Returns only the stock in this location, as "WH/Stock". Leave it empty for all internal locations.',
+            'Returns only the stock in this location, as "WH/Stock". Leave it empty for all internal locations. The list of choices has at most the first 1000 locations; for another one, type its ID.',
         },
         include_sublocations: {
           displayName: 'Include sublocations',
@@ -1971,7 +1985,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Salesperson',
           shortDesc: 'Filter by assigned salesperson',
           longDesc:
-            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.',
+            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.',
         },
         stage_id: {
           displayName: 'Stage',
@@ -1988,7 +2002,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Tags',
           shortDesc: 'Filter by tags',
           longDesc:
-            'Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.',
+            'Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.',
         },
       },
     },
@@ -2016,7 +2030,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Salesperson',
           shortDesc: 'Filter by assigned salesperson',
           longDesc:
-            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users.',
+            'Only trigger for leads assigned to the specified salesperson. Leave empty to monitor all users. The list of choices has at most the first 1000 users; for another one, type its ID.',
         },
         stage_id: {
           displayName: 'Stage',
@@ -2033,7 +2047,7 @@ With an API key, the connection uses Odoo's JSON-2 API, and the username and pas
           displayName: 'Tags',
           shortDesc: 'Filter by tags',
           longDesc:
-            'Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags.',
+            'Only trigger for leads that have any of the specified tags. Leave empty to monitor all leads regardless of tags. The list of choices has at most the first 1000 tags; for another one, type its ID.',
         },
       },
     },

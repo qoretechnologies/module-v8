@@ -4,6 +4,8 @@ import { CLICKUP_APP_NAME, ClickUpError } from '../constants';
 import { clickUpClient } from '../client';
 import { getClickUpDocumentIdAllowedValues } from '../helpers/get-document-id-allowed-values';
 import { getClickUpWorkspaceIdAllowedValues } from '../helpers/get-workspace-id-allowed-values';
+import { typedId } from '../helpers/typed-id';
+import { apiPath } from '../../../global/helpers/path-id';
 
 const options = {
   workspace: {
@@ -16,6 +18,7 @@ const options = {
   document: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getClickUpDocumentIdAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -33,8 +36,13 @@ const getDocument = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: ClickUpError,
     });
 
+    const documentId = typedId(document, 'document');
+
     try {
-      return await clickUpClient.get(clickUpClient.v3(`workspaces/${workspace}/docs/${document}`), { token });
+      return await clickUpClient.get(
+        clickUpClient.v3(apiPath`workspaces/${workspace}/docs/${documentId}`),
+        { token }
+      );
     } catch (error) {
       throw new ClickUpError(`Failed to get document: ${error}`);
     }

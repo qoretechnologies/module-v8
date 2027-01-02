@@ -2,7 +2,7 @@ import { youtube_v3 } from '@googleapis/youtube';
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { pick, pickBy } from 'lodash';
 import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 import { YOUTUBE_APP_NAME, YouTubeError } from '../constants';
 import { createYouTubeClient } from '../helpers/constants';
 import { getYouTubeCategoryAllowedValues } from '../helpers/get-category-allowed-values';
@@ -48,6 +48,7 @@ const options = {
   video: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: getYouTubeUserVideosAllowedValues,
   },
   category: {
@@ -87,14 +88,14 @@ const updateVideoDetails = QoreAppCreator.createLocalizedAction<typeof options>(
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, video } = getQoreContextRequiredValues({
+    const { token, video: givenVideo } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       connectionFields: ['token'],
       optionFields: ['video'],
       ErrorClass: YouTubeError,
     });
 
-    checkPathId(video, 'video', YouTubeError);
+    const video = idText(givenVideo, 'video', YouTubeError);
 
     const client = createYouTubeClient(token);
     const { forKids, description, tags, category, privacy, title } = obj || {};

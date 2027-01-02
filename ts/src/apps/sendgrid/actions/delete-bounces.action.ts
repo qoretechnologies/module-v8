@@ -8,6 +8,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridBounceAllowedValues } from '../helpers/get-bounce-allowed-values';
+import { idText } from '../../../global/helpers/path-id';
 
 const action = 'delete_bounces';
 
@@ -23,6 +24,7 @@ const options = {
       element_type: 'string',
     },
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getSendGridBounceAllowedValues,
   },
 } satisfies TQoreOptions;
@@ -68,14 +70,16 @@ const deleteSendGridBounces = QoreAppCreator.createLocalizedAction<typeof option
       );
     }
 
+    const addresses = (emails || []).map((email) => idText(email, 'emails', SendGridError));
+
     try {
       const requestBody: { delete_all?: boolean; emails?: string[] } = {};
 
       if (deleteAll) {
         requestBody.delete_all = true;
-      } else if (emails && emails.length > 0) {
+      } else {
         requestBody.delete_all = false;
-        requestBody.emails = emails;
+        requestBody.emails = addresses;
       }
 
       await client.request({
@@ -86,7 +90,7 @@ const deleteSendGridBounces = QoreAppCreator.createLocalizedAction<typeof option
 
       return {
         success: true,
-        deletedEmails: deleteAll ? [] : emails || [],
+        deletedEmails: addresses,
         deleteAll: deleteAll || false,
       };
     } catch (error) {

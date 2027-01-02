@@ -452,8 +452,8 @@
           "message": "Tags to add"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist."
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "Tags to add to the conversation"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting."
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "Filter by tag"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "Only return conversations with this tag. You can specify multiple tags separated by commas."
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name."
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "The customer company or organization"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "The company or organization the customer belongs to."
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization."
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "Filter by tag IDs"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Comma-separated list of tag IDs to filter the report by."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "Filter by tag IDs"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "Comma-separated list of tag IDs to filter the report by."
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID."
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",

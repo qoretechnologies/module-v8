@@ -7,6 +7,8 @@ import { asanaTaskEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { asanaClient } from '../client';
+import { apiPath, checkPathId, idText } from '../../../global/helpers/path-id';
+import { AsanaError } from '../helpers/record-based/constants';
 
 const asanaTaskCompletedTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ASANA_APP_NAME,
@@ -23,6 +25,7 @@ const asanaTaskCompletedTrigger = QoreAppCreator.createLocalizedTrigger({
       type: 'string',
       required: true,
       depends_on: ['workspace'],
+      allowed_values_creatable: true,
       get_allowed_values: getAsanaWorkspaceProjectIdAllowedValues,
     },
   },
@@ -38,6 +41,8 @@ const asanaTaskCompletedTrigger = QoreAppCreator.createLocalizedTrigger({
       throw new Error('Project is required to register New Completed Task Asana webhook');
     }
 
+    const resource = idText(project, 'project', AsanaError);
+
     const { data } = await QorusRequest.post<any>(
       {
         headers: {
@@ -45,7 +50,7 @@ const asanaTaskCompletedTrigger = QoreAppCreator.createLocalizedTrigger({
         },
         data: {
           data: {
-            resource: project,
+            resource,
             target: url,
             filters: [
               {
@@ -151,11 +156,20 @@ const asanaTaskCompletedTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
+    checkPathId(projectId, 'project', AsanaError);
+
     try {
       const [userResult, projectResult, tasksResult] = await Promise.allSettled([
         asanaClient.get('users/me', { token, objectPath: 'data' }),
-        asanaClient.get(`projects/${projectId}`, { token, objectPath: 'data' }),
-        asanaClient.get(`projects/${projectId}/tasks`, { token, objectPath: 'data', params: { limit: '1', opt_fields: 'gid,name,resource_subtype,notes,due_on,completed,assignee' } }),
+        asanaClient.get(apiPath`projects/${projectId}`, { token, objectPath: 'data' }),
+        asanaClient.get(apiPath`projects/${projectId}/tasks`, {
+          token,
+          objectPath: 'data',
+          params: {
+            limit: '1',
+            opt_fields: 'gid,name,resource_subtype,notes,due_on,completed,assignee',
+          },
+        }),
       ]);
 
       const event = { ...mockData };

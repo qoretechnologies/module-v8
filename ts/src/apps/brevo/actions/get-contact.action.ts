@@ -10,6 +10,7 @@ import { BREVO_APP_NAME, BrevoError, extractBrevoError } from '../constants';
 import { createBrevoClient } from '../helpers/constants';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoContactAttributesResponseType } from '../helpers/get-contacts-dynamic-response-type';
+import { typedId } from '../helpers/typed-id';
 
 const action = 'get_contact';
 
@@ -112,6 +113,7 @@ const options = {
   identifier: {
     type: 'string',
     required: true,
+    allowed_values_creatable: true,
     get_allowed_values: async (context) => {
       const allowedValues = await getBrevoContactAllowedValues(context);
 
@@ -134,11 +136,12 @@ const getContact = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: BrevoError,
     });
+    const checkedIdentifier = typedId(identifier, 'identifier');
 
     const client = createBrevoClient(token);
 
     try {
-      const response = await client.contactsClient.getContactInfo(identifier);
+      const response = await client.contactsClient.getContactInfo(checkedIdentifier);
 
       return response.body;
     } catch (error) {

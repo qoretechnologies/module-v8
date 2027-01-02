@@ -2899,10 +2899,18 @@ int QoreV8Program::saveQoreReferenceDefault(const QoreValue& rv, ExceptionSink& 
 
 int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryCatch) const {
     if (tryCatch.HasCaught()) {
+        // a termination has no value to convert; an error that was raised before is the more exact one
+        if (tryCatch.HasTerminated()) {
+            if (!*xsink) {
+                xsink->raiseException("JAVASCRIPT-EXCEPTION", terminated.load()
+                    ? "The JavaScriptProgram was terminated while its code was running"
+                    : "The JavaScript code was ended before it returned");
+            }
+            return -1;
+        }
         // the conversion of an exception can run JavaScript code in each step: toString(), the getters of the properties
-        // and that of the stack; a termination that was caught has no value and runs none
-        const bool runs_code = !tryCatch.HasTerminated();
-        if (runs_code && raiseTerminated(xsink)) {
+        // and that of the stack
+        if (raiseTerminated(xsink)) {
             return -1;
         }
         v8::Local<v8::Value> ex = tryCatch.Exception();
@@ -2928,7 +2936,7 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
                 }
             }
         }
-        if (runs_code && raiseTerminated(xsink)) {
+        if (raiseTerminated(xsink)) {
             return -1;
         }
         if (!desc) {
@@ -2950,7 +2958,7 @@ int QoreV8Program::checkException(ExceptionSink* xsink, const v8::TryCatch& tryC
         } else {
             arg = const_cast<QoreV8Program*>(this)->getQoreValue(xsink, ex);
         }
-        if (runs_code && raiseTerminated(xsink)) {
+        if (raiseTerminated(xsink)) {
             return -1;
         }
 

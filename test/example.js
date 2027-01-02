@@ -594,7 +594,8 @@ exports.actionsCatalogue = {
             },
             /** the time limit in seconds for a call of "api_function" and the action's other functions (except
                 an event function, which has no limit); a call that has not completed when the limit is reached
-                fails (default if not present: the module's call time limit, 30 minutes unless set with
+                fails; for an action with "openapi_path", it is also the limit of the action's request, unless a
+                tenant makes it (default if not present: the module's call time limit, 30 minutes unless set with
                 TypeScriptActionInterface::setCallTimeout() or QORE_TYPESCRIPT_CALL_TIMEOUT_SECS)
             */
             "io_timeout_secs": 30,
@@ -1103,11 +1104,20 @@ exports.actionsCatalogue = {
             "webhook_deregister": async function(ctx, url, reginfo) {
                 // this function should deregister the webhook with the server
             },
+            // webhook_find?: async function(ctx?: object, url: string): object
+            /** Called once after "webhook_register()" failed, as the service can have the webhook all the same; returns
+                what "webhook_register()" would have returned for the only webhook with exactly this URL, or nothing;
+                the result is given to "webhook_deregister()"
+            */
             // webhook_event_loc?: string -> the location of the webhook event data in dot notation
             // webhook_echo_header?: string -> the name of any header in the input request that should be echoed in
             // the response
             // webhook_echo_body_keys?: string[] -> the name of any key in the input request body that should be echoed
             // in the response
+            // webhook_single?: boolean -> true if the service keeps only one webhook for an account, so that a new one
+            // replaces it and a removal removes it: when the connection of the trigger is updated, the former webhook
+            // is deregistered before the new one is registered, and events between these steps are lost; for other
+            // services, the new one is registered first
             // event_info: object
             /** The description of the event that the action will generate with the following keys
                 - id: *string -> the event code for the event; if not present will default to "event"

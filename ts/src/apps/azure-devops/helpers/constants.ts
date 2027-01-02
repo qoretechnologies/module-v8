@@ -23,6 +23,10 @@ class AzureDevOpsClient extends AzureDevOps.WebApi {
     return this.prepare(await super.getWorkItemTrackingApi(...args));
   }
 
+  /**
+   * Only the client for JSON (api.rest) follows redirects.  The one for the content of files (api.http) does not: a new
+   * action that downloads an attachment gets the redirect itself as its answer, and has to follow it by the same rule.
+   */
   private prepare<T extends { rest: AzureDevOps.WebApi['rest'] }>(api: T): T {
     followRedirects(api.rest.client);
 

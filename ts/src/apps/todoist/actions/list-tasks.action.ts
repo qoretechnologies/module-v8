@@ -37,6 +37,7 @@ const options = {
   section_id: {
     type: 'string',
     required: false,
+    allowed_values_creatable: true,
     get_allowed_values: getTodoistSectionAllowedValues,
   },
   label: {
@@ -60,6 +61,7 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
 
     const { cursor, limit = 50, ids, section_id, project_id, label } = obj || {};
     const checkedProjectId = project_id ? typedId(project_id, 'project_id') : undefined;
+    const checkedSectionId = section_id ? typedId(section_id, 'section_id') : undefined;
     const checkedIds = ids?.length ? ids.map((id) => typedId(id, 'ids')).join(',') : undefined;
 
     try {
@@ -74,7 +76,7 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
           ...(checkedIds && { ids: checkedIds }),
           ...(label && { label }),
           ...(cursor && { cursor }),
-          ...(section_id && { section_id }),
+          ...(checkedSectionId && { section_id: checkedSectionId }),
           ...(checkedProjectId && { project_id: checkedProjectId }),
         },
         token,

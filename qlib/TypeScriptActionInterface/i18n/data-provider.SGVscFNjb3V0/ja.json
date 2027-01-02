@@ -452,8 +452,8 @@
           "message": "追加するタグ"
         },
         "app.SGVscFNjb3V0.action.YWRkX3RhZ3M.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist.",
-          "message": "会話に追加するタグ名のリストです。タグは大文字と小文字を区別せず、まだ存在しない場合は作成されます。"
+          "source": "A list of tag names to add to the conversation. Tags are case-insensitive and will be created if they do not already exist. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "会話に追加するタグ名のリストです。タグは大文字と小文字を区別せず、まだ存在しない場合は作成されます。選択肢に表示されるのは最初の 500 件までのタグです。それ以外はタグ名を入力してください。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.display_name": {
           "source": "Create conversation",
@@ -628,8 +628,8 @@
           "message": "会話に追加するタグ"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.dGFncw.desc": {
-          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting.",
-          "message": "会話に追加するタグ名のリストです。タグは、フィルタリングやレポート作成を容易にするために会話を整理・分類するのに役立ちます。"
+          "source": "A list of tag names to add to the conversation. Tags help organize and categorize conversations for easier filtering and reporting. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "会話に追加するタグ名のリストです。タグは、フィルタリングやレポート作成を容易にするために会話を整理・分類するのに役立ちます。選択肢に表示されるのは最初の 500 件までのタグです。それ以外はタグ名を入力してください。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2NvbnZlcnNhdGlvbg.option.YXV0b1JlcGx5.display_name": {
           "source": "Auto reply",
@@ -772,8 +772,8 @@
           "message": "タグで絞り込み"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.dGFn.desc": {
-          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas.",
-          "message": "このタグが付いた会話のみを返します。カンマで区切って複数のタグを指定できます。"
+          "source": "Only return conversations with this tag. You can specify multiple tags separated by commas. The list of choices has at most the first 500 tags; for another one, type its name.",
+          "message": "このタグが付いた会話のみを返します。カンマで区切って複数のタグを指定できます。選択肢に表示されるのは最初の 500 件までのタグです。それ以外はタグ名を入力してください。"
         },
         "app.SGVscFNjb3V0.action.bGlzdF9jb252ZXJzYXRpb25z.option.bW9kaWZpZWRTaW5jZQ.display_name": {
           "source": "Modified since",
@@ -1112,8 +1112,8 @@
           "message": "顧客の会社または組織"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.b3JnYW5pemF0aW9uSWQ.desc": {
-          "source": "The company or organization the customer belongs to.",
-          "message": "顧客が所属する会社または組織。"
+          "source": "The company or organization the customer belongs to. The list of choices has at most the first 500 organizations; for another one, type its ID. Check it: a wrong ID can hit another organization.",
+          "message": "顧客が所属する会社または組織。選択肢に表示されるのは最初の 500 件までの組織です。それ以外は ID を入力してください。ID を確認してください。誤った ID は別の組織に影響することがあります。"
         },
         "app.SGVscFNjb3V0.action.Y3JlYXRlX2N1c3RvbWVy.option.bG9jYXRpb24.display_name": {
           "source": "Location",
@@ -1628,8 +1628,8 @@
           "message": "タグIDでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "レポートをフィルタリングするためのカンマ区切りのタグIDリストです。"
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "レポートをフィルタリングするためのカンマ区切りのタグIDリストです。選択肢に表示されるのは最初の 500 件までのタグです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2NvbXBhbnlfcmVwb3J0.option.dHlwZXM.display_name": {
           "source": "Types",
@@ -1748,8 +1748,8 @@
           "message": "タグIDでフィルタリング"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.dGFncw.desc": {
-          "source": "Comma-separated list of tag IDs to filter the report by.",
-          "message": "レポートをフィルタリングするためのカンマ区切りのタグIDリストです。"
+          "source": "Comma-separated list of tag IDs to filter the report by. The list of choices has at most the first 500 tags; for another one, type its ID.",
+          "message": "レポートをフィルタリングするためのカンマ区切りのタグIDリストです。選択肢に表示されるのは最初の 500 件までのタグです。それ以外は ID を入力してください。"
         },
         "app.SGVscFNjb3V0.action.Z2V0X2VtYWlsX3JlcG9ydA.option.Zm9sZGVycw.display_name": {
           "source": "Folders",

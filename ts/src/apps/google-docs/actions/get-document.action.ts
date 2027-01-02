@@ -9,7 +9,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { createGoogleDriveClient } from '../../google-drive/helpers/constants';
 import { GOOGLE_DOCS_APP_NAME, GoogleDocsError } from '../constants';
 import { getGoogleDocsDocumentIdAllowedValues } from '../helpers/get-document-id-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   document_id: {
@@ -180,13 +180,13 @@ export const getDocumentById = QoreAppCreator.createLocalizedAction<typeof optio
   options,
   response_type,
   api_function: async (data, _opts, context) => {
-    const { token, document_id } = getQoreContextRequiredValues({
+    const { token, document_id: givenDocumentId } = getQoreContextRequiredValues({
       context: { ...context, opts: data },
       optionFields: ['document_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleDocsError,
     });
-    checkPathId(document_id, 'document_id', GoogleDocsError);
+    const document_id = idText(givenDocumentId, 'document_id', GoogleDocsError);
 
     try {
       const driveClient = createGoogleDriveClient(token);

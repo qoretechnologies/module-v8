@@ -6,7 +6,7 @@ import { getBrevoDealAllowedValues } from '../helpers/get-deal-allowed-values';
 import { getBrevoDealAttributeOptionsTypeWithAllowedValues } from '../helpers/get-deal-attributes-allowed-values';
 import { getBrevoContactAllowedValues } from '../helpers/get-contact-allowed-values';
 import { getBrevoCompanyAllowedValues } from '../helpers/get-company-allowed-values';
-import { optionalTypedIds, typedId } from '../helpers/typed-id';
+import { optionalNumbers, optionalTypedIds, typedId } from '../helpers/typed-id';
 
 const action = 'update_deal';
 
@@ -32,6 +32,7 @@ const options = {
       type: 'list',
       element_type: 'number',
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getBrevoContactAllowedValues,
     required: false,
   },
@@ -63,6 +64,7 @@ const updateDeal = QoreAppCreator.createLocalizedAction<typeof options>({
     const checkedDealId = typedId(dealId, 'dealId');
     const checkedLinkedCompaniesIds = optionalTypedIds(linkedCompaniesIds, 'linkedCompaniesIds');
 
+    const checkedLinkedContactsIds = optionalNumbers(linkedContactsIds, 'linkedContactsIds');
     const client = createBrevoClient(token);
 
     try {
@@ -71,7 +73,7 @@ const updateDeal = QoreAppCreator.createLocalizedAction<typeof options>({
         ...(attributes && Object.keys(attributes).length > 0 && { attributes }),
       };
       const linkBody = {
-        ...(linkedContactsIds?.length && { linkContactIds: linkedContactsIds }),
+        ...(checkedLinkedContactsIds?.length && { linkContactIds: checkedLinkedContactsIds }),
         ...(checkedLinkedCompaniesIds?.length && {
           linkCompanyIds: checkedLinkedCompaniesIds,
         }),

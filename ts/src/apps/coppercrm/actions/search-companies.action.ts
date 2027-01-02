@@ -75,6 +75,7 @@ const options = {
       type: 'list',
       element_type: { type: 'number' },
     },
+    element_allowed_values_creatable: true,
     get_element_allowed_values: getCopperCrmUserAllowedValues,
   },
   contact_type_ids: {
@@ -162,7 +163,7 @@ const SearchCompanies = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: CopperCrmError,
     });
 
-    const formattedObj = withTypedIds<Record<string, any>>({ ...obj }, ['ids']);
+    const formattedObj = withTypedIds<Record<string, any>>({ ...obj }, ['ids', 'assignee_ids']);
 
     dateFields.forEach((field) => {
       const value = formattedObj[field];

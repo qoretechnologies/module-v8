@@ -63,6 +63,21 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
         */
         const ChildEndTimeout = 60s;
 
+        #! The least time that the master listener waits for the complete first message of a connection
+        /** It waits for the startup timeout if that is longer (see setStartupTimeout()).  Other connections do not
+            wait meanwhile
+        */
+        const FirstMessageTimeout = 60s;
+
+        #! The greatest size of the first message of a connection in bytes
+        /** The message has the type, the key of the proxy, the PID of the child and, for an event connection, the
+            number of the event source: little more than 100 bytes
+        */
+        const MaxFirstMessageSize = 4096;
+
+        #! The most connections whose first message the master listener waits for at the same time
+        const MaxFirstMessages = 256;
+
         #! The types of the functions of an app that only read or compute a value (see AsyncCallInfo)
         /** A call of such a function is sent again when its child process ended before it answered.  Any other call,
             such as that of an action, a webhook registration, a transaction or a function that runs after a login, can
@@ -79,6 +94,7 @@ public class JavaScriptProgramProxy inherits TypeScriptProxy {
             "get_dynamic_type": True,
             # the example and the format of an event's data
             "get_example_event_data": True,
+            "webhook_find": True,
             "format_event_data": True,
             # the tables of an app, their types and a search of their records
             "get_table_list": True,
@@ -2573,14 +2589,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
             }
         }
-        softlist<hash<SocketPollInfo>> poll_list = (sem_info_local, <SocketPollInfo>{
-            "events": SOCK_POLLIN,
-            "socket": master_sock,
-        });
+        # the connections whose first message is not complete, in the order of their arrival
+        list<FirstMessageReader> readers();
+        on_exit map $1.close(), readers;
         while (True) {
+            list<hash<SocketPollInfo>> ready;
             # setup polling
             try {
-                Socket::poll(poll_list, -1);
+                softlist<hash<SocketPollInfo>> poll_list = (sem_info_local, <SocketPollInfo>{
+                    "events": SOCK_POLLIN,
+                    "socket": master_sock,
+                });
+                map poll_list += $1.getPollInfo(), readers;
+                ready = Socket::poll(poll_list, FirstMessageReader::getPollTimeout(readers));
             } catch (hash<ExceptionInfo> ex) {
                 if (master_listener_stop) {
                     break;
@@ -2591,10 +2612,18 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             if (master_listener_stop) {
                 break;
             }
+            # what has arrived is read before another connection is accepted, as that can close the oldest silent one
+            readers = select readers, !readFirstMessage($1);
+            if (!(select ready, $1.socket == master_sock)) {
+                continue;
+            }
             timeout to = 1s;
             *Socket s0;
             try {
                 s0 = master_sock.accept(to);
+                if (s0) {
+                    TSAI::debug("Got connection from %y", s0.getPeerInfo());
+                }
             } catch (hash<ExceptionInfo> ex) {
                 if (master_listener_stop) {
                     break;
@@ -2603,92 +2632,145 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 continue;
             }
             if (s0) {
-                bool handed_off = False;
-                on_exit if (!handed_off) {
-                    try {
-                        s0.close();
-                    } catch () {
+                FirstMessageReader reader(s0, getFirstMessageTimeout());
+                if (!readFirstMessage(reader)) {
+                    # a message that has arrived since the other connections were read is not taken for a silent one
+                    int max = getMaxFirstMessages();
+                    if (readers.size() >= max) {
+                        readers = select readers, !readFirstMessage($1);
                     }
-                }
-                TSAI::debug("Got connection from %y", s0.getPeerInfo());
-                try {
-                    # first read message size
-                    int i = s0.recvi8(to);
-                    string yaml = s0.recv(i, to);
-                    auto v = parse_yaml(yaml);
-                    if (v.typeCode() != NT_HASH) {
-                        TSAI::error("Proxy connection: expecting type \"hash\"; got %y; closing", v.fullType());
-                        continue;
-                    }
-                    if (v.cmd.typeCode() != NT_STRING) {
-                        TSAI::error("Proxy connection: expecting \"cmd\" as a string; got %y; closing",
-                            v.cmd.fullType());
-                        continue;
-                    }
-                    # the proxies are not used here, except for an event connection: a proxy can be destroyed by
-                    # another thread at any time, but not while it is in the event proxy map, which keeps it alive
-                    if (v.cmd == CC_EVENT_START) {
-                        *JavaScriptProgramProxy proxy;
-                        {
-                            AutoLock al(global_lock);
-                            proxy = emap{v.pkey};
-                        }
-                        if (!proxy) {
-                            TSAI::error("Proxy connection: no proxy with an event source for the key of PID %y; "
-                                "known keys: %d; ignoring message: %y", v.pid, emap.size(),
-                                TypeScriptProxy::valueNames(v));
-                            continue;
-                        }
-                        # the reference taken here can be the last one of the proxy when this returns, so the
-                        # destructor can run in this thread (see removeProxy())
-                        handed_off = True;
-                        proxy.startEventListener(s0, v);
-                        continue;
-                    }
-                    if (v.cmd != CC_STARTED) {
-                        TSAI::error("Proxy connection: expecting \"cmd\" = %y; got %y instead; closing", CC_STARTED,
-                            v.cmd);
-                        continue;
-                    }
-                    # the command queue of the proxy
-                    *Queue q;
-                    {
-                        AutoLock al(global_lock);
-                        q = qmap{v.pkey};
-                    }
-                    if (!q) {
-                        TSAI::error("Proxy connection: invalid proxy key of PID %y; known keys: %d; ignoring "
-                            "message: %y", v.pid, qmap.size(), TypeScriptProxy::valueNames(v));
-                        continue;
-                    }
-                    TSAI::debug("Got message from proxy PID %d: %y", v.pid, TypeScriptProxy::valueNames(v));
-                    hash<auto> msg = {
-                        "cmd": CC_OK,
-                        "socket": s0,
-                        "pid": v.pid,
-                    };
-                    TSAI::info("Received startup confirmation message for proxy PID %d; sending notification on msg "
-                        "queue", v.pid);
-                    @debug {
-                        *code hhook = test_master_hold_cc_ok_hook;
-                        if (hhook) {
-                            *string action = hhook(v.pid, q, s0);
-                            if (action == "close") {
-                                continue;
-                            }
-                            if (action == "retain") {
-                                handed_off = True;
-                                continue;
-                            }
-                        }
-                    }
-                    handed_off = True;
-                    q.push(msg);
-                } catch (hash<ExceptionInfo> ex) {
-                    TSAI::error("Proxy connection: error processing request: %s", TSAI::getExceptionText(ex));
+                    readers = FirstMessageReader::makeRoom(readers, max);
+                    readers += reader;
                 }
             }
         }
+    }
+
+    #! Returns the time that the master listener waits for the first message of a connection that it accepts now
+    /** The startup timeout can be lowered later; a child that was started before then has the longer time
+    */
+    static private:internal date getFirstMessageTimeout() {
+        date rv = startup_timeout > FirstMessageTimeout ? startup_timeout : FirstMessageTimeout;
+        @debug {
+            *string ms = getenv("TS_PROXY_TEST_FIRST_MESSAGE_TIMEOUT_MS");
+            if (ms.val() && ms.toInt() > 0) {
+                rv = ms.toInt() * 1ms;
+            }
+        }
+        TSAI::debug("Waiting up to %y for the first message of the connection", rv);
+        return rv;
+    }
+
+    #! Returns the most connections whose first message is waited for
+    static private:internal int getMaxFirstMessages() {
+        int rv = MaxFirstMessages;
+        @debug {
+            *string max = getenv("TS_PROXY_TEST_MAX_FIRST_MESSAGES");
+            if (max.val() && max.toInt() > 0) {
+                rv = max.toInt();
+            }
+        }
+        return rv;
+    }
+
+    #! Reads what has arrived of the first message of a connection, without waiting, and handles the complete message
+    /** @param reader the connection
+
+        @return False if the rest of the message is waited for; True if the connection has been handled or closed
+    */
+    static private:internal bool readFirstMessage(FirstMessageReader reader) {
+        try {
+            # handleFirstMessage() closes the connection itself, unless it has given it to the proxy
+            bool complete = False;
+            on_error if (!complete) {
+                reader.close();
+            }
+            *string yaml = reader.read();
+            if (!exists yaml) {
+                return False;
+            }
+            auto v = parse_yaml(yaml);
+            complete = True;
+            handleFirstMessage(reader.sock, v);
+        } catch (hash<ExceptionInfo> ex) {
+            TSAI::error("Proxy connection: error processing request: %s", TSAI::getExceptionText(ex));
+        }
+        return True;
+    }
+
+    #! Gives a connection with its first message to its proxy, or closes it
+    static private:internal handleFirstMessage(Socket s0, auto v) {
+        bool handed_off = False;
+        on_exit if (!handed_off) {
+            try {
+                s0.close();
+            } catch () {
+            }
+        }
+        if (v.typeCode() != NT_HASH) {
+            TSAI::error("Proxy connection: expecting type \"hash\"; got %y; closing", v.fullType());
+            return;
+        }
+        if (v.cmd.typeCode() != NT_STRING) {
+            TSAI::error("Proxy connection: expecting \"cmd\" as a string; got %y; closing", v.cmd.fullType());
+            return;
+        }
+        # the proxies are not used here, except for an event connection: a proxy can be destroyed by another thread at
+        # any time, but not while it is in the event proxy map, which keeps it alive
+        if (v.cmd == CC_EVENT_START) {
+            *JavaScriptProgramProxy proxy;
+            {
+                AutoLock al(global_lock);
+                proxy = emap{v.pkey};
+            }
+            if (!proxy) {
+                TSAI::error("Proxy connection: no proxy with an event source for the key of PID %y; known keys: %d; "
+                    "ignoring message: %y", v.pid, emap.size(), TypeScriptProxy::valueNames(v));
+                return;
+            }
+            # the reference taken here can be the last one of the proxy when this returns, so the destructor can run in
+            # this thread (see removeProxy())
+            handed_off = True;
+            proxy.startEventListener(s0, v);
+            return;
+        }
+        if (v.cmd != CC_STARTED) {
+            TSAI::error("Proxy connection: expecting \"cmd\" = %y; got %y instead; closing", CC_STARTED, v.cmd);
+            return;
+        }
+        # the command queue of the proxy
+        *Queue q;
+        {
+            AutoLock al(global_lock);
+            q = qmap{v.pkey};
+        }
+        if (!q) {
+            TSAI::error("Proxy connection: invalid proxy key of PID %y; known keys: %d; ignoring message: %y", v.pid,
+                qmap.size(), TypeScriptProxy::valueNames(v));
+            return;
+        }
+        TSAI::debug("Got message from proxy PID %d: %y", v.pid, TypeScriptProxy::valueNames(v));
+        hash<auto> msg = {
+            "cmd": CC_OK,
+            "socket": s0,
+            "pid": v.pid,
+        };
+        TSAI::info("Received startup confirmation message for proxy PID %d; sending notification on msg queue", v.pid);
+        @debug {
+            *code hhook = test_master_hold_cc_ok_hook;
+            if (hhook) {
+                *string action = hhook(v.pid, q, s0);
+                if (action == "close") {
+                    return;
+                }
+                if (action == "retain") {
+                    handed_off = True;
+                    return;
+                }
+            }
+        }
+        handed_off = True;
+        q.push(msg);
     }
 
     #! Returns True if the object was made in a parent of this process, which was created with fork()
@@ -2896,6 +2978,17 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         }
     }
 
+    #! Calls reapUnreapedProcs(); in a thread that was stopped, children that cannot be reaped are kept without an error
+    static private:internal reapOlderProcs() {
+        try {
+            reapUnreapedProcs();
+        } catch () {
+            if (!TSAI::isStopped()) {
+                rethrow;
+            }
+        }
+    }
+
     #! Closes the command socket if it still belongs to the given child generation (strictly OUTSIDE @ref m)
     /** @param target the child process
         @param no_wait if @ref True, nothing is done if another thread holds the lock
@@ -2946,6 +3039,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         reaped (qoretechnologies/qore#8835), so callers that require the child to be gone before
         proceeding must wait on the pinned handle here with a finite guard.
 
+        Older children that are retained in @ref unreaped_procs are reaped after that.
+
         @param target the pinned Process handle to terminate and reap (defaults to @ref proc)
 
         @return True if the child is confirmed exited and reaped; False if termination failed while
@@ -2953,15 +3048,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @a target is retained in @ref unreaped_procs for later reaping)
     */
     private:internal bool terminateAndWait(*Process target = proc) {
-        try {
-            reapUnreapedProcs();
-        } catch () {
-            # in a thread that was stopped they are kept, and the steps below run
-            if (!TSAI::isStopped()) {
-                rethrow;
-            }
-        }
         if (!target) {
+            reapOlderProcs();
             return True;
         }
         int pid = target.id();
@@ -3012,6 +3100,15 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 error("Error waiting for terminated child PID %d: %s", pid, TSAI::getExceptionText(ex));
                 wait_err = sprintf("%s: %s", ex.err, ex.desc);
             }
+        }
+        {
+            # only after the steps for this child, so that an error here does not leave it running
+            on_error {
+                if (!reaped) {
+                    defer_thread_cancel(\retainUnreapedProc(), target);
+                }
+            }
+            reapOlderProcs();
         }
         if (!reaped) {
             if (!wait_err) {
@@ -3350,7 +3447,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         When the child ended, or its socket was closed, before a reply arrived, a command that only reads or sets up
         something is sent again, to a new child.  A call that can have changed something (@a once) is sent again only
-        when it is certain that the child has not run it; otherwise its error is \c CHILD-PROCESS-ENDED.
+        when it is certain that the child has not run it.  Once the child has got such a call completely, an error of
+        the socket before the complete reply is final and says that the call may have been carried out: it is
+        \c TS-ACTION-TIMEOUT if the reply did not arrive in time, and \c CHILD-PROCESS-ENDED otherwise, also if a part
+        of the reply had arrived.
 
         @param io_timeout the time limit of a call, which the child applies
         @param cmd the command
@@ -3367,10 +3467,14 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         @param counter the count of the children that are started for the command, if it is shared by several commands
 
         @throw CHILD-PROCESS-ENDED the child ended or closed its socket after it got a command that is sent only once,
-        and before it answered; the command may have been carried out
+        and before it answered completely; the command may have been carried out, and the \c may_have_completed key of
+        the argument is @ref True
+        @throw TS-ACTION-TIMEOUT the child did not answer a command that is sent only once in time, and is ended; the
+        command may have been carried out, and the \c may_have_completed key of the argument is @ref True
         @throw CHILD-ERROR the command needs a new child, which did not start; the text tells if the command has not
         been sent, or the call has not been carried out, and the \c alterr key of the argument is always
-        \c SOCKET-CLOSED
+        \c SOCKET-CLOSED; the \c may_have_completed key is @ref False for a command that is sent only once, and missing
+        for any other
     */
     private:internal auto sendCommandArgs(*date io_timeout, string cmd, *softlist<auto> args,
             date response_timeout = DefaultRequestTimeout, *bool no_restart_event, *int restart_flags,
@@ -3409,6 +3513,8 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             bool answered = False;
             # True when the complete command has been sent
             bool sent = False;
+            # True when the reply says that a call in the child has reached its time limit
+            bool limit_reached = False;
             try {
                 command_in_progress = {
                     "cmd": cmd,
@@ -3452,27 +3558,49 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 sendString(cmd_sock, yaml);
                 sent = True;
                 on_exit remove command_in_progress;
-                h = waitForResponse(response_timeout, deadline, no, \pending, \answered);
+                h = waitForResponse(response_timeout, deadline, no, \pending, \answered, \limit_reached, cmd_sock,
+                    cmd_proc);
+                if (limit_reached) {
+                    endUnansweredChild(cmd, cmd_proc, cmd_sock, True);
+                }
             } catch (hash<ExceptionInfo> ex) {
                 out_reply_started = reply_started;
+                # the code of the call can still be waiting in the child and must not go on during the next command,
+                # which starts a new child
+                if (limit_reached) {
+                    endUnansweredChild(cmd, cmd_proc, cmd_sock, True);
+                }
                 on_error if (pending) {
                     endUnansweredChild(cmd, cmd_proc, cmd_sock);
+                }
+                # a call that can have changed something is not sent again when the child may have run it, and its error
+                # says so with a code of its own, as callers repeat a call after the error of a socket.  The child
+                # reads a command completely before it runs it, so it has not run one that was not sent completely, or
+                # that it had not read completely when it ended
+                if (once && sent && !answered && ex.err =~ /^SOCKET-/) {
+                    # no "alterr" key: a caller that repeats a call by it would run this one twice
+                    hash<auto> arg = {"err": ex.err, "desc": ex.desc, "arg": ex.arg, "may_have_completed": True};
+                    if (ex.err == "SOCKET-TIMEOUT") {
+                        error("The child process did not answer %y in time; the call is not sent again: %s", cmd,
+                            TSAI::getExceptionText(ex));
+                        throw "TS-ACTION-TIMEOUT", sprintf("the process that ran the call did not answer in time and "
+                            "is ended; the call may have been carried out (%s: %s)", ex.err, ex.desc),
+                            arg + {"timeout_ms": response_timeout.durationMilliseconds()};
+                    }
+                    # a proxy that is being destroyed sends its child another command, the one that ends it: it can be
+                    # the unread one
+                    if (!isCommandUnread(ex) || isEsClosing()) {
+                        error("The child process ended or closed its command socket before it answered %y completely; "
+                            "the call is not sent again: %s", cmd, TSAI::getExceptionText(ex));
+                        throw "CHILD-PROCESS-ENDED", sprintf("the process that ran the call ended before it answered; "
+                            "the call may have been carried out (%s: %s)", ex.err, ex.desc), arg;
+                    }
                 }
                 # a command whose answer has arrived is not sent again, also if the answer is an error, whatever its code
                 # or text is: only a command whose child has ended before it replied, or whose socket is closed, can be
                 if (answered || (pending && (reply_started || (ex.err != "SOCKET-NOT-OPEN" && !isChildEndError(ex))))) {
                     error("Error running %y: %s", cmd, getChildErrorText(ex));
                     rethrow;
-                }
-                # a call that can have changed something is not sent again when the child may have run it.  The child
-                # reads a command completely before it runs it, so it has not run one that was not sent completely, or
-                # that it had not read completely when it ended
-                if (once && sent && !isCommandUnread(ex)) {
-                    error("The child process ended or closed its command socket before it answered %y; the call is not "
-                        "sent again: %s", cmd, TSAI::getExceptionText(ex));
-                    throw "CHILD-PROCESS-ENDED", sprintf("the process that ran the call ended before it answered; "
-                        "the call may have been carried out (%s: %s)", ex.err, ex.desc), {"err": ex.err,
-                        "desc": ex.desc, "arg": ex.arg};
                 }
                 # a command with RF_NO_EVENT is retried when this call restarted the child: the restart has not set
                 # up the event source again, so the retried command is the only one that runs; an event setup sent
@@ -3507,8 +3635,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                         : (once ? "; the call has not been carried out" : "");
                     # a caller that repeats a command after a closed connection can go on doing so: the command has not
                     # been run, or it may be sent again.  The code is fixed: that of the old error depends on the moment
-                    # at which the end of the old child was noticed
-                    throw start_error.err, start_error.desc + state, {"alterr": "SOCKET-CLOSED"};
+                    # at which the end of the old child was noticed.  Only for a call that is sent once is it certain
+                    # that no child has run it: the children that ended can have run any other command
+                    throw start_error.err, start_error.desc + state, {"alterr": "SOCKET-CLOSED"}
+                        + (once ? {"may_have_completed": False} : {});
                 }
                 rethrow;
             }
@@ -3536,8 +3666,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         search that the child ran is lost.  For an event source, its listener sees the end of the child and restarts
         it, as when a child ends by itself; when the child ends before it has a listener, as in the setup of the event
         after a restart, the thread that restarts it tries again (see startRestartThread())
+
+        @param cmd the command
+        @param target the child process that got the command
+        @param sock its command socket
+        @param limit_reached True if the child has replied and is ended because a call in it reached its time limit
     */
-    private:internal endUnansweredChild(string cmd, *Process target, *Socket sock) {
+    private:internal endUnansweredChild(string cmd, *Process target, *Socket sock, *bool limit_reached) {
         defer_thread_cancel(sub () {
             try {
                 remove search_id;
@@ -3546,8 +3681,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 }
                 # its end is waited for, so that nothing runs any more when the command fails
                 terminateAndWait(target);
-                error("Command %y ended without its complete reply; child process PID %d has been ended", cmd,
-                    target ? target.id() : -1);
+                if (limit_reached) {
+                    info("A call reached its time limit during command %y; child process PID %d has been ended", cmd,
+                        target ? target.id() : -1);
+                } else {
+                    error("Command %y ended without its complete reply; child process PID %d has been ended", cmd,
+                        target ? target.id() : -1);
+                }
             } catch (hash<ExceptionInfo> ex) {
                 error("Error ending the child process after command %y: %s", cmd, TSAI::getErrorLine(ex));
             }
@@ -3567,7 +3707,13 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         type
         @param pending set to False when the complete reply has been read
         @param answered set to True when the complete reply has been read
+        @param limit_reached set to True if the child tells with the reply that the call has reached its time limit: the
+        child must not be used again
+        @param sock the command socket of the child that got the command; the present one if not given.  Another thread
+        can start a new child while the reply is waited for, whose socket has the replies to other commands
+        @param target the child that got the command; the present one if not given
 
+        @throw SOCKET-NOT-OPEN the socket has been closed, as when another thread has ended the child
         @throw SOCKET-TIMEOUT no reply has arrived in time
         @throw CMD-ERROR the reply cannot be read, or is not the reply to the command
 
@@ -3575,9 +3721,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
         the calls of trusted code in a child process with the host's catalogues
     */
     hash<auto> waitForResponse(date to = DefaultIoTimeout, *bool deadline, *int no, *reference<bool> pending,
-            *reference<bool> answered) [dom=PROCESS_CONTROL] {
+            *reference<bool> answered, *reference<bool> limit_reached, *Socket sock,
+            *Process target) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
-        int pid = proc.id();
+        sock = sock ?? s;
+        target = target ?? proc;
+        int pid = target.id();
         auto v;
         date start = now_us();
         while (True) {
@@ -3589,7 +3738,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 if (getenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE").val()) {
                     unsetenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE");
                     info("TEST: forcing command socket close to simulate a peer reset mid-command");
-                    s.close();
+                    sock.close();
                 }
                 # TEST: simulate a command that ALWAYS breaks the command channel (e.g. a
                 # webhook_register that drops the socket during lazy-init on every attempt);
@@ -3597,23 +3746,23 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
                 # restart/respawn loop and verifies the RetryCounter::MaxRestarts bound
                 if (getenv("TS_PROXY_TEST_FORCE_SOCKET_CLOSE_ALWAYS").val()) {
                     info("TEST: forcing command socket close on every command (deterministic failure)");
-                    s.close();
+                    sock.close();
                 }
             }
             try {
                 # first read message size
                 if (deadline) {
                     # the read ends when the reply arrives or at the deadline
-                    i = s.recvi8(getTimeLeft(start, to));
+                    i = sock.recvi8(getTimeLeft(start, to));
                 } else {
-                    i = s.recvi8(1s);
+                    i = sock.recvi8(1s);
                 }
                 reply_started = True;
                 if (!i) {
                     throw "CMD-ERROR", sprintf("Invalid response received from proxy with PID %d", pid);
                 }
             } catch (hash<ExceptionInfo> ex) {
-                logChildOutput();
+                logChildOutput(False, target);
                 if (ex.err == "SOCKET-TIMEOUT") {
                     date d = now_us() - start;
                     if (deadline || d > to) {
@@ -3626,7 +3775,7 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             # once its size has arrived, the reply is being sent: the child sends its text at once after its size,
             # and fails a send that the parent does not read within DefaultIoTimeout
-            string yaml = deadline ? s.recv(i, DefaultIoTimeout) : recv(i, to);
+            string yaml = deadline ? sock.recv(i, DefaultIoTimeout) : recv(i, to, sock);
             if (!yaml.val()) {
                 throw "CMD-ERROR", sprintf("Missing response payload of size %d", i);
             }
@@ -3663,9 +3812,12 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
             }
             pending = False;
             answered = True;
+            if (v.call_limit_reached) {
+                limit_reached = True;
+            }
         }
         if (v.cmd == CC_ERR) {
-            logChildOutput();
+            logChildOutput(False, target);
             _ts_child_error = {"desc": v.ex.desc, "text": v.ex.text ?? v.ex.err};
             # checked again: the child can have another version of the module
             throw v.ex.err, v.ex.desc, TypeScriptActionDataProviderBase::getSentErrorArg(v.ex.err, v.ex.arg);
@@ -3687,17 +3839,19 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
         @param size the size of the text in bytes
         @param to the time to wait for the complete text; without it, there is no limit
+        @param sock the command socket that the size was read from; the present one if not given
 
         @throw SOCKET-TIMEOUT the complete text has not arrived in time
 
         @throw SANDBOX-REGISTRATION-ERROR the calling code is sandboxed or acts for sandboxed code: the proxies run
         the calls of trusted code in a child process with the host's catalogues
     */
-    string recv(int size, *date to) [dom=PROCESS_CONTROL] {
+    string recv(int size, *date to, *Socket sock) [dom=PROCESS_CONTROL] {
         TsaiProcessState::checkHostScope("use a TypeScript action program proxy");
+        sock = sock ?? s;
         date start = now_us();
         try {
-            return to ? s.recv(size, to) : s.recv(size);
+            return to ? sock.recv(size, to) : sock.recv(size);
         } catch (hash<ExceptionInfo> ex) {
             if (ex.err == "SOCKET-TIMEOUT") {
                 rethrow "SOCKET-TIMEOUT", sprintf("Operation interrupted after waiting %y for data",
@@ -3728,8 +3882,10 @@ JavaScriptProgramProxy::setStartupTimeout(2m);
 
     #! Returns True if the error of a command's socket shows that the child had not read the command completely
     /** On Linux, a UNIX socket that is closed with unread data gives the other end ECONNRESET, and an end of file
-        otherwise.  The parent sends one command at a time, so the unread data belongs to it.  Other systems do not
-        make this difference
+        otherwise.  The parent sends one command at a time, so the unread data belongs to it, unless the proxy is being
+        destroyed: the command that ends the child is sent while another one can still run.  Other systems do not make
+        this difference.  A proxy must therefore be used by one call at a time, as the pool gives it out: the unread
+        command of one thread would make that of another one, which has run, count as unread
     */
     static private:internal bool isCommandUnread(hash<ExceptionInfo> ex) {
         return PlatformOS == "Linux" && ex.err == "SOCKET-RECV-ERROR" && ex.arg == ECONNRESET;
@@ -4410,6 +4566,113 @@ hashdecl EventSourceInfo {
     #! the children whose event connections ended before \a ready was set, by their unique hashes
     *hash<string, Process> lost_children;
 }
+
+#! Reads the first message of a connection to the master listener without waiting for it
+/** One thread reads these messages for all connections, so a connection whose message is late must not hold up the
+    others.  Nothing is read beyond the message, as the child can send more after it
+*/
+class FirstMessageReader {
+    public {
+        #! the connection
+        Socket sock;
+    }
+
+    private:internal {
+        #! the size of the size of a message
+        const SizeBytes = 8;
+
+        #! what has been read: the size of the message, and then its text
+        binary data = binary();
+
+        #! the size of the text, when it has been read
+        *int size;
+
+        #! the time by which the message must be complete
+        date deadline;
+
+        #! the time that the message has in all
+        date limit;
+    }
+
+    constructor(Socket sock, date limit) {
+        self.sock = sock;
+        self.limit = limit;
+        deadline = now_us() + limit;
+    }
+
+    #! Reads what has arrived
+    /** @return the text of the message when it is complete
+
+        @throw SOCKET-CLOSED the connection was closed before the message was complete
+        @throw SOCKET-TIMEOUT the message was not complete in time
+        @throw CMD-ERROR the size of the message is invalid
+    */
+    *string read() {
+        # one byte at a time: a read that ends after a part of its data closes the socket, and one without a size would
+        # take what follows the message
+        while (sock.isDataAvailable(0)) {
+            data += sock.recvBinary(1, 0);
+            if (!exists size && data.size() == SizeBytes) {
+                size = get_word_64(data);
+                if (size < 1 || size > JavaScriptProgramProxy::MaxFirstMessageSize) {
+                    throw "CMD-ERROR", sprintf("the first message of a connection has %d bytes; expecting 1 to %d",
+                        size, JavaScriptProgramProxy::MaxFirstMessageSize);
+                }
+            } else if (exists size && data.size() == SizeBytes + size) {
+                return binary_to_string(data.substr(SizeBytes), "UTF-8");
+            }
+        }
+        if (now_us() >= deadline) {
+            throw "SOCKET-TIMEOUT", sprintf("the first message of a connection was not complete after %y (%d bytes "
+                "arrived)", limit, data.size());
+        }
+    }
+
+    #! Returns the poll descriptor of the connection
+    hash<SocketPollInfo> getPollInfo() {
+        return <SocketPollInfo>{
+            "events": SOCK_POLLIN,
+            "socket": sock,
+        };
+    }
+
+    #! Closes the connection
+    close() {
+        try {
+            sock.close();
+        } catch () {
+        }
+    }
+
+    #! Returns the time until the first of the messages must be complete, in milliseconds; -1 if there is none
+    static int getPollTimeout(list<FirstMessageReader> readers) {
+        if (!readers) {
+            return -1;
+        }
+        int ms = (min((map $1.deadline, readers)) - now_us()).durationMilliseconds();
+        # rounded up, so that the time has passed when the poll ends
+        return ms < 0 ? 0 : ms + 1;
+    }
+
+    #! Returns the list with room for another connection
+    /** The oldest connection that has sent nothing is closed if the list is full, or the oldest one if all have sent a
+        part of their message
+
+        @param readers the connections in the order of their arrival
+        @param max the most connections
+    */
+    static list<FirstMessageReader> makeRoom(list<FirstMessageReader> readers, int max) {
+        while (readers.size() >= max) {
+            FirstMessageReader oldest = (select readers, !$1.data)[0] ?? readers[0];
+            TSAI::error("Proxy connection: %d connections have not sent their first message completely; closing the "
+                "oldest one (%d bytes arrived)", readers.size(), oldest.data.size());
+            oldest.close();
+            readers = select readers, $1 != oldest;
+        }
+        return readers;
+    }
+}
+
 #! The control of an event listener thread of a JavaScriptProgramProxy
 /** Each listener thread has its own, so that a thread that ends by itself never removes the pipe or the stop flag of
     a listener started after it (module-v8#298)

@@ -4,8 +4,9 @@
 
     @tableofcontents
 
-    Every @ref V8::JavaScriptProgram "JavaScriptProgram" has a \c qore global object that provides transparent access to
-    all %Qore namespaces, classes, functions, constants, and enums from JavaScript.
+    Every @ref V8::JavaScriptProgram "JavaScriptProgram" that is not restricted has a \c qore global object that
+    provides transparent access to all %Qore namespaces, classes, functions, constants, and enums from JavaScript.  A
+    program created with the \c restricted option has no \c qore global.
 
     @section v8_qore_import_namespaces Namespace Traversal
 

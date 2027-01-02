@@ -552,8 +552,8 @@
           "message": "Lista adresów e-mail do usunięcia"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true.",
-          "message": "Tablica adresów e-mail do usunięcia z listy odbić. Wymagane, jeśli parametr Usuń wszystko nie jest ustawiony na true."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Tablica adresów e-mail do usunięcia z listy odbić. Wymagane, jeśli parametr Usuń wszystko nie jest ustawiony na true. Do wyboru jest najwyżej pierwszych 500 adresów; aby użyć innego, wpisz jego ID (name@example.com). Sprawdź go: błędny ID może dotyczyć innego adresu."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",
@@ -1176,8 +1176,8 @@
           "message": "Szablon SendGrid do użycia"
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dGVtcGxhdGVJZA.desc": {
-          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account.",
-          "message": "Wybierz szablon dynamiczny do użycia w tej wiadomości e-mail. Szablon musi być utworzony na Twoim koncie SendGrid."
+          "source": "Select the dynamic template to use for this email. The template must be created in your SendGrid account. The list of choices has at most the first 1000 templates; for another one, type its ID. Check it: a wrong ID can hit another template.",
+          "message": "Wybierz szablon dynamiczny do użycia w tej wiadomości e-mail. Szablon musi być utworzony na Twoim koncie SendGrid. Do wyboru jest najwyżej pierwszych 1000 szablonów; aby użyć innego, wpisz jego ID. Sprawdź go: błędny ID może dotyczyć innego szablonu."
         },
         "app.U2VuZEdyaWQ.action.c2VuZF90ZW1wbGF0ZV9lbWFpbA.option.dmFsdWVz.display_name": {
           "source": "Template values",

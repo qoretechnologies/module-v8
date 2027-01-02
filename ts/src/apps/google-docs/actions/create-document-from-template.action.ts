@@ -18,7 +18,7 @@ import {
   getGoogleDocsPlaceholdersWithIndex,
   getGoogleDocsTemplatePlaceholderAllowedValues,
 } from '../helpers/get-template-placeholders';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 interface Replacement {
   placeholder: string;
@@ -190,14 +190,18 @@ export const createDocumentFromTemplate = QoreAppCreator.createLocalizedAction<t
   options,
   response_type,
   api_function: async (data, _opts, context) => {
-    const { token, template_id, new_document_name, remove_unused_fields } =
-      getQoreContextRequiredValues({
-        context: { ...context, opts: data },
-        optionFields: ['template_id', 'new_document_name', 'remove_unused_fields'],
-        connectionFields: ['token'],
-        ErrorClass: GoogleDocsError,
-      });
-    checkPathId(template_id, 'template_id', GoogleDocsError);
+    const {
+      token,
+      template_id: givenTemplateId,
+      new_document_name,
+      remove_unused_fields,
+    } = getQoreContextRequiredValues({
+      context: { ...context, opts: data },
+      optionFields: ['template_id', 'new_document_name', 'remove_unused_fields'],
+      connectionFields: ['token'],
+      ErrorClass: GoogleDocsError,
+    });
+    const template_id = idText(givenTemplateId, 'template_id', GoogleDocsError);
 
     const destination_folder_id = data?.destination_folder_id;
     const replacements: Replacement[] = data?.replacements || [];

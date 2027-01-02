@@ -41,6 +41,7 @@ const options = {
   },
   assignee_id: {
     type: 'number',
+    allowed_values_creatable: true,
     get_allowed_values: getCopperCrmUserAllowedValues,
     preselected: true,
   },
@@ -149,6 +150,7 @@ const CreateOpportunity = QoreAppCreator.createLocalizedAction<typeof options>({
       : [];
 
     const baseFields = withTypedIds<Record<string, any>>(omit(obj, ['custom_fields']), [
+      'assignee_id',
       'company_id',
     ]);
 
