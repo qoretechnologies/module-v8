@@ -16,6 +16,13 @@ export type TZohoCrmEntry = {
 export const isZohoCrmStatus = (entry: TZohoCrmEntry | undefined, status: string): boolean =>
   typeof entry?.status === 'string' && entry.status.toLowerCase() === status;
 
+/**
+ * If Zoho CRM refused the record of this entry: the status "error", except for an internal error of Zoho CRM, after
+ * which Zoho CRM's documentation does not say whether the record was written
+ */
+export const isZohoCrmRefusedEntry = (entry: TZohoCrmEntry | undefined): boolean =>
+  isZohoCrmStatus(entry, 'error') && entry?.code !== 'INTERNAL_ERROR';
+
 /** The answer of an error of a request, which the client library gives as the error's text */
 const parseAnswer = (error: any): any => {
   const message = typeof error?.message === 'string' ? error.message.trim() : '';

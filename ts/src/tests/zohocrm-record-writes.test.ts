@@ -175,6 +175,28 @@ describe('Zoho CRM: creating or updating several records', () => {
     );
   });
 
+  it('gives a record whose entry is an internal error as not confirmed', async () => {
+    const { error } = await service.run(
+      {
+        reply: () => ({
+          status: 201,
+          body: {
+            data: [
+              { status: 'error', code: 'INTERNAL_ERROR', message: 'internal error' },
+              { status: 'error', code: 'INVALID_DATA', message: 'invalid data' },
+              { status: 'success', action: 'insert', details: { id: '1' } },
+            ],
+          },
+        }),
+      },
+      () => upsertZohoCrmRecords(context, { Last_Name: getNames(3) }, opts)
+    );
+    expect(error?.message).toBe(
+      'Not all records were written in table Leads: record 1: Internal server error. Please contact support.; ' +
+        'refused: 2; not confirmed as written: 1; written: 3'
+    );
+  });
+
   it('gives "updated" for an updated record, and "verified" if the entry does not say what was done', async () => {
     const { result, error } = await service.run(
       {
@@ -351,6 +373,32 @@ describe('Zoho CRM: creating several records', () => {
     );
     expect(error.created).toEqual([]);
     expect(error.not_created).toEqual([]);
+  });
+
+  // Zoho CRM's documentation does not say that a record with an internal error was not written
+  it('gives a record whose entry is an internal error as possibly created', async () => {
+    const { error } = await runCreation(
+      {
+        reply: () => ({
+          status: 201,
+          body: {
+            data: [
+              { status: 'success', details: { id: '1' } },
+              { status: 'error', code: 'INTERNAL_ERROR', message: 'internal error', details: {} },
+              { status: 'error', code: 'INVALID_DATA', message: 'invalid data', details: {} },
+            ],
+          },
+        }),
+      },
+      () => createZohoCrmRecords(context, { Last_Name: getNames(3) }, opts)
+    );
+    expect(error.message).toBe(
+      'Only 1 of 3 records were created in table "Leads"; the first failure: record 2: Internal server error. ' +
+        'Please contact support.; refused: 3; may have been created, look them up before creating them again: 2; ' +
+        'created (record = ID): 1 = 1'
+    );
+    expect(error.created).toEqual([{ record: 1, id: '1' }]);
+    expect(error.not_created).toEqual([3]);
   });
 
   it('gives a record whose entry has no ID as possibly created', async () => {

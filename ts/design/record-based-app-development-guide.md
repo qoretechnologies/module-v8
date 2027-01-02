@@ -386,7 +386,7 @@ such records again.
 `RecordCreation` in `src/global/helpers/record-creation.ts` does this: tell it for each record that was sent whether it
 was created (with its ID), refused (with the service's reason) or not confirmed; `finish()` gives the IDs in the order
 of the records, or throws the app's error with both lists and a text that names the first failure and each group of
-records. A record of which nothing is told was not sent.
+records. A record of which nothing is told was not sent if a record failed before it; without a failure, it may exist.
 
 The caller gets them in the args of the error. They are given only if every value is of these types, with at most
 100,000 records in both lists together and IDs of up to 1,000 characters; any other property is left out. Nothing else is

@@ -7,7 +7,12 @@ import { getRecordPlaces } from '../../../../global/helpers/record-creation';
 import { ZohoCrmError } from '../../constants';
 import { zohoCrmApiClient } from '../constants';
 import { extractZohoCrmErrorMessage, getEntryText } from '../extract-error';
-import { getZohoCrmRefusalEntries, isZohoCrmStatus, TZohoCrmEntry } from './answer-entries';
+import {
+  getZohoCrmRefusalEntries,
+  isZohoCrmRefusedEntry,
+  isZohoCrmStatus,
+  TZohoCrmEntry,
+} from './answer-entries';
 
 /** The greatest number of records in one request */
 const BATCH_SIZE = 100;
@@ -129,16 +134,21 @@ export const upsertZohoCrmRecords: TQoreUpsertRecordsFunction = async (context, 
       if (isZohoCrmStatus(entry, 'success')) {
         written.push(start + i + 1);
         results.push(getResultCode(entry));
-      } else if (isZohoCrmStatus(entry, 'error')) {
+      } else if (isZohoCrmRefusedEntry(entry)) {
         refused.push(start + i + 1);
         firstReason ??= `record ${start + i + 1}: ${getEntryText(entry) ?? 'refused'}`;
       } else {
+        // an internal error of Zoho CRM does not say whether the record was written
         unclear.push(start + i + 1);
+        firstReason ??= `record ${start + i + 1}: ${
+          (isZohoCrmStatus(entry, 'error') && getEntryText(entry)) ||
+          'the answer does not say whether it was written'
+        }`;
       }
     });
 
     if (refused.length || unclear.length) {
-      fail(firstReason ?? `record ${unclear[0]}: the answer does not say whether it was written`, [
+      fail(firstReason!, [
         ...(refused.length ? [`refused: ${getRecordPlaces(refused)}`] : []),
         ...(unclear.length ? [`not confirmed as written: ${getRecordPlaces(unclear)}`] : []),
         ...(written.length ? [`written: ${getRecordPlaces(written)}`] : []),

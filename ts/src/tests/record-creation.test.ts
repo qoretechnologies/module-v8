@@ -92,16 +92,18 @@ describe('RecordCreation', () => {
     expect(error!.created).toHaveLength(29);
   });
 
-  it('throws if not every record was told, also without a failure', () => {
-    const creation = new RecordCreation('t', 2);
+  it('throws if not every record was told, also without a failure, and gives those as possibly created', () => {
+    const creation = new RecordCreation('t', 3);
     creation.created(1, 'a');
     expect(creation.failed).toBe(false);
     const { error } = finish(creation);
+    // without a failure, the app had no reason not to send them
     expect(error!.message).toBe(
-      'Only 1 of 2 records were created in table "t"; the service gave no result for some records; not sent: 2; ' +
-        'created (record = ID): 1 = a'
+      'Only 1 of 3 records were created in table "t"; the service gave no result for some records; may have been ' +
+        'created, look them up before creating them again: 2-3; created (record = ID): 1 = a'
     );
-    expect(error!.not_created).toEqual([2]);
+    expect(error!.created).toEqual([{ record: 1, id: 'a' }]);
+    expect(error!.not_created).toEqual([]);
   });
 
   it.each([0, 3, 1.5, NaN])('refuses the place %p of a record that is not given', (record) => {

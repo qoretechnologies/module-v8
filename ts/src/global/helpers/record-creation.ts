@@ -49,7 +49,8 @@ const cleanReason = (reason: unknown): string => {
  *
  * An app tells, for each record that it sent, whether the service created it (with its ID), refused it (with the
  * service's reason), or did not say (with what happened instead, such as a time limit or an answer without a result
- * for the record).  A record of which nothing is told was not sent.
+ * for the record).  A record of which nothing is told was not sent if a record failed before; without a failure, the
+ * app had no reason not to send it, so it may exist.
  *
  * finish() gives the IDs in the order of the records if every record was created; otherwise it throws the app's error
  * with the properties that the data provider gives to the caller (see "When only a part of the records is created" in
@@ -57,7 +58,7 @@ const cleanReason = (reason: unknown): string => {
  * - created: each created record, with its place and ID
  * - not_created: the places of the records that certainly do not exist: those that were refused or not sent
  *
- * A record that was sent without an answer for it may exist: it is in neither list, and the text says so.
+ * A record that may exist is in neither list, and the text says so.
  *
  * @example
  * const creation = new RecordCreation('Leads', records.length);
@@ -123,11 +124,13 @@ export class RecordCreation {
     const created: ICreatedRecord[] = [...this.ids]
       .sort(([a], [b]) => a - b)
       .map(([record, id]) => ({ record, id }));
-    const notSent = Array.from({ length: this.total }, (_, i) => i + 1).filter(
+    const untold = Array.from({ length: this.total }, (_, i) => i + 1).filter(
       (record) => !this.ids.has(record) && !this.refusals.has(record) && !this.unclear.has(record)
     );
+    // only a failure is a reason not to send a record
+    const notSent = this.first ? untold : [];
     const notCreated = [...this.refusals.keys(), ...notSent].sort((a, b) => a - b);
-    const unclear = [...this.unclear.keys()].sort((a, b) => a - b);
+    const unclear = [...this.unclear.keys(), ...(this.first ? [] : untold)].sort((a, b) => a - b);
 
     const parts = [
       `Only ${created.length} of ${this.total} records were created in table "${this.table}"`,

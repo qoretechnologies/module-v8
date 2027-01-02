@@ -13,6 +13,7 @@ import { zohoCrmApiClient } from '../constants';
 import { extractZohoCrmErrorMessage, getEntryText } from '../extract-error';
 import {
   getZohoCrmRefusalEntries,
+  isZohoCrmRefusedEntry,
   isZohoCrmRequestRefusal,
   isZohoCrmStatus,
   TZohoCrmEntry,
@@ -102,9 +103,11 @@ export const createZohoCrmRecords: TQoreCreateRecordsFunction = async (context, 
       if (isZohoCrmStatus(entry, 'success') && (typeof id === 'string' || typeof id === 'number')) {
         creation.created(record, id);
         details[record - 1] = entry.details;
-      } else if (isZohoCrmStatus(entry, 'error')) {
+      } else if (isZohoCrmRefusedEntry(entry)) {
         isDuplicate ||= entry.code === ZOHOCRM_DUPLICATE_ERROR_CODE;
         creation.refused(record, getEntryText(entry) ?? 'refused');
+      } else if (isZohoCrmStatus(entry, 'error')) {
+        creation.notConfirmed(record, getEntryText(entry) ?? 'an error of Zoho CRM');
       } else {
         creation.notConfirmed(record, 'the answer does not give the ID of the record');
       }
