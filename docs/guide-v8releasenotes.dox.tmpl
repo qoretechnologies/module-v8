@@ -5,7 +5,21 @@
     @tableofcontents
 
     @section v8_2_8 v8 Module Version 2.8
-    - this version comes with TypeScriptActionInterface 1.9
+    - an error of Zoho CRM about a whole request, such as an invalid login, gives Zoho CRM's text; before, it gave the
+      answer as JSON
+    - @b Behaviour @b change: "create or update" of records in a Zoho CRM table ends with an error if Zoho CRM refuses a
+      record, also inside an answer with a success status, or does not answer with a result for each record; the error
+      gives the first refused record with Zoho CRM's reason and says which records were refused, which were written and
+      which were not sent; no later batch is sent.  Before, a refused record was given as "unchanged".  A written record
+      is given as "verified" if the answer does not say whether it is new
+      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
+    - @b Behaviour @b change: creating records in a Jira, Notion or Zoho CRM table ends with an error if the service
+      refuses a record, also a single one and, in Zoho CRM, also inside an answer with a success status; before, the
+      refused record was left out, so that the records after it got the IDs of other records.  The error gives the
+      first refused record with the service's reason, and in its arguments \c created (the place and the ID of each
+      created record) and \c not_created (the places of the records that were refused or not sent); a record that may
+      have been created is in neither list.  No later batch is sent
+      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
 
     @section v8_2_7 v8 Module Version 2.7
     - new method @ref V8::JavaScriptProgram::isRunningInThread() "JavaScriptProgram::isRunningInThread()": tells if the
@@ -49,21 +63,6 @@
       (<a href="https://github.com/qoretechnologies/qore/issues/10466">issue 10466</a>)
     - @b Behaviour @b change: in a restricted program, \c http.request() and \c https.request() return a redirect as an
       answer, as in Node.js, so that the library that made the request follows it
-    - an error of Zoho CRM about a whole request, such as an invalid login, gives Zoho CRM's text; before, it gave the
-      answer as JSON
-    - @b Behaviour @b change: "create or update" of records in a Zoho CRM table ends with an error if Zoho CRM refuses a
-      record, also inside an answer with a success status, or does not answer with a result for each record; the error
-      gives the first refused record with Zoho CRM's reason and says which records were refused, which were written and
-      which were not sent; no later batch is sent.  Before, a refused record was given as "unchanged".  A written record
-      is given as "verified" if the answer does not say whether it is new
-      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
-    - @b Behaviour @b change: creating records in a Jira, Notion or Zoho CRM table ends with an error if the service
-      refuses a record, also a single one and, in Zoho CRM, also inside an answer with a success status; before, the
-      refused record was left out, so that the records after it got the IDs of other records.  The error gives the
-      first refused record with the service's reason, and in its arguments \c created (the place and the ID of each
-      created record) and \c not_created (the places of the records that were refused or not sent); a record that may
-      have been created is in neither list.  No later batch is sent
-      (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
     - this version comes with TypeScriptActionInterface 1.7
 
     @section v8_2_5 v8 Module Version 2.5
