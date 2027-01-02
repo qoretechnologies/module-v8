@@ -881,7 +881,7 @@ const SERVICES: Record<string, IService> = {
       }));
       return {
         _embedded: { [kind]: items },
-        page: { size, total_elements: TOTAL, total_pages: Math.ceil(TOTAL / size), number: p },
+        page: { size, totalElements: TOTAL, totalPages: Math.ceil(TOTAL / size), number: p },
       };
     },
     answer: () => ({
@@ -895,7 +895,7 @@ const SERVICES: Record<string, IService> = {
         savedReplies: [{ id: 1 }],
         users: [{ id: 1 }],
       },
-      page: { size: 1, total_elements: 1, total_pages: 1, number: 1 },
+      page: { size: 1, totalElements: 1, totalPages: 1, number: 1 },
     }),
     numbers: true,
     opts: { customerEmail: 'u@example.com', subject: 's', firstName: 'f' },
