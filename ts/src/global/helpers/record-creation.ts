@@ -49,8 +49,8 @@ const cleanReason = (reason: unknown): string => {
  *
  * An app tells, for each record that it sent, whether the service created it (with its ID), refused it (with the
  * service's reason), or did not say (with what happened instead, such as a time limit or an answer without a result
- * for the record).  A record of which nothing is told was not sent if a record failed before; without a failure, the
- * app had no reason not to send it, so it may exist.
+ * for the record).  A record of which nothing is told was not sent if something failed before it, a record or
+ * something afterwards (see afterwards()); without a failure, the app had no reason not to send it, so it may exist.
  *
  * finish() gives the IDs in the order of the records if every record was created; otherwise it throws the app's error
  * with the properties that the data provider gives to the caller (see "When only a part of the records is created" in
@@ -137,10 +137,10 @@ export class RecordCreation {
     const untold = Array.from({ length: this.total }, (_, i) => i + 1).filter(
       (record) => !this.ids.has(record) && !this.refusals.has(record) && !this.unclear.has(record)
     );
-    // only a failure is a reason not to send a record
-    const notSent = this.first ? untold : [];
+    // only a failure, also one after a record was created, is a reason not to send a record
+    const notSent = this.failed ? untold : [];
     const notCreated = [...this.refusals.keys(), ...notSent].sort((a, b) => a - b);
-    const unclear = [...this.unclear.keys(), ...(this.first ? [] : untold)].sort((a, b) => a - b);
+    const unclear = [...this.unclear.keys(), ...(this.failed ? [] : untold)].sort((a, b) => a - b);
 
     const parts = [
       created.length < this.total
@@ -149,7 +149,7 @@ export class RecordCreation {
     ];
     if (this.first) {
       parts.push(`the first failure: record ${this.first.record}: ${this.first.reason}`);
-    } else if (created.length < this.total) {
+    } else if (created.length < this.total && !this.after) {
       parts.push('the service gave no result for some records');
     }
     if (this.after) {

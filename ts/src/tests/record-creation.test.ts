@@ -132,17 +132,16 @@ describe('RecordCreation', () => {
     );
   });
 
-  it('gives a record of which nothing was told as possibly created if only something afterwards failed', () => {
-    const creation = new RecordCreation('t', 2);
+  it('gives the records after a failure afterwards as not sent', () => {
+    const creation = new RecordCreation('t', 3);
     creation.created(1, 'a');
     creation.afterwards('reading failed');
     const { error } = finish(creation);
     expect(error!.message).toBe(
-      'Only 1 of 2 records were created in table "t"; the service gave no result for some records; afterwards: ' +
-        'reading failed; may have been created, look them up before creating them again: 2; ' +
+      'Only 1 of 3 records were created in table "t"; afterwards: reading failed; not sent: 2-3; ' +
         'created (record = ID): 1 = a'
     );
-    expect(error!.not_created).toEqual([]);
+    expect(error!.not_created).toEqual([2, 3]);
   });
 
   it.each([0, 3, 1.5, NaN])('refuses the place %p of a record that is not given', (record) => {
