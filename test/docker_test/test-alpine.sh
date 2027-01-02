@@ -133,6 +133,7 @@ node --test \
     "${MODULE_SRC_DIR}/test/tenant-scan-dependencies.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/schema-inputs.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/jest-suites.test.cjs" \
+    "${MODULE_SRC_DIR}/test/docker_test/catalogue-registration.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/load-test-variables.test.cjs" \
     "${MODULE_SRC_DIR}/test/docker_test/sync-i18n-translations.test.mjs" \
     "${MODULE_SRC_DIR}/test/docker_test/qualification-environment.test.mjs" \
