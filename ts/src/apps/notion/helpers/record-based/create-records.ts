@@ -1,11 +1,12 @@
-import { PageObjectResponse } from '@notionhq/client';
+import { isHTTPResponseError, PageObjectResponse } from '@notionhq/client';
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
 import {
+  delay,
   getQoreContextRequiredValues,
   mapColumnFormatToObject,
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
-import { Debugger } from '../../../../utils/Debugger';
+import { RecordCreation } from '../../../../global/helpers/record-creation';
 import { NotionError } from '../../constants';
 import {
   createNotionClient,
@@ -14,6 +15,17 @@ import {
   NotionFieldMapping,
 } from '../constants';
 
+/** The number of records that are created at the same time */
+const BATCH_SIZE = 3;
+
+/**
+ * Creates records, three at the same time
+ *
+ * Notion creates each record with a request of its own.  The first group of three with a record that was not created
+ * ends the call with an error that says what became of each record (see RecordCreation); no other group is sent.  A
+ * record is refused if Notion answered with an error status below 500; after a server error, a time limit or an error
+ * without an answer it may exist.
+ */
 export const createNotionRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
   const { token } = getQoreContextRequiredValues({
     context,
@@ -27,51 +39,16 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
     throw new NotionError('Table name is required');
   }
 
+  let dataSource: Awaited<ReturnType<typeof getNotionDataSourceByTitle>>;
+  let formattedRecords: CreatePageProperties[];
   try {
-    const dataSource = await getNotionDataSourceByTitle({ token, titleQuery: tableName });
-    const recordsArray = mapColumnFormatToObject<Record<string, any>>(records);
-    const formattedRecords = recordsArray.map((row) =>
+    dataSource = await getNotionDataSourceByTitle({ token, titleQuery: tableName });
+    formattedRecords = mapColumnFormatToObject<Record<string, any>>(records).map((row) =>
       formatNotionRowProperties({
         properties: dataSource.properties,
         rowData: row,
       })
     );
-
-    const results = await createDataSourceItemsInBatches(token, dataSource.id, formattedRecords);
-
-    if (!results?.length) {
-      throw new NotionError(`No record was created in table ${tableName}`);
-    }
-
-    const createdRows = results.filter((result, index) => {
-      if (result.error) {
-        Debugger.info(
-          `Error creating record in table ${tableName}: ${result.error}\nData: ${JSON.stringify(formattedRecords[index])}`
-        );
-
-        return false;
-      }
-
-      return result.data;
-    });
-
-    if (!createdRows.length) {
-      throw new NotionError(`No record was created in table ${tableName}`);
-    }
-
-    const createdRowsProperties = createdRows.map((row) =>
-      mapNotionPropertiesToSimpleObject(
-        {
-          ...row.data!.properties,
-          id: { type: 'id', id: row.data!.id },
-          created_time: { type: 'date', date: { start: row.data!.created_time } },
-          last_edited_time: { type: 'date', date: { start: row.data!.last_edited_time } },
-        },
-        'name'
-      )
-    );
-
-    return mapObjectToColumnFormat(createdRowsProperties);
   } catch (error) {
     if (error instanceof NotionError) {
       throw error;
@@ -80,56 +57,69 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
       `Failed to create records in table ${tableName}: ${error.message || error}`
     );
   }
+
+  if (!formattedRecords.length) {
+    throw new NotionError(`No record was created in table ${tableName}`);
+  }
+
+  const notion = createNotionClient(token);
+  const creation = new RecordCreation(tableName, formattedRecords.length);
+  const rows: Record<string, unknown>[] = [];
+
+  for (let start = 0; start < formattedRecords.length && !creation.failed; start += BATCH_SIZE) {
+    if (start) {
+      // Notion takes about three requests a second
+      await delay(1000);
+    }
+    const batch = formattedRecords.slice(start, start + BATCH_SIZE);
+    const outcomes = await Promise.allSettled(
+      batch.map((properties) =>
+        notion.pages.create({
+          parent: {
+            type: 'data_source_id',
+            data_source_id: dataSource.id,
+          },
+          properties,
+        })
+      )
+    );
+
+    outcomes.forEach((outcome, i) => {
+      const record = start + i + 1;
+      if (outcome.status === 'rejected') {
+        const error = outcome.reason;
+        const reason = error instanceof Error ? error.message : String(error);
+        if (isHTTPResponseError(error) && error.status >= 400 && error.status < 500) {
+          creation.refused(record, reason);
+        } else {
+          creation.notConfirmed(record, reason);
+        }
+        return;
+      }
+      const page = outcome.value as PageObjectResponse;
+      if (typeof page?.id !== 'string') {
+        creation.notConfirmed(record, 'the answer does not give the ID of the record');
+        return;
+      }
+      creation.created(record, page.id);
+      rows[record - 1] = mapNotionPropertiesToSimpleObject(
+        {
+          ...page.properties,
+          id: { type: 'id', id: page.id },
+          created_time: { type: 'date', date: { start: page.created_time } },
+          last_edited_time: { type: 'date', date: { start: page.last_edited_time } },
+        },
+        'name'
+      );
+    });
+  }
+
+  creation.finish(NotionError);
+
+  return mapObjectToColumnFormat(rows);
 };
 
 type CreatePageProperties = Record<string, any>;
-
-interface BatchCreateResult {
-  data: PageObjectResponse | null;
-  error: string | null;
-}
-
-const createDataSourceItemsInBatches = async (
-  token: string,
-  dataSourceId: string,
-  itemsData: CreatePageProperties[]
-): Promise<BatchCreateResult[]> => {
-  const notion = createNotionClient(token);
-  const batchSize = 3;
-  const results: BatchCreateResult[] = [];
-
-  for (let i = 0; i < itemsData.length; i += batchSize) {
-    const batch = itemsData.slice(i, i + batchSize);
-
-    const batchPromises = batch.map(async (itemData): Promise<BatchCreateResult> => {
-      try {
-        const page = await notion.pages.create({
-          parent: {
-            type: 'data_source_id',
-            data_source_id: dataSourceId,
-          },
-          properties: itemData,
-        });
-
-        return { data: page as PageObjectResponse, error: null };
-      } catch (error) {
-        return {
-          data: null,
-          error: error instanceof Error ? error.message : 'Unknown error occurred',
-        };
-      }
-    });
-
-    const batchResults = await Promise.all(batchPromises);
-    results.push(...batchResults);
-
-    if (i + batchSize < itemsData.length) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-  }
-
-  return results;
-};
 
 export const formatNotionRowProperties = (options: {
   properties: Record<string, any>;

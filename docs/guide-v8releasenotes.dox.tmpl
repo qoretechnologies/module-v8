@@ -57,11 +57,11 @@
       which were not sent; no later batch is sent.  Before, a refused record was given as "unchanged".  A written record
       is given as "verified" if the answer does not say whether it is new
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
-    - @b Behaviour @b change: creating records in a Zoho CRM table ends with an error if Zoho CRM refuses a record, also
-      a single one and also inside an answer with a success status; before, the refused record was left out, so that
-      the records after it got the IDs of other records.  The error gives the first refused record with Zoho CRM's
-      reason, and in its arguments \c created (the place and the ID of each created record) and \c not_created (the
-      places of the records that were refused or not sent); no later batch is sent
+    - @b Behaviour @b change: creating records in a Notion or Zoho CRM table ends with an error if the service refuses
+      a record, also a single one and, in Zoho CRM, also inside an answer with a success status; before, the refused
+      record was left out, so that the records after it got the IDs of other records.  The error gives the first refused
+      record with the service's reason, and in its arguments \c created (the place and the ID of each created record)
+      and \c not_created (the places of the records that were refused or not sent); no later batch is sent
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
     - this version comes with TypeScriptActionInterface 1.7
 
