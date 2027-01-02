@@ -13,17 +13,17 @@
       which were not sent; no later batch is sent.  Before, a refused record was given as "unchanged".  A written record
       is given as "verified" if the answer does not say whether it is new
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
-    - @b Behaviour @b change: creating records in an ActiveCampaign, Airtable, Asana, Attio, Jira, monday.com, Notion,
-      Pipedrive, Shopify, Trello, Zendesk or Zoho CRM table ends with an error if the service refuses a record, also a
-      single one and, in monday.com and Zoho CRM, also inside an answer with a success status; before, the refused
-      record was left out, so that the records after it got the IDs of other records, or, in Pipedrive, came back
-      without an ID.  The error gives the first refused record with the service's reason, and in its arguments
-      \c created (the place and the ID of each created record) and \c not_created (the places of the records that
-      were refused or not sent); a record that may have been created is in neither list.  No later batch is sent; the
-      action "create record" of monday.com gives the same error.  A created record is in \c created also if a later
-      step fails, such as setting the custom fields of a Trello card or an ActiveCampaign deal, or reading the created
-      records back.  Attio keeps the code for duplicate records.  Zendesk sends tickets, users and organizations in
-      jobs of 100 records, as its \c create_many takes no more
+    - @b Behaviour @b change: creating records in an ActiveCampaign, Airtable, Asana, Attio, BambooHR, ClickUp,
+      Freshdesk, Jira, monday.com, Notion, Pipedrive, Shopify, Trello, Zendesk or Zoho CRM table ends with an error if
+      the service refuses a record, also a single one and, in monday.com and Zoho CRM, also inside an answer with a
+      success status; before, the refused record was left out, so that the records after it got the IDs of other
+      records, or, in Pipedrive, came back without an ID.  The error gives the first refused record with the service's
+      reason, and in its arguments \c created (the place and the ID of each created record) and \c not_created (the
+      places of the records that were refused or not sent); a record that may have been created is in neither list.
+      No later batch is sent; the action "create record" of monday.com gives the same error.  A created record is in
+      \c created also if a later step fails, such as setting the custom fields of a Trello card or an ActiveCampaign
+      deal, or reading the created records back.  Attio keeps the code for duplicate records.  Zendesk sends tickets,
+      users and organizations in jobs of 100 records, as its \c create_many takes no more
       (<a href="https://github.com/qoretechnologies/qore/issues/10089">issue 10089</a>)
 
     @section v8_2_7 v8 Module Version 2.7
