@@ -425,6 +425,7 @@ export const MAY_REPEAT = ['amazon-cloudfront/invalidate_item'];
 export const OTHERS_FOLLOW = [
   'mailchimp/(delete records)',
   'mailchimp/(update records)',
+  'notion/(create records)',
   'zendesk/(create records)',
   'zendesk/new_ticket (deregister)',
 ];
@@ -447,10 +448,8 @@ export const LEFT_OUT = [
   'jira/(update records)',
   'netsuite/(delete records)',
   'netsuite/(update records)',
-  'notion/(create records)',
   'notion/(delete records)',
   'notion/(update records)',
-  'pipedrive/(create records)',
   'pipedrive/(delete records)',
   'pipedrive/(update records)',
   'sendgrid/remove_contacts_from_list',
