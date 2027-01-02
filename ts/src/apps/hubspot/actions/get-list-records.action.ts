@@ -6,7 +6,7 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { getHubspotListAllowedValues } from '../helpers/get-list-id-allowed-values';
 import { getHubspotListObjectPropertiesAllowedValues } from '../helpers/object-properties-allowed-values';
-import { HUBSPOT_APP_NAME } from '../constants';
+import { HUBSPOT_APP_NAME, HubspotError } from '../constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { encodePathId } from '../../../global/helpers/path-id';
 
@@ -51,7 +51,7 @@ export const getHubspotListRecordsAction = QoreAppCreator.createLocalizedAction(
       optionFields: ['listId'],
     });
 
-    const list = encodePathId(listId, 'listId');
+    const list = encodePathId(listId, 'listId', HubspotError);
 
     const after = obj?.after || '';
     const before = obj?.before || '';

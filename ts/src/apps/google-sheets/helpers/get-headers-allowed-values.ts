@@ -7,19 +7,23 @@ import { GoogleSheetsError } from '../constants';
 import { quoteSheetTitle } from '../actions/constants';
 import { createGoogleSheetsClient } from './constants';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getGoogleSheetHeadersAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context) => {
-  const { sheet_id, spreadsheet_id, token } = getQoreContextRequiredValues({
+  const {
+    sheet_id,
+    spreadsheet_id: givenSpreadsheetId,
+    token,
+  } = getQoreContextRequiredValues({
     context,
     connectionFields: ['token'],
     optionFields: ['spreadsheet_id', 'sheet_id'],
     ErrorClass: GoogleSheetsError,
   });
-  checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+  const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
   try {
     const sheetsClient = createGoogleSheetsClient(token);

@@ -4,7 +4,7 @@ import { getQoreContextRequiredValues, humanizeNameTitle } from '../../../global
 import { GOOGLE_TASKS_APP_NAME, GoogleTasksError } from '../constants';
 import { createGoogleTasksClient } from '../helpers/constants';
 import { getGoogleTasksListAllowedValues } from '../helpers/get-list-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const action = 'list_tasks';
 
@@ -68,13 +68,13 @@ const listTasks = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, taskList } = getQoreContextRequiredValues({
+    const { token, taskList: givenTaskList } = getQoreContextRequiredValues({
       context: { ...context, opts: obj },
       connectionFields: ['token'],
       optionFields: ['taskList'],
       ErrorClass: GoogleTasksError,
     });
-    checkPathId(taskList, 'taskList', GoogleTasksError);
+    const taskList = idText(givenTaskList, 'taskList', GoogleTasksError);
 
     const client = createGoogleTasksClient(token);
     const {

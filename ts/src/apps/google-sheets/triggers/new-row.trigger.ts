@@ -7,7 +7,7 @@ import { getGoogleSheetIdAllowedValues } from '../helpers/get-sheet-id-allowed-v
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { DEFAULT_TRIGGER_POLL_ITEM_LIMIT } from '../../../global/constants';
 import { quoteSheetTitle, toColumnLetter } from '../actions/constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_SHEETS_APP_NAME,
@@ -30,13 +30,17 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
     },
   },
   event_function: async (context, update, should_stop) => {
-    const { sheet_id, spreadsheet_id, token } = getQoreContextRequiredValues({
+    const {
+      sheet_id,
+      spreadsheet_id: givenSpreadsheetId,
+      token,
+    } = getQoreContextRequiredValues({
       context,
       optionFields: ['spreadsheet_id', 'sheet_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const getItems = () => {
       return fetchLatestRows(token, spreadsheet_id, sheet_id);
@@ -52,13 +56,17 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: async (context) => {
-    const { sheet_id, spreadsheet_id, token } = getQoreContextRequiredValues({
+    const {
+      sheet_id,
+      spreadsheet_id: givenSpreadsheetId,
+      token,
+    } = getQoreContextRequiredValues({
       context,
       optionFields: ['spreadsheet_id', 'sheet_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const rows = await fetchLatestRows(token, spreadsheet_id, sheet_id);
 
@@ -75,13 +83,17 @@ const GoogleSheetsNewRowTrigger = QoreAppCreator.createLocalizedTrigger({
   },
   // the columns of the chosen sheet are the fields of its events
   get_dynamic_type: async (context) => {
-    const { sheet_id, spreadsheet_id, token } = getQoreContextRequiredValues({
+    const {
+      sheet_id,
+      spreadsheet_id: givenSpreadsheetId,
+      token,
+    } = getQoreContextRequiredValues({
       context,
       optionFields: ['spreadsheet_id', 'sheet_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     try {
       const { headers } = await fetchHeaders(token, spreadsheet_id, sheet_id);

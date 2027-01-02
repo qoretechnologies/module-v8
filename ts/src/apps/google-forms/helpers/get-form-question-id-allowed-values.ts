@@ -6,19 +6,19 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { createGoogleFormsClient } from './constants';
 import { GoogleFormsError } from '../constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getGoogleFormQuestionIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context) => {
-  const { form_id, token } = getQoreContextRequiredValues({
+  const { form_id: givenFormId, token } = getQoreContextRequiredValues({
     context,
     connectionFields: ['token'],
     optionFields: ['form_id'],
     ErrorClass: GoogleFormsError,
   });
-  checkPathId(form_id, 'form_id', GoogleFormsError);
+  const form_id = idText(givenFormId, 'form_id', GoogleFormsError);
 
   try {
     const formsClient = createGoogleFormsClient(token);

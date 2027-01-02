@@ -4,7 +4,7 @@ import { pollCreatedItemsForTrigger } from '../../../global/helpers/event-trigge
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_SHEETS_APP_NAME,
@@ -19,13 +19,13 @@ const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
     },
   },
   event_function: async (context, update, should_stop) => {
-    const { spreadsheet_id, token } = getQoreContextRequiredValues({
+    const { spreadsheet_id: givenSpreadsheetId, token } = getQoreContextRequiredValues({
       context,
       optionFields: ['spreadsheet_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const getItems = () => {
       return fetchLatestSheets(token, spreadsheet_id);
@@ -42,13 +42,13 @@ const GoogleSheetsNewSheetTrigger = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: async (context) => {
-    const { spreadsheet_id, token } = getQoreContextRequiredValues({
+    const { spreadsheet_id: givenSpreadsheetId, token } = getQoreContextRequiredValues({
       context,
       optionFields: ['spreadsheet_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const sheets = await fetchLatestSheets(token, spreadsheet_id);
 

@@ -10,7 +10,7 @@ import {
   TOdooRecord,
   TOdooReference,
 } from './records';
-import { getOdooId, ODOO_REFERENCE_TYPE } from './supply-chain';
+import { getOdooId, getOptionalOdooIds, ODOO_REFERENCE_TYPE } from './supply-chain';
 
 const reference = { type: ODOO_REFERENCE_TYPE } as const;
 
@@ -99,8 +99,8 @@ export const listOdooPartnerBankAccounts = async (
   if (partnerId !== undefined && partnerId !== null) {
     domain.push(['partner_id', '=', getOdooId(partnerId, 'partner_id')]);
   }
-  if (partnerIds !== undefined && partnerIds !== null) {
-    const validatedIds = partnerIds.map((id) => getOdooId(id, 'partner_ids'));
+  const validatedIds = getOptionalOdooIds(partnerIds, 'partner_ids');
+  if (validatedIds) {
     domain.push(['partner_id', 'in', validatedIds]);
   }
 

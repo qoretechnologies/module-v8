@@ -8,7 +8,7 @@ import { createGoogleSheetsClient } from '../helpers/constants';
 import { getSheetRowsOptions } from '../helpers/get-sheet-rows-options';
 import { sheets_v4 } from '@googleapis/sheets';
 import { quoteSheetTitle, toColumnLetter } from './constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   spreadsheet_id: {
@@ -53,7 +53,12 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, spreadsheet_id, sheet_id, rows } = getQoreContextRequiredValues<{
+    const {
+      token,
+      spreadsheet_id: givenSpreadsheetId,
+      sheet_id,
+      rows,
+    } = getQoreContextRequiredValues<{
       token: string;
       spreadsheet_id: string;
       sheet_id: string;
@@ -64,7 +69,7 @@ const addSpreadsheetRows = QoreAppCreator.createLocalizedAction<
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const insert_at_start = obj?.insert_at_start || false;
 

@@ -6,7 +6,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { PATREON_APP_NAME, PATREON_URL, PatreonError } from '../constants';
 import { createPatreonClient } from '../helpers/constants';
-import { apiPath, checkPathId } from '../../../global/helpers/path-id';
+import { apiPath, idText } from '../../../global/helpers/path-id';
 
 export const DeregisterPatreonWebhook: TWebhookDeregisterFunction = async (
   context,
@@ -52,7 +52,7 @@ export const RegisterPatreonWebhook: TWebhookRegisterFunction = async (context, 
     ErrorClass: PatreonError,
   });
 
-  checkPathId(campaignId, 'campaignId', PatreonError);
+  const campaign = idText(campaignId, 'campaignId', PatreonError);
 
   try {
     const client = createPatreonClient(token);
@@ -60,7 +60,7 @@ export const RegisterPatreonWebhook: TWebhookRegisterFunction = async (context, 
     const response = await client.webhooks.createWebhook({
       uri: url,
       triggers: [trigger],
-      campaignId,
+      campaignId: campaign,
     });
 
     return {

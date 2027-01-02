@@ -552,8 +552,8 @@
           "message": "삭제할 이메일 주소 목록"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.",
-          "message": "바운스 목록에서 제거할 이메일 주소 배열입니다. 모두 삭제가 true로 설정되지 않은 경우 필수입니다. 선택 항목에는 처음 500개까지의 주소만 표시됩니다. 다른 주소는 ID를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주소에 영향을 줄 수 있습니다."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "바운스 목록에서 제거할 이메일 주소 배열입니다. 모두 삭제가 true로 설정되지 않은 경우 필수입니다. 선택 항목에는 처음 500개까지의 주소만 표시됩니다. 다른 주소는 ID (name@example.com)를 입력하세요. ID를 확인하세요. 잘못된 ID는 다른 주소에 영향을 줄 수 있습니다."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",

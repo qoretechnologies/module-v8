@@ -5,7 +5,7 @@ import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { mapGoogleFormsQuestions } from '../helpers/map-form-questions.helper';
 import { getGoogleFormResponseIdAllowedValues } from '../helpers/get-response-id-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   form_id: {
@@ -37,7 +37,11 @@ const getFormResponse = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, form_id, response_id } = getQoreContextRequiredValues<{
+    const {
+      token,
+      form_id: givenFormId,
+      response_id: givenResponseId,
+    } = getQoreContextRequiredValues<{
       token: string;
       form_id: string;
       response_id: string;
@@ -47,8 +51,8 @@ const getFormResponse = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
-    checkPathId(form_id, 'form_id', GoogleFormsError);
-    checkPathId(response_id, 'response_id', GoogleFormsError);
+    const form_id = idText(givenFormId, 'form_id', GoogleFormsError);
+    const response_id = idText(givenResponseId, 'response_id', GoogleFormsError);
 
     const include_questions = obj?.include_questions ?? false;
 

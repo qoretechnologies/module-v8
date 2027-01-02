@@ -8,7 +8,8 @@ import { asanaWebhookEchoHeader, asanaWebhookInfoLocation } from './constants';
 import { asanaAttachmentEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { asanaClient } from '../client';
-import { apiPath, checkPathId, optionalIdText } from '../../../global/helpers/path-id';
+import { apiPath, checkPathId, idText, optionalIdText } from '../../../global/helpers/path-id';
+import { AsanaError } from '../helpers/record-based/constants';
 
 const asanaNewAttachmentTrigger = QoreAppCreator.createLocalizedTrigger({
   action: 'attachment_added',
@@ -41,7 +42,7 @@ const asanaNewAttachmentTrigger = QoreAppCreator.createLocalizedTrigger({
   webhook_register: async (context, url) => {
     const token = context?.conn_opts?.token;
     const project = context?.opts?.project;
-    const task = optionalIdText(context?.opts?.task, 'task');
+    const task = optionalIdText(context?.opts?.task, 'task', AsanaError);
 
     if (!token) {
       throw new Error('Token is required to register New Attachment Asana webhook');
@@ -51,7 +52,7 @@ const asanaNewAttachmentTrigger = QoreAppCreator.createLocalizedTrigger({
       throw new Error('Project is required to register New Attachment Asana webhook');
     }
 
-    checkPathId(project, 'project');
+    const projectId = idText(project, 'project', AsanaError);
 
     const { data } = await QorusRequest.post<any>(
       {
@@ -60,7 +61,7 @@ const asanaNewAttachmentTrigger = QoreAppCreator.createLocalizedTrigger({
         },
         data: {
           data: {
-            resource: task || project,
+            resource: task || projectId,
             target: url,
             filters: [
               {
@@ -123,7 +124,7 @@ const asanaNewAttachmentTrigger = QoreAppCreator.createLocalizedTrigger({
   get_example_event_data: async (context) => {
     const token = context?.conn_opts?.token;
     const project = context?.opts?.project as string;
-    const task = optionalIdText(context?.opts?.task, 'task');
+    const task = optionalIdText(context?.opts?.task, 'task', AsanaError);
 
     const parentGid = task || project || '1209628887786464';
     const parentType = task ? 'task' : 'project';
@@ -175,7 +176,7 @@ const asanaNewAttachmentTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
-    checkPathId(project, 'project');
+    checkPathId(project, 'project', AsanaError);
 
     try {
       const parentPath = task ? apiPath`tasks/${task}` : apiPath`projects/${project}`;

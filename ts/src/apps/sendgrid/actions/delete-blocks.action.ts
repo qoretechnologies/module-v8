@@ -70,7 +70,7 @@ const deleteSendGridBlocks = QoreAppCreator.createLocalizedAction<typeof options
       );
     }
 
-    const addresses = (emails ?? []).map((email) => idText(email, 'emails', SendGridError));
+    const addresses = (emails || []).map((email) => idText(email, 'emails', SendGridError));
 
     try {
       const requestBody: { delete_all?: boolean; emails?: string[] } = {};

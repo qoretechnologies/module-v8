@@ -8,7 +8,8 @@ import { asanaSubtaskEventInfoType } from '../response-types';
 import { deregisterAsanaWebhook } from './helpers';
 import { Debugger } from '../../../utils/Debugger';
 import { asanaClient } from '../client';
-import { apiPath, checkPathId } from '../../../global/helpers/path-id';
+import { apiPath, checkPathId, idText } from '../../../global/helpers/path-id';
+import { AsanaError } from '../helpers/record-based/constants';
 
 const asanaNewCompletedSubtaskTrigger = QoreAppCreator.createLocalizedTrigger({
   app: ASANA_APP_NAME,
@@ -48,7 +49,7 @@ const asanaNewCompletedSubtaskTrigger = QoreAppCreator.createLocalizedTrigger({
       throw new Error('Task is required to register New Completed Subtask Asana webhook');
     }
 
-    checkPathId(task, 'task');
+    const resource = idText(task, 'task', AsanaError);
 
     const { data } = await QorusRequest.post<any>(
       {
@@ -57,7 +58,7 @@ const asanaNewCompletedSubtaskTrigger = QoreAppCreator.createLocalizedTrigger({
         },
         data: {
           data: {
-            resource: task,
+            resource,
             target: url,
             filters: [
               {
@@ -160,7 +161,7 @@ const asanaNewCompletedSubtaskTrigger = QoreAppCreator.createLocalizedTrigger({
       return mockData;
     }
 
-    checkPathId(task, 'task');
+    checkPathId(task, 'task', AsanaError);
 
     try {
       const [userResult, parentResult, subtasksResult] = await Promise.allSettled([

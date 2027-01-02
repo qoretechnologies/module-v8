@@ -1,7 +1,8 @@
 import { QorusRequest, TCustomConnOptions } from '@qoretechnologies/ts-toolkit';
 import { IQoreAllowedValue, TQoreGetAllowedValuesFunction } from '@qoretechnologies/ts-toolkit';
 import { readChoices } from '../../../global/helpers/choice-list';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
+import { AsanaError } from './record-based/constants';
 
 export const getAsanaTaskIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
@@ -29,7 +30,7 @@ export const getAsanaTaskIdAllowedValues: TQoreGetAllowedValuesFunction<
           },
           path: '/api/1.0/tasks',
           params: {
-            project: checkPathId(project, 'project'),
+            project: idText(project, 'project', AsanaError),
             limit: '100',
             ...(offset && { offset }),
           },

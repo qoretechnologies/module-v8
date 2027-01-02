@@ -1181,9 +1181,11 @@ const run = (field: IField, text: string) =>
   runWith(field, hasNumber(field) && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text);
 /** The same with an empty value; a field for a number cannot have an empty text */
 const runEmpty = (field: IField) => runWith(field, hasNumber(field) ? null : '', true);
+/** Whether a field is a list, which can have its choices for the whole value, too */
+const isList = ({ several, option }: IField) => several || option.type?.type === 'list';
 /** What the action, trigger or lookup of a field gets, with this value of the field */
-const contextOf = (field: IField, id: unknown, empty = false) => {
-  const { app, item, path, several } = field;
+const contextOf = (field: IField, id: unknown, empty: boolean | 'text' = false) => {
+  const { app, item, path } = field;
   const more = Object.entries(SERVICES[app].opts ?? {}).filter(([name]) => name in item.options);
   const opts = {
     ...inventedOptions(item.options, true),
@@ -1203,12 +1205,11 @@ const contextOf = (field: IField, id: unknown, empty = false) => {
     .map((name) => (value: any) => (Array.isArray(value[name]) ? value[name][0] : value[name]))
     .reduce((value, next) => next(value), opts);
   const list = empty ? [] : [hasNumber(field) ? 1 : '1', id];
-  // a list can have its choices for the whole value, too
-  parent[last] = several || field.option.type?.type === 'list' ? list : id;
+  parent[last] = isList(field) && empty !== 'text' ? list : id;
 
   return { conn_opts: inventedConnection, opts };
 };
-const runWith = async (field: IField, id: unknown, empty = false) => {
+const runWith = async (field: IField, id: unknown, empty: boolean | 'text' = false) => {
   const { app, item } = field;
   const context = contextOf(field, id, empty);
   const { opts } = context;
@@ -1779,6 +1780,29 @@ describe('An optional field with a list of choices that is not complete', () => 
       }
     }
   );
+
+  eachOf(it, table([...typedFields.filter((f) => !(nameOf(f) in notSent)), ...optionalSentFields]))(
+    'of %s is sent without the spaces around it',
+    async (_name, field) => {
+      const typed = typedOf(field);
+      const calls = await runWith(field, ` ${typed.id} `);
+      // a space outside of quotes is one of a query, which has no matter
+      const spaced = new RegExp(`(%20|\\+|["'] )${typed.id.slice(0, 5)}`);
+      // the values of the item of Webflow have the name of the option here, and are sent as they are
+      const requests = calls
+        .flatMap((call) => call.requests)
+        .map((request) => request.replace(/"fieldData":\{[^}]*\}/, ''));
+      expect(requests.filter((request) => spaced.test(request))).toEqual([]);
+    }
+  );
+
+  eachOf(
+    it,
+    table(optionalTypedFields.filter((field) => isList(field) && !EMPTY_REFUSED.has(nameOf(field))))
+  )('of %s, which is a list, takes an empty text as no value', async (_name, field) => {
+    const calls = await runWith(field, '', 'text');
+    expect(calls.map(({ error }) => error?.message)).toEqual(calls.map(() => undefined));
+  });
 
   eachOf(
     it,

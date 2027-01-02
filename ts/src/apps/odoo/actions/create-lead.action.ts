@@ -22,7 +22,7 @@ import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-val
 import { getOdooLeadTagAllowedValues } from '../helpers/get-tag-allowed-values';
 import { getOdooTeamIdAllowedValues } from '../helpers/get-team-allowed-values';
 import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
-import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
+import { getOptionalOdooIds, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   name: {
@@ -258,7 +258,7 @@ const createLead = QoreAppCreator.createLocalizedAction<typeof options>({
       'marketing_info.campaign_id'
     );
     const sourceId = getOptionalOdooId(obj?.marketing_info?.source_id, 'marketing_info.source_id');
-    const tagIds = obj?.tag_ids?.map((id) => getOdooId(id, 'tag_ids'));
+    const tagIds = getOptionalOdooIds(obj?.tag_ids, 'tag_ids');
     const connection = getOdooConnection(context);
 
     try {

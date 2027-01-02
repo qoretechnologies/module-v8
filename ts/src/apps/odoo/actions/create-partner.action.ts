@@ -22,7 +22,7 @@ import { getOdooUserIdAllowedValues } from '../helpers/get-user-allowed-values';
 import { getOdooStateIdAllowedValues } from '../helpers/get-state-id-allowed-values';
 import { getOdooIndustryAllowedValues } from '../helpers/get-industry-allowed-values';
 import { getOdooPartnerCategoryAllowedValues } from '../helpers/get-partner-category-allowed-values';
-import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
+import { getOptionalOdooIds, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   name: {
@@ -204,7 +204,7 @@ const createPartner = QoreAppCreator.createLocalizedAction<typeof options>({
     );
     const userId = getOptionalOdooId(obj?.relationship_info?.user_id, 'relationship_info.user_id');
     const stateId = getOptionalOdooId(obj?.address_info?.state_id, 'address_info.state_id');
-    const categoryIds = obj?.category_ids?.map((id) => getOdooId(id, 'category_ids'));
+    const categoryIds = getOptionalOdooIds(obj?.category_ids, 'category_ids');
     const connection = getOdooConnection(context);
 
     try {

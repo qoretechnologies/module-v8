@@ -22,7 +22,7 @@ import {
   getOdooActionError,
   resolveOdooPartnerTitleId,
 } from '../helpers/records';
-import { getOdooId, getOptionalOdooId } from '../helpers/supply-chain';
+import { getOdooId, getOptionalOdooIds, getOptionalOdooId } from '../helpers/supply-chain';
 
 const options = {
   partner_id: {
@@ -211,7 +211,7 @@ const updatePartner = QoreAppCreator.createLocalizedAction<typeof options>({
         partnerData.image_1920 = obj.image_1920 === null ? false : obj.image_1920;
       }
       if (obj?.category_ids !== undefined) {
-        const ids = (obj.category_ids ?? []).map((id) => getOdooId(id, 'category_ids'));
+        const ids = getOptionalOdooIds(obj.category_ids, 'category_ids') ?? [];
         partnerData.category_id = [[6, 0, ids]];
       }
 

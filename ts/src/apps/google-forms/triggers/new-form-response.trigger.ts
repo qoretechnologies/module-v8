@@ -7,7 +7,7 @@ import { createGoogleFormsClient } from '../helpers/constants';
 import { getGoogleFormIdAllowedValues } from '../helpers/get-form-id-allowed-values';
 import { mapGoogleFormsQuestions } from '../helpers/map-form-questions.helper';
 import { forms_v1 } from '@googleapis/forms';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
   app: GOOGLE_FORMS_APP_NAME,
@@ -32,13 +32,13 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
     },
   },
   event_function: async (context, update, should_stop) => {
-    const { form_id, token } = getQoreContextRequiredValues({
+    const { form_id: givenFormId, token } = getQoreContextRequiredValues({
       context,
       optionFields: ['form_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
-    checkPathId(form_id, 'form_id', GoogleFormsError);
+    const form_id = idText(givenFormId, 'form_id', GoogleFormsError);
 
     const include_questions = context.opts?.include_questions === true;
     const include_answers = context.opts?.include_answers === true;
@@ -78,13 +78,13 @@ const GoogleFormsNewResponseTrigger = QoreAppCreator.createLocalizedTrigger({
     });
   },
   get_example_event_data: async (context) => {
-    const { form_id, token } = getQoreContextRequiredValues({
+    const { form_id: givenFormId, token } = getQoreContextRequiredValues({
       context,
       optionFields: ['form_id'],
       connectionFields: ['token'],
       ErrorClass: GoogleFormsError,
     });
-    checkPathId(form_id, 'form_id', GoogleFormsError);
+    const form_id = idText(givenFormId, 'form_id', GoogleFormsError);
 
     const include_questions = context.opts?.include_questions === true;
     const include_answers = context.opts?.include_answers === true;

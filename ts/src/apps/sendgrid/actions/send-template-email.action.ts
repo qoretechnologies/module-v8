@@ -10,7 +10,7 @@ import { SENDGRID_APP_NAME, SendGridError } from '../constants';
 import { createSendGridClient } from '../helpers/constants';
 import { getSendGridSenderAllowedValues } from '../helpers/get-sender-allowed-values';
 import { getSendGridTemplateAllowedValues } from '../helpers/get-template-allowed-values';
-import { apiPath, checkPathId } from '../../../global/helpers/path-id';
+import { apiPath, idText } from '../../../global/helpers/path-id';
 
 const action = 'send_template_email';
 
@@ -165,7 +165,7 @@ const sendSendGridTemplateEmail = QoreAppCreator.createLocalizedAction<typeof op
       ErrorClass: SendGridError,
     });
 
-    checkPathId(templateId, 'templateId', SendGridError);
+    const template = idText(templateId, 'templateId', SendGridError);
 
     const client = createSendGridClient(token);
 
@@ -191,7 +191,7 @@ const sendSendGridTemplateEmail = QoreAppCreator.createLocalizedAction<typeof op
       const mailRequest: ISendGridMailRequest = {
         personalizations: [personalization],
         from: { email: fromEmail, ...(fromName && { name: fromName }) },
-        template_id: templateId,
+        template_id: template,
       };
 
       if (replyToEmail) {

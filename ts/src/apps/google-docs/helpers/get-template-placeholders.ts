@@ -3,7 +3,7 @@ import { TCustomConnOptions, TQoreGetAllowedValuesFunction } from '@qoretechnolo
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { createGoogleDocsClient } from './constants';
 import { GoogleDocsError } from '../constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getGoogleDocsPlaceholdersWithIndex = (
   content: docs_v1.Schema$StructuralElement[] | undefined
@@ -41,13 +41,13 @@ export const getGoogleDocsTemplatePlaceholderAllowedValues: TQoreGetAllowedValue
   TCustomConnOptions,
   string
 > = async (context) => {
-  const { token, template_id } = getQoreContextRequiredValues({
+  const { token, template_id: givenTemplateId } = getQoreContextRequiredValues({
     context,
     connectionFields: ['token'],
     optionFields: ['template_id'],
     ErrorClass: GoogleDocsError,
   });
-  checkPathId(template_id, 'template_id', GoogleDocsError);
+  const template_id = idText(givenTemplateId, 'template_id', GoogleDocsError);
 
   const client = createGoogleDocsClient(token);
   const document = await client.documents.get({

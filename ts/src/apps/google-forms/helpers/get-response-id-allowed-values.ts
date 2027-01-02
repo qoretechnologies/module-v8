@@ -5,23 +5,23 @@ import {
 } from '@qoretechnologies/ts-toolkit';
 import { GoogleFormsError } from '../constants';
 import { createGoogleFormsClient } from './constants';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 export const getGoogleFormResponseIdAllowedValues: TQoreGetAllowedValuesFunction<
   TCustomConnOptions,
   string
 > = async (context) => {
   const token = context?.conn_opts?.token;
-  const form_id = context?.opts?.form_id;
+  const givenFormId = context?.opts?.form_id;
 
   if (!token) {
     throw new GoogleFormsError('Token is required to get Google Form response IDs');
   }
 
-  if (!form_id) {
+  if (!givenFormId) {
     throw new GoogleFormsError('Form ID is required to get response IDs');
   }
-  checkPathId(form_id, 'form_id', GoogleFormsError);
+  const form_id = idText(givenFormId, 'form_id', GoogleFormsError);
 
   try {
     const formsClient = createGoogleFormsClient(token);

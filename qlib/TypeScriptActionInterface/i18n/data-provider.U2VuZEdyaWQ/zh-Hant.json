@@ -552,8 +552,8 @@
           "message": "要刪除的電子郵件地址清單"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.",
-          "message": "要從退信清單中移除的電子郵件地址陣列。如果「全部刪除」未設為 true，則為必填。選項最多包含前 500 個地址；如需其他地址，請輸入其 ID。請檢查 ID：錯誤的 ID 可能會影響其他地址。"
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "要從退信清單中移除的電子郵件地址陣列。如果「全部刪除」未設為 true，則為必填。選項最多包含前 500 個地址；如需其他地址，請輸入其 ID (name@example.com)。請檢查 ID：錯誤的 ID 可能會影響其他地址。"
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",

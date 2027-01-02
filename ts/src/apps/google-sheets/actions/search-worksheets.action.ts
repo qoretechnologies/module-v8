@@ -3,7 +3,7 @@ import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { createGoogleSheetsClient } from '../helpers/constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 
 const options = {
   spreadsheet_id: {
@@ -29,7 +29,7 @@ const searchWorksheets = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, spreadsheet_id } = getQoreContextRequiredValues<{
+    const { token, spreadsheet_id: givenSpreadsheetId } = getQoreContextRequiredValues<{
       token: string;
       spreadsheet_id: string;
     }>({
@@ -38,7 +38,7 @@ const searchWorksheets = QoreAppCreator.createLocalizedAction<typeof options>({
       connectionFields: ['token'],
       ErrorClass: GoogleSheetsError,
     });
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const title = obj?.title || '';
     const exactMatch = obj?.exact_match || false;

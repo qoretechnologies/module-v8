@@ -6,7 +6,7 @@ import {
 import { getQoreContextRequiredValues } from '../../../global/helpers';
 import { AIRTABLE_APP_NAME, AirtableError } from '../constants';
 import { createAirtableClient, endRepeatedAirtablePages } from './constants';
-import { apiPath, encodePathId } from '../../../global/helpers/path-id';
+import { apiPath, checkPathId, encodePathId } from '../../../global/helpers/path-id';
 
 type Field = {
   id: string;
@@ -38,7 +38,7 @@ export const getAirtableRecordAllowedValues: TQoreGetAllowedValuesFunction<
   try {
     const response = await QorusRequest.get<{ data: { tables: Table[] } }>(
       {
-        path: apiPath`/v0/meta/bases/${base_id}/tables`,
+        path: apiPath`/v0/meta/bases/${checkPathId(base_id, 'base_id', AirtableError)}/tables`,
         headers: {
           Authorization: `Bearer ${token}`,
         },

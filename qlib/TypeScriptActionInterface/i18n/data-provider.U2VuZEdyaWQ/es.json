@@ -552,8 +552,8 @@
           "message": "Lista de direcciones de correo electrónico a eliminar"
         },
         "app.U2VuZEdyaWQ.action.ZGVsZXRlX2JvdW5jZXM.option.ZW1haWxz.desc": {
-          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID. Check it: a wrong ID can hit another address.",
-          "message": "Una matriz de direcciones de correo electrónico a eliminar de la lista de rebotes. Obligatorio si Eliminar todo no se establece en true. Las opciones incluyen como máximo las primeras 500 direcciones; para otra, escriba su ID. Compruébelo: un ID incorrecto puede afectar a otra dirección."
+          "source": "An array of email addresses to remove from the bounces list. Required if Delete All is not set to true. The list of choices has at most the first 500 addresses; for another one, type its ID (name@example.com). Check it: a wrong ID can hit another address.",
+          "message": "Una matriz de direcciones de correo electrónico a eliminar de la lista de rebotes. Obligatorio si Eliminar todo no se establece en true. Las opciones incluyen como máximo las primeras 500 direcciones; para otra, escriba su ID (name@example.com). Compruébelo: un ID incorrecto puede afectar a otra dirección."
         },
         "app.U2VuZEdyaWQ.action.bGlzdF9nbG9iYWxfc3VwcHJlc3Npb25z.display_name": {
           "source": "List global suppressions",

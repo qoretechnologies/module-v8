@@ -1,6 +1,6 @@
 import { EQoreAppActionCode, QoreAppCreator, TQoreOptions } from '@qoretechnologies/ts-toolkit';
 import { getQoreContextRequiredValues } from '../../../global/helpers';
-import { checkPathId } from '../../../global/helpers/path-id';
+import { idText } from '../../../global/helpers/path-id';
 import { GOOGLE_SHEETS_APP_NAME, GoogleSheetsError } from '../constants';
 import { quoteSheetTitle, toColumnLetter } from './constants';
 import { getGoogleDriveFileIdAllowedValues } from '../helpers/get-drive-file-id-allowed-values';
@@ -42,7 +42,11 @@ const createWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
   action_code: EQoreAppActionCode.ACTION,
   options,
   api_function: async (obj, _opts, context) => {
-    const { token, spreadsheet_id, title } = getQoreContextRequiredValues<{
+    const {
+      token,
+      spreadsheet_id: givenSpreadsheetId,
+      title,
+    } = getQoreContextRequiredValues<{
       token: string;
       spreadsheet_id: string;
       title: string;
@@ -53,7 +57,7 @@ const createWorksheet = QoreAppCreator.createLocalizedAction<typeof options>({
       ErrorClass: GoogleSheetsError,
     });
 
-    checkPathId(spreadsheet_id, 'spreadsheet_id', GoogleSheetsError);
+    const spreadsheet_id = idText(givenSpreadsheetId, 'spreadsheet_id', GoogleSheetsError);
 
     const overwrite_existing = obj?.overwrite_existing ?? false;
     const headers = obj?.headers || [];
