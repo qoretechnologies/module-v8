@@ -77,16 +77,24 @@ export const createMailchimpRecords: TQoreCreateRecordsFunction = async (ctx, re
 
   for (let i = 0; i < recordObjects.length && !creation.failed; i++) {
     const place = i + 1;
-    const payload = transformRecordToMemberPayload(recordObjects[i] as Record<string, unknown>);
+    let body: string;
+    try {
+      const payload = transformRecordToMemberPayload(recordObjects[i] as Record<string, unknown>);
 
-    if (!payload.email_address) {
-      creation.refused(place, 'email_address is required to create a member');
+      if (!payload.email_address) {
+        creation.refused(place, 'email_address is required to create a member');
+        break;
+      }
+
+      // Default status to 'subscribed' if not provided
+      if (!payload.status) {
+        payload.status = 'subscribed';
+      }
+
+      body = JSON.stringify(payload);
+    } catch (error) {
+      creation.refused(place, error instanceof Error ? error.message : String(error));
       break;
-    }
-
-    // Default status to 'subscribed' if not provided
-    if (!payload.status) {
-      payload.status = 'subscribed';
     }
 
     try {
@@ -97,7 +105,7 @@ export const createMailchimpRecords: TQoreCreateRecordsFunction = async (ctx, re
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(payload),
+        body,
       });
 
       if (!response.ok) {

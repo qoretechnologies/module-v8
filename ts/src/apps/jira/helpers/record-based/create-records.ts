@@ -86,9 +86,21 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
   // Process in batches of MAX_BULK_CREATE (50)
   for (let start = 0; start < recordsArray.length && !creation.failed; start += MAX_BULK_CREATE) {
     const batch = recordsArray.slice(start, start + MAX_BULK_CREATE);
-    const issueUpdates = batch.map((record) =>
-      transformRecordToCreatePayload(record, projectKey, customFieldMap)
-    );
+    const issueUpdates: Record<string, unknown>[] = [];
+    for (let i = 0; i < batch.length; ++i) {
+      try {
+        const payload = transformRecordToCreatePayload(batch[i], projectKey, customFieldMap);
+        JSON.stringify(payload);
+        issueUpdates.push(payload);
+      } catch (error) {
+        creation.refused(start + i + 1, error instanceof Error ? error.message : error);
+        break;
+      }
+    }
+    if (creation.failed) {
+      break;
+    }
+    const body = JSON.stringify({ issueUpdates });
 
     let response: Partial<JiraBulkCreateResponse> | undefined;
     try {
@@ -102,7 +114,7 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
         {
           method: 'POST',
           headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ issueUpdates }),
+          body,
         }
       );
       if (answer.ok || Array.isArray(data?.errors)) {
@@ -125,7 +137,11 @@ export const createJiraRecords: TQoreCreateRecordsFunction = async (ctx, records
     const issues = Array.isArray(response?.issues) ? response.issues : [];
     const errors = Array.isArray(response?.errors) ? response.errors : [];
     const refused = new Map<number, string>();
-    for (const { failedElementNumber, elementErrors } of errors) {
+    for (const entry of errors) {
+      if (!entry || typeof entry !== 'object') {
+        continue;
+      }
+      const { failedElementNumber, elementErrors } = entry;
       if (
         Number.isInteger(failedElementNumber) &&
         failedElementNumber! >= 0 &&

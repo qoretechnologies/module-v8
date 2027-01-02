@@ -272,6 +272,86 @@ describe('Zendesk: creating several users', () => {
     );
   });
 
+  it('matches job results by position only when the list is complete and wholly unindexed', async () => {
+    const { result, error } = await run(getNames(2), 'users', (zendesk) => ({
+      reply: () => ({ status: 200, body: { job_status: { id: 'job-pos', status: 'queued' } } }),
+      answer: (method, url) => {
+        if (url.includes('job_statuses')) {
+          return {
+            job_status: {
+              id: 'job-pos',
+              status: 'completed',
+              results: [
+                { id: 1, success: true },
+                { id: 2, success: true },
+              ],
+            },
+          };
+        }
+        if (url.includes('show_many')) {
+          return {
+            users: [
+              { id: 1, name: 'n1' },
+              { id: 2, name: 'n2' },
+            ],
+          };
+        }
+        return zendesk.answer(method, url);
+      },
+    }));
+    expect(error).toBeUndefined();
+    expect(result.id).toEqual([1, 2]);
+    expect(result.name).toEqual(['n1', 'n2']);
+  });
+
+  it('leaves records unconfirmed when an unindexed job result list is incomplete', async () => {
+    const { error } = await run(getNames(2), 'users', () => ({
+      reply: () => ({ status: 200, body: { job_status: { id: 'job-short', status: 'queued' } } }),
+      answer: (_method, url) =>
+        url.includes('job_statuses')
+          ? {
+              job_status: {
+                id: 'job-short',
+                status: 'completed',
+                results: [{ id: 10, success: true }],
+              },
+            }
+          : {},
+    }));
+    expect(error.name).toBe('ZendeskError');
+    expect(error.created).toEqual([]);
+    expect(error.not_created).toEqual([]);
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1-2'
+    );
+  });
+
+  it.each([
+    ['a string index', [{ index: '0', id: 10, success: true }, { index: 1, id: 20, success: true }]],
+    ['a null index', [{ index: null, id: 10, success: true }, { index: 1, id: 20, success: true }]],
+    ['a missing index alongside an indexed result', [{ id: 10, success: true }, { index: 1, id: 20, success: true }]],
+  ])('does not fall back to position for %s', async (_label, results) => {
+    const { error } = await run(getNames(2), 'users', () => ({
+      reply: () => ({ status: 200, body: { job_status: { id: 'job-bad-idx', status: 'queued' } } }),
+      answer: (_method, url) =>
+        url.includes('job_statuses')
+          ? {
+              job_status: {
+                id: 'job-bad-idx',
+                status: 'completed',
+                results,
+              },
+            }
+          : {},
+    }));
+    expect(error.name).toBe('ZendeskError');
+    expect(error.created).toEqual([{ record: 2, id: 20 }]);
+    expect(error.not_created).toEqual([]);
+    expect(error.message).toContain(
+      'may have been created, look them up before creating them again: 1'
+    );
+  });
+
   it('reads back more than 500 created users in bounded show_many batches', async () => {
     const names = getNames(520);
     const { result, error, reads } = await run(names, 'users');

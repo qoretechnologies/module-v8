@@ -132,7 +132,8 @@ export const sendAndFollow = async <T extends IAnswer>(
 const fetchChecked = async (
   url: Parameters<typeof fetch>[0],
   init: RequestInit | undefined,
-  onlyJson: boolean
+  onlyJson: boolean,
+  allowEmptyOk = false
 ): Promise<Response> => {
   const request = url instanceof Request ? url : undefined;
   if (isReadMethod(init?.method ?? request?.method)) {
@@ -164,7 +165,7 @@ const fetchChecked = async (
 
     return answer;
   });
-  await checkAnswer(response, onlyJson);
+  await checkAnswer(response, onlyJson, allowEmptyOk);
 
   return response;
 };
@@ -177,6 +178,13 @@ const fetchChecked = async (
  * A Request object that writes is refused: its body could be sent only once.
  */
 export const fetchConfirmed: typeof fetch = (url, init) => fetchChecked(url, init, false);
+
+/**
+ * fetchConfirmed() for endpoints whose successful creation answer may have no body even with Content-Type: application/json
+ * (e.g. HTTP 201 with Location header). Non-empty invalid JSON bodies are still rejected.
+ */
+export const fetchConfirmedAllowEmpty: typeof fetch = (url, init) =>
+  fetchChecked(url, init, false, true);
 
 /**
  * fetchConfirmed() for the library of a service whose every success is JSON or has the status 204.  Any other text,

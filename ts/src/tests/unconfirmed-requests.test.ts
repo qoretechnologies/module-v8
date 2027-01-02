@@ -464,6 +464,7 @@ describe('checkAnswer()', () => {
 
   it.each<[string | null, string, number]>([
     ['', 'application/json', 200],
+    ['', 'application/json', 201],
     ['', 'application/json', 202],
     [null, 'application/json', 205],
     ['{"a":', 'application/json', 200],
@@ -472,6 +473,19 @@ describe('checkAnswer()', () => {
     [null, 'text/html', 307],
   ])('does not take %j with the type %s and the status %i', async (body, type, status) => {
     await expect(check(body, type, status)).rejects.toThrow(TEXT);
+  });
+
+  it('allows an empty 201 application/json answer only when allowEmptyOk is set, and still rejects invalid JSON', async () => {
+    const emptyJson = new Response('', {
+      status: 201,
+      headers: { 'content-type': 'application/json' },
+    });
+    await expect(checkAnswer(emptyJson, false, true)).resolves.toBeUndefined();
+    const brokenJson = new Response('{"a":', {
+      status: 201,
+      headers: { 'content-type': 'application/json' },
+    });
+    await expect(checkAnswer(brokenJson, false, true)).rejects.toThrow(TEXT);
   });
 });
 

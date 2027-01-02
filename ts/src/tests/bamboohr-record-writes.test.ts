@@ -86,13 +86,60 @@ describe('BambooHR record creation', () => {
       expect(error!.message).toContain('may have been created');
     }
   );
-  it('uses the Location of an empty successful answer', async () => {
-    const { result, error } = await create(['n1'], {
-      headers: { location: '/employees/1', 'Content-Type': 'text/plain' },
-      reply: () => ({ status: 201, body: undefined }),
+  it.each(['text/plain', 'application/json'])(
+    'uses the Location of an empty successful answer with Content-Type %s',
+    async (contentType) => {
+      const { result, error } = await create(['n1'], {
+        headers: { location: '/employees/1', 'Content-Type': contentType },
+        reply: () => ({ status: 201, body: undefined }),
+      });
+      expect(error).toBeUndefined();
+      expect(result.id).toEqual(['1']);
+    }
+  );
+
+  it('still treats a non-empty unreadable application/json 201 body as unconfirmed', async () => {
+    const { error, writes } = await create(['n1', 'n2'], {
+      headers: { location: '/employees/1', 'Content-Type': 'application/json' },
+      write: (n) => (n === 1 ? 'garble' : 200),
     });
-    expect(error).toBeUndefined();
-    expect(result.id).toEqual(['1']);
+    expect(writes).toHaveLength(1);
+    expect(error).toMatchObject({ created: [], not_created: [2] });
+    expect(error!.message).toContain('may have been created');
+  });
+
+  it('keeps earlier employee IDs when preparing a later record fails', async () => {
+    const stored = new StoredRecords();
+    const headers: Record<string, string> = {};
+    const { error, writes } = await service.run(
+      {
+        headers,
+        answer: (_method, url) => {
+          if (url.includes('meta/fields'))
+            return [{ id: 1, alias: 'firstName', name: 'First name' }];
+          const id = url.split('?')[0].split('/').pop()!;
+          return { id, firstName: stored.names.get(id) };
+        },
+        reply: (_method, _url, body) => {
+          const name = JSON.parse(body).firstName;
+          const id = stored.add(name);
+          headers.location = '/employees/' + id;
+          return { status: 201, body: {} };
+        },
+      },
+      () =>
+        createBambooHRRecords(
+          context,
+          { firstName: ['n1', BigInt(2) as unknown as string, 'n3'] },
+          options
+        )
+    );
+    expect(writes).toHaveLength(1);
+    expect(error!.name).toBe('BambooHRRecordError');
+    expect(error).toMatchObject({
+      created: [{ record: 1, id: '1' }],
+      not_created: [2, 3],
+    });
   });
 
   it('keeps the employee ID when reading it back fails', async () => {

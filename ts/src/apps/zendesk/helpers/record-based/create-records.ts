@@ -257,11 +257,16 @@ export const createZendeskRecords: TQoreCreateRecordsFunction = async (context, 
         break;
       }
 
-      // the result of each record, by its place in the request
+      // the result of each record, by its place in the request; match by position only for a complete, wholly unindexed list
+      const usePosition =
+        results.length === batch.length &&
+        results.every(
+          (result) => result !== null && typeof result === 'object' && !('index' in result)
+        );
       const byIndex = new Map<number, (typeof results)[number]>();
       const duplicateIndexes = new Set<number>();
       results.forEach((result, i) => {
-        const index = Number.isInteger(result?.index) ? result.index! : i;
+        const index = usePosition ? i : Number.isInteger(result?.index) ? result.index! : -1;
         if (index >= 0 && index < batch.length) {
           if (byIndex.has(index)) {
             duplicateIndexes.add(index);

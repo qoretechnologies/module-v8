@@ -61,12 +61,19 @@ export const createBambooHRRecords: TQoreCreateRecordsFunction = async (ctx, rec
   const creation = new RecordCreation(EMPLOYEES_TABLE, recordsArray.length);
   for (const [index, record] of recordsArray.entries()) {
     const place = index + 1;
-    const apiData = transformInputToBambooHRFormat(
-      denormalizeRecordKeys(record, normalizedToAlias)
-    );
+    let body: string;
+    try {
+      const apiData = transformInputToBambooHRFormat(
+        denormalizeRecordKeys(record, normalizedToAlias)
+      );
+      body = JSON.stringify(apiData);
+    } catch (error) {
+      creation.refused(place, error instanceof Error ? error.message : String(error));
+      break;
+    }
     let answer;
     try {
-      answer = await bambooHRClient.postEmployee(apiData, {
+      answer = await bambooHRClient.postEmployee(body, {
         token,
         connectionOptions: { company_domain },
       });

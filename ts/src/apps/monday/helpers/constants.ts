@@ -125,7 +125,8 @@ export async function batchCreateMondayItems<T = TRecordResponse[]>(
     const variableDefinitions: string[] = [];
     const variables: Record<string, any> = {};
 
-    batch.forEach((item, index) => {
+    for (let index = 0; index < batch.length; ++index) {
+      const item = batch[index];
       const alias = `createItem${i + index}`;
       const boardVar = `$boardId${i + index}`;
       const groupVar = `$groupId${i + index}`;
@@ -147,9 +148,14 @@ export async function batchCreateMondayItems<T = TRecordResponse[]>(
       }
 
       if (item.column_values) {
-        variableDefinitions.push(`${columnValuesVar}: JSON`);
-        variables[`columnValues${i + index}`] = JSON.stringify(item.column_values);
-        params.push(`column_values: ${columnValuesVar}`);
+        try {
+          variableDefinitions.push(`${columnValuesVar}: JSON`);
+          variables[`columnValues${i + index}`] = JSON.stringify(item.column_values);
+          params.push(`column_values: ${columnValuesVar}`);
+        } catch (error) {
+          creation.refused(i + index + 1, error instanceof Error ? error.message : String(error));
+          break;
+        }
       }
 
       const mutationPart = `
@@ -174,7 +180,10 @@ export async function batchCreateMondayItems<T = TRecordResponse[]>(
       `;
 
       mutationParts.push(mutationPart);
-    });
+    }
+    if (creation.failed) {
+      break;
+    }
 
     const query = `
       mutation CreateItems(${variableDefinitions.join(', ')}) {

@@ -219,9 +219,17 @@ export const createClickUpRecords: TQoreCreateRecordsFunction = async (
     const creation = new RecordCreation(tablePath, recordsArray.length);
     for (const [index, record] of recordsArray.entries()) {
       const place = index + 1;
-      const taskPayload = transformRecordToTaskPayload(record, customFieldMap);
-      if (!taskPayload.name) {
-        creation.refused(place, 'Task name is required');
+      let taskPayload: Record<string, unknown>;
+      let body: string;
+      try {
+        taskPayload = transformRecordToTaskPayload(record, customFieldMap);
+        if (!taskPayload.name) {
+          creation.refused(place, 'Task name is required');
+          break;
+        }
+        body = JSON.stringify(taskPayload);
+      } catch (error) {
+        creation.refused(place, error instanceof Error ? error.message : String(error));
         break;
       }
       let answer;
@@ -229,7 +237,7 @@ export const createClickUpRecords: TQoreCreateRecordsFunction = async (
         answer = await sendWrite(`https://api.clickup.com/api/v2/list/${listId}/task`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(taskPayload),
+          body,
         });
       } catch (error) {
         creation.notConfirmed(place, error instanceof Error ? error.message : String(error));

@@ -91,4 +91,34 @@ describe('ClickUp record creation', () => {
     expect(writes).toHaveLength(1);
     expect(error).toMatchObject({ created: [{ record: 1, id: '1' }], not_created: [2, 3] });
   });
+
+  it('keeps earlier task IDs when preparing a later task payload throws', async () => {
+    const stored = new StoredRecords();
+    const badDate = { toString: null, valueOf: null };
+    const { error, writes } = await service.run(
+      {
+        answer: () => ({
+          teams: [{ id: '1', name: 'Team' }],
+          spaces: [{ id: '2', name: 'Space' }],
+          lists: [{ id: '3', name: 'List' }],
+          folders: [],
+          fields: [],
+        }),
+        reply: (_method, _url, body) => {
+          const name = JSON.parse(body).name;
+          const id = stored.add(name);
+          return { status: 200, body: { id, name } };
+        },
+      },
+      () =>
+        createClickUpRecords(
+          context,
+          { name: ['n1', 'n2', 'n3'], due_date: [null, badDate, null] },
+          options
+        )
+    );
+    expect(writes).toHaveLength(1);
+    expect(error!.name).toBe('ClickUpError');
+    expect(error).toMatchObject({ created: [{ record: 1, id: '1' }], not_created: [2, 3] });
+  });
 });

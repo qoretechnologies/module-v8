@@ -207,4 +207,39 @@ describe('Jira: creating several issues', () => {
     expect(error.not_created).toEqual([]);
     expect(reads.filter((read) => read.includes('/issue/'))).toEqual([]);
   });
+
+  it('keeps earlier batch IDs when preparing a later batch payload throws', async () => {
+    const stored = new StoredRecords();
+    const summaries = getNames(BATCH_SIZE + 3);
+    const descriptions: unknown[] = summaries.map(() => undefined);
+    descriptions[BATCH_SIZE + 1] = { toString: null };
+    const { error, writes } = await service.run(
+      { answer: answer(stored), reply: getReply(stored) },
+      () => createJiraRecords(context, { summary: summaries, description: descriptions }, opts)
+    );
+    expect(writes).toHaveLength(1);
+    expect(error!.name).toBe('JiraRecordError');
+    expect((error as any).created).toHaveLength(BATCH_SIZE);
+    expect((error as any).not_created).toEqual([BATCH_SIZE + 1, BATCH_SIZE + 2, BATCH_SIZE + 3]);
+    expect(error!.message).toContain(`refused: ${BATCH_SIZE + 2}`);
+  });
+
+  it('reports a batch with malformed null errors entries as unconfirmed without losing earlier IDs', async () => {
+    const { error, writes } = await run(getNames(BATCH_SIZE + 2), (stored) => ({
+      reply: (method, url, body) => {
+        const updates = JSON.parse(body).issueUpdates;
+        if (updates.length === 2) {
+          return { status: 201, body: { issues: [], errors: [null] } };
+        }
+        return getReply(stored)(method, url, body);
+      },
+    }));
+    expect(writes).toHaveLength(2);
+    expect(error.name).toBe('JiraRecordError');
+    expect(error.created).toHaveLength(BATCH_SIZE);
+    expect(error.not_created).toEqual([]);
+    expect(error.message).toContain(
+      `may have been created, look them up before creating them again: ${BATCH_SIZE + 1}-${BATCH_SIZE + 2}`
+    );
+  });
 });

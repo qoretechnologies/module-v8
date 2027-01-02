@@ -345,4 +345,35 @@ describe('monday.com: server errors', () => {
     expect(error.message).toContain('record 1: Not Authenticated; refused: 1-2');
     expect(error.not_created).toEqual([1, 2]);
   });
+
+  it('keeps earlier batch IDs when serializing a later item fails', async () => {
+    const stored = new StoredRecords();
+    const names = getNames(BATCH_SIZE + 2);
+    const badValues: unknown[] = names.map(() => 'ok');
+    badValues[BATCH_SIZE] = BigInt(1);
+    const { error } = await service.run(
+      {
+        answer: (_method, _url, body) =>
+          body.includes('GetBoardColumns')
+            ? {
+                data: {
+                  boards: [
+                    {
+                      columns: [
+                        { id: 'name', title: 'Name', type: 'name', settings: '{}' },
+                        { id: 'extra', title: 'Extra', type: 'text', settings: '{}' },
+                      ],
+                    },
+                  ],
+                },
+              }
+            : answer(_method, _url, body),
+        reply: getReply(stored),
+      },
+      () => createMondayRecords(context, { name: names, extra: badValues }, opts)
+    );
+    expect(error!.name).toBe('MondayError');
+    expect((error as any).created).toHaveLength(BATCH_SIZE);
+    expect((error as any).not_created).toEqual([BATCH_SIZE + 1, BATCH_SIZE + 2]);
+  });
 });

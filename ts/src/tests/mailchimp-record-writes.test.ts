@@ -249,4 +249,16 @@ describe('Mailchimp: creating several records', () => {
     ]);
     expect(error.not_created).toEqual([]);
   });
+
+  it('keeps earlier member IDs when preparing a later member payload fails', async () => {
+    const stored = new StoredRecords();
+    const { error, writes } = await run(
+      { reply: getReply(stored) },
+      ['n1', BigInt(2) as unknown as string, 'n3']
+    );
+    expect(writes).toHaveLength(1);
+    expect(error.name).toBe('MailchimpError');
+    expect(error.created).toEqual([{ record: 1, id: '1' }]);
+    expect(error.not_created).toEqual([2, 3]);
+  });
 });

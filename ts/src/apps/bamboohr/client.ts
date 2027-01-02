@@ -73,13 +73,17 @@ export class BambooHRApiClient extends QoreApiClient {
     return super.get<ResponseType>(this.formatPathWithOptions(path, options), options);
   }
 
-  /** Keep the HTTP status and Location even when the creation answer has no body. */
+  /** Keep the HTTP status and Location even when the creation answer has no body (including Content-Type: application/json). */
   postEmployee(body: unknown, options: BaseRequestOptions) {
-    return sendWrite(this.getAddress('employees', options), {
-      method: 'POST',
-      headers: this.buildHeaders(options.token, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify(body),
-    });
+    return sendWrite(
+      this.getAddress('employees', options),
+      {
+        method: 'POST',
+        headers: this.buildHeaders(options.token, { 'Content-Type': 'application/json' }),
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+      },
+      { allowEmptyOk: true }
+    );
   }
 
   /**

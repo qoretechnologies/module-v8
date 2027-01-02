@@ -49,13 +49,20 @@ export const createFreshdeskRecords: TQoreCreateRecordsFunction = async (
     const creation = new RecordCreation(entity, recordsArray.length);
     for (const [index, record] of recordsArray.entries()) {
       const place = index + 1;
-      const payload = transformRecordToPayload(record, entity);
+      let body: string;
+      try {
+        const payload = transformRecordToPayload(record, entity);
+        body = JSON.stringify(payload);
+      } catch (error) {
+        creation.refused(place, error instanceof Error ? error.message : String(error));
+        break;
+      }
       let answer;
       try {
         answer = await sendWrite(url, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body,
         });
       } catch (error) {
         creation.notConfirmed(place, error instanceof Error ? error.message : String(error));

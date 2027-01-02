@@ -83,4 +83,26 @@ describe('Freshdesk record creation', () => {
     expect(error).toMatchObject({ created: [], not_created: [2] });
     expect(error!.message).toContain('may have been created');
   });
+
+  it('keeps earlier record IDs when preparing a later record fails', async () => {
+    const stored = new StoredRecords();
+    const { error, writes } = await service.run(
+      {
+        reply: (_method, _url, body) => {
+          const name = JSON.parse(body).subject;
+          const id = stored.add(name);
+          return { status: 201, body: { id: Number(id), subject: name } };
+        },
+      },
+      () =>
+        createFreshdeskRecords(
+          context,
+          { subject: ['n1', BigInt(2) as unknown as string, 'n3'] },
+          options
+        )
+    );
+    expect(writes).toHaveLength(1);
+    expect(error!.name).toBe('FreshdeskRecordError');
+    expect(error).toMatchObject({ created: [{ record: 1, id: 1 }], not_created: [2, 3] });
+  });
 });
