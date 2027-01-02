@@ -1171,6 +1171,8 @@ rest_modifiers: {
     - an app whose start failed keeps its module in the data provider catalog, and the actions that other modules
       registered for it, until its next start (with DataProvider 3.79)
     - a stop of the thread that starts an app is not recorded as an initialization failure of the app
+    - a first login that changes the options of a connection reports each change once, also with RestClient 2.59 or
+      later; storing it does not block other calls of the connection
 
     @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
     - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its
