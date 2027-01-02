@@ -7,6 +7,7 @@
  * - Auto-prepends '/api/3/' to all paths
  */
 
+import { sendWrite } from '../../global/helpers/send-write';
 import { QoreApiClient, PaginatedRequestOptions } from '../../global/helpers/QoreApiClient';
 
 export class ActiveCampaignApiClient extends QoreApiClient {
@@ -14,6 +15,21 @@ export class ActiveCampaignApiClient extends QoreApiClient {
     super({
       baseUrl: '', // Will be provided per-request via options.url
       appName: 'active-campaign',
+    });
+  }
+
+  /** Keep the HTTP status even when the service's error body has no status of its own. */
+  createRecord(
+    path: string,
+    data: Record<string, unknown>,
+    options: { token: string; baseUrl: string }
+  ) {
+    const url = this.getBaseUrl(options).replace(/\/$/, '') + this.formatPath(path);
+
+    return sendWrite(url, {
+      method: 'POST',
+      headers: { ...this.buildHeaders(options.token), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
     });
   }
 
