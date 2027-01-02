@@ -107,8 +107,10 @@ public class TypeScriptDataField inherits DataProvider::QoreDataField {
         answers are not kept in the cache
     */
     private:internal *TypeScriptActionDataProviderBase getSource() {
-        if (fctx instanceof TypeScriptActionDataProviderBase) {
-            return cast<TypeScriptActionDataProviderBase>(fctx);
+        # the weak reference is read once: the provider can be gone between a check and a cast of a second read
+        *ActionFunctionContext ctx = fctx;
+        if (ctx instanceof TypeScriptActionDataProviderBase) {
+            return cast<TypeScriptActionDataProviderBase>(ctx);
         }
     }
 
