@@ -25,6 +25,49 @@ import {
   TShopifyRecordType,
 } from './constants';
 
+/** Formats Shopify's GraphQL errors and userErrors into a single reason for RecordCreation.afterwards() */
+const formatShopifyCreationErrors = (
+  errors: { message?: unknown; graphQLErrors?: unknown[] } | undefined,
+  userErrors: unknown
+): string => {
+  const parts: string[] = [];
+  if (errors) {
+    const graphQLErrors = Array.isArray(errors.graphQLErrors)
+      ? errors.graphQLErrors
+          .map((entry: any) => (typeof entry?.message === 'string' ? entry.message.trim() : ''))
+          .filter(Boolean)
+      : [];
+    if (graphQLErrors.length) {
+      parts.push(...graphQLErrors);
+    } else if (typeof errors.message === 'string' && errors.message.trim()) {
+      parts.push(errors.message.trim());
+    }
+  }
+  if (Array.isArray(userErrors)) {
+    for (const entry of userErrors) {
+      const field = Array.isArray(entry?.field)
+        ? entry.field
+            .filter(
+              (segment: unknown) =>
+                (typeof segment === 'string' || typeof segment === 'number') &&
+                String(segment).trim()
+            )
+            .map((segment: string | number) => String(segment).trim())
+            .join('.')
+        : typeof entry?.field === 'string'
+          ? entry.field.trim()
+          : '';
+      const message = typeof entry?.message === 'string' ? entry.message.trim() : '';
+      if (field && message) {
+        parts.push(`${field}: ${message}`);
+      } else if (message || field) {
+        parts.push(message || field);
+      }
+    }
+  }
+  return parts.join('; ') || 'Shopify returned errors with the created product';
+};
+
 /**
  * Create new products in Shopify.
  * Accepts records in column format and returns created records in column format.
@@ -101,7 +144,7 @@ export const createShopifyRecords: TQoreCreateRecordsFunction = async (ctx, reco
           creation.created(place, extractNumericId(product.id));
           stage = 'created';
           if (response.errors || result.userErrors?.length) {
-            creation.afterwards('Shopify returned errors with the created product');
+            creation.afterwards(formatShopifyCreationErrors(response.errors, result.userErrors));
           } else {
             createdRecords.push(transformProductToRecord(product));
           }

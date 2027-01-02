@@ -127,5 +127,32 @@ it('keeps the ID if the mutation gives a product and a field error', async () =>
   });
   expect(writes).toHaveLength(1);
   expect(error).toMatchObject({ created: [{ record: 1, id: '7' }], not_created: [2] });
+  expect(error?.message).toContain('afterwards: invalid field');
+});
+
+it('includes GraphQL errors and userErrors field/message pairs when a product ID and errors are returned together', async () => {
+  const { error, writes } = await create(['first', 'second'], {
+    reply: () => ({
+      status: 200,
+      body: {
+        data: {
+          productCreate: {
+            product: { id: 'gid://shopify/Product/7' },
+            userErrors: [
+              { field: ['metafields', '0', 'value'], message: 'Value is invalid' },
+              { field: ['title'], message: 'Too long' },
+            ],
+          },
+        },
+        errors: [{ message: 'Access denied for metafields' }],
+      },
+    }),
+  });
+  expect(writes).toHaveLength(1);
+  expect(error).toBeInstanceOf(ShopifyRecordError);
+  expect(error).toMatchObject({ created: [{ record: 1, id: '7' }], not_created: [2] });
   expect(error?.message).toContain('afterwards:');
+  expect(error?.message).toContain('Access denied for metafields');
+  expect(error?.message).toContain('metafields.0.value: Value is invalid');
+  expect(error?.message).toContain('title: Too long');
 });
