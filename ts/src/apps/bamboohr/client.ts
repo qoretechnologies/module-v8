@@ -11,6 +11,7 @@
  */
 
 import { QoreApiClient, BaseRequestOptions } from '../../global/helpers/QoreApiClient';
+import { sendWrite } from '../../global/helpers/send-write';
 import { BAMBOOHR_APP_NAME, BAMBOOHR_BASE_URL } from './constants';
 import { IBambooHRConnectionOptions, TQoreFile } from './types';
 
@@ -70,6 +71,17 @@ export class BambooHRApiClient extends QoreApiClient {
     options?: BaseRequestOptions
   ): Promise<ResponseType> {
     return super.get<ResponseType>(this.formatPathWithOptions(path, options), options);
+  }
+
+  /** Keep the HTTP status and Location even when the creation answer has no body. */
+  postEmployee(body: unknown, options: BaseRequestOptions) {
+    const path = this.formatPathWithOptions('employees', options);
+
+    return sendWrite(`${BAMBOOHR_BASE_URL}/${path}`, {
+      method: 'POST',
+      headers: this.buildHeaders(options.token, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+    });
   }
 
   /**
