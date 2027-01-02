@@ -21,8 +21,9 @@ import { formatAttioResponse, TAttioRecordAttributes } from '../format-response'
  *
  * The first refused or unconfirmed record stops further requests and throws AttioError with `created` and
  * `not_created` via RecordCreation: a status below 500 other than 408 refuses a record; after a server error, also in
- * Attio's own form, or without an answer, it may exist (see sendWrite()). If formatting the created records via the follow-up `/attributes` readback fails,
- * RecordCreation.afterwards() preserves every created record ID in the thrown error.
+ * Attio's own form, or without an answer, it may exist (see sendWrite()). If formatting the created records via the
+ * follow-up `/attributes` readback fails, RecordCreation.afterwards() preserves every created record ID in the thrown
+ * error.
  */
 export const createAttioRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
   const { token } = getQoreContextRequiredValues({
