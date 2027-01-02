@@ -131,6 +131,31 @@ describe('Notion: creating several records', () => {
     expect(error.not_created).toEqual([]);
   });
 
+  it('gives a record whose request ended with the status 408 as possibly created', async () => {
+    const stored = new StoredRecords();
+    const { error } = await run(
+      {
+        reply: (method, url, body) =>
+          getName(body) === 'n2'
+            ? {
+                status: 408,
+                body: {
+                  object: 'error',
+                  status: 408,
+                  code: 'request_timeout',
+                  message: 'Timed out.',
+                },
+              }
+            : getReply(stored)(method, url, body),
+      },
+      getNames(3)
+    );
+    expect(error.message).toContain(
+      '; may have been created, look them up before creating them again: 2; created (record = ID): 1 = 1, 3 = 2'
+    );
+    expect(error.not_created).toEqual([]);
+  });
+
   it('gives the records of a request whose connection broke as possibly created, and sends no more', async () => {
     const stored = new StoredRecords();
     const { error, writes } = await run(

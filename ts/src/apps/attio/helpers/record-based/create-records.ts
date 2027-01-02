@@ -11,80 +11,17 @@ import {
   mapObjectToColumnFormat,
 } from '../../../../global/helpers';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
-import { AttioError, extractAttioErrorMessage } from '../../constants';
-import { attioApiClient } from '../client';
+import { ATTIO_APP_API_URL, AttioError, extractAttioErrorMessage } from '../../constants';
+import { apiPath } from '../../../../global/helpers/path-id';
+import { sendWrite } from '../../../../global/helpers/send-write';
 import { formatAttioResponse, TAttioRecordAttributes } from '../format-response';
-
-const ATTIO_SERVER_TYPES = new Set(['server_error', 'internal_error']);
-const ATTIO_SERVER_CODES = new Set([
-  'internal_server_error',
-  'service_unavailable',
-  'bad_gateway',
-  'gateway_timeout',
-]);
-
-/** Parses Attio's JSON error body from a QorusRequest error message, if present */
-const parseAttioAnswer = (error: unknown): any => {
-  const message = error instanceof Error ? error.message.trim() : '';
-  if (!message.startsWith('{')) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * Classifies an Attio record creation error as either an explicit refusal (4xx Attio error payload)
- * or an unconfirmed outcome (5xx server error, non-JSON error page, timeout, or broken connection).
- */
-const classifyAttioError = (
-  error: unknown
-): { refused: boolean; reason: string; duplicate: boolean } => {
-  const transportStatus = (error as { statusCode?: unknown } | null)?.statusCode;
-  const answer = parseAttioAnswer(error);
-  if (answer && typeof answer === 'object') {
-    const statusCode = typeof answer.status_code === 'number' ? answer.status_code : undefined;
-    const type = typeof answer.type === 'string' ? answer.type : undefined;
-    const code = typeof answer.code === 'string' ? answer.code : undefined;
-    const message = typeof answer.message === 'string' ? answer.message.trim() : undefined;
-    const reason = message || code || String(extractAttioErrorMessage(error));
-
-    if (
-      transportStatus === 0 ||
-      (typeof transportStatus === 'number' && transportStatus >= 500) ||
-      (statusCode !== undefined && statusCode >= 500) ||
-      (type && ATTIO_SERVER_TYPES.has(type)) ||
-      (code && ATTIO_SERVER_CODES.has(code))
-    ) {
-      return { refused: false, reason, duplicate: false };
-    }
-    const isClientTransportStatus =
-      typeof transportStatus === 'number' && transportStatus >= 400 && transportStatus < 500;
-    const isClientBodyStatus = statusCode !== undefined && statusCode >= 400 && statusCode < 500;
-    const isDuplicate = code === 'uniqueness_conflict';
-    if (isClientTransportStatus || isClientBodyStatus || isDuplicate || (code && message)) {
-      return {
-        refused: true,
-        reason,
-        duplicate: isDuplicate,
-      };
-    }
-  }
-  return {
-    refused: false,
-    reason: String(extractAttioErrorMessage(error)),
-    duplicate: false,
-  };
-};
 
 /**
  * Creates records in Attio one at a time via POST /v2/objects/{table}/records or /v2/lists/{table}/entries.
  *
  * The first refused or unconfirmed record stops further requests and throws AttioError with `created` and
- * `not_created` via RecordCreation. If formatting the created records via the follow-up `/attributes` readback fails,
+ * `not_created` via RecordCreation: a status below 500 other than 408 refuses a record; after a server error, also in
+ * Attio's own form, or without an answer, it may exist (see sendWrite()). If formatting the created records via the follow-up `/attributes` readback fails,
  * RecordCreation.afterwards() preserves every created record ID in the thrown error.
  */
 export const createAttioRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
@@ -107,7 +44,11 @@ export const createAttioRecords: TQoreCreateRecordsFunction = async (context, re
 
   const table = tableName.includes(' [') ? tableName.split(' [')[0] : tableName;
   const target: 'lists' | 'objects' = tableName.includes(' [') ? 'lists' : 'objects';
-  const path = target === 'objects' ? `objects/${table}/records` : `lists/${table}/entries`;
+  const address = `${ATTIO_APP_API_URL}${
+    target === 'objects'
+      ? apiPath`/v2/objects/${table}/records`
+      : apiPath`/v2/lists/${table}/entries`
+  }`;
 
   const creation = new RecordCreation(tableName, recordsArray.length);
   const createdRecords: Array<TAttioRecordAttributes> = [];
@@ -123,21 +64,29 @@ export const createAttioRecords: TQoreCreateRecordsFunction = async (context, re
 
     let response: TAttioRecordAttributes | undefined;
     try {
-      response = await attioApiClient<TAttioRecordAttributes>({
-        path,
+      // sent here, as the library's error loses the status of the answer
+      const {
+        response: answer,
+        text,
+        data,
+      } = await sendWrite(address, {
         method: 'POST',
-        object: 'data',
-        token,
-        body: requestBody,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
       });
-    } catch (error) {
-      const { refused, reason, duplicate } = classifyAttioError(error);
-      if (refused) {
-        isDuplicate ||= duplicate;
-        creation.refused(place, reason);
-      } else {
-        creation.notConfirmed(place, reason);
+      if (!answer.ok) {
+        // a status below 500 other than 408: Attio refused the record
+        isDuplicate ||= data?.code === 'uniqueness_conflict';
+        const reason = [data?.message, data?.code].find(
+          (part) => typeof part === 'string' && part.trim()
+        );
+        creation.refused(place, reason?.trim() ?? (text.trim() || `HTTP status ${answer.status}`));
+        break;
       }
+      response = data?.data;
+    } catch (error) {
+      // a server error, also in Attio's own form, or no answer: the record may exist
+      creation.notConfirmed(place, error instanceof Error ? error.message : error);
       break;
     }
 
@@ -145,7 +94,7 @@ export const createAttioRecords: TQoreCreateRecordsFunction = async (context, re
       target === 'lists'
         ? (response as unknown as { id?: { entry_id?: unknown } })?.id?.entry_id
         : response?.id?.record_id;
-    if (typeof id !== 'string' || !id) {
+    if (!response || typeof id !== 'string' || !id) {
       creation.notConfirmed(place, 'the answer does not give the ID of the record');
       break;
     }

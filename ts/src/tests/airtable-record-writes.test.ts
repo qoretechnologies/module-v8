@@ -69,9 +69,8 @@ const run = async (
   scenario: (stored: StoredRecords) => IScenario = () => ({})
 ) => {
   const stored = new StoredRecords();
-  const outcome = await service.run(
-    { answer, reply: getReply(stored), ...scenario(stored) },
-    () => createAirtableRecords(context, { Name: names }, opts)
+  const outcome = await service.run({ answer, reply: getReply(stored), ...scenario(stored) }, () =>
+    createAirtableRecords(context, { Name: names }, opts)
   );
   return { ...outcome, error: outcome.error as any, stored };
 };
@@ -94,7 +93,9 @@ describe('Airtable: creating several records', () => {
     expect(outcome.result).toBeUndefined();
     expect(outcome.error).toBeInstanceOf(Error);
     expect(outcome.error.name).toBe('AirtableError');
-    expect(outcome.writes).toHaveLength(Math.ceil(failingBatch[failingBatch.length - 1] / BATCH_SIZE));
+    expect(outcome.writes).toHaveLength(
+      Math.ceil(failingBatch[failingBatch.length - 1] / BATCH_SIZE)
+    );
     expect([...outcome.stored.names.values()]).toEqual(names.slice(0, priorCount));
 
     const created: { record: number; id: unknown }[] = outcome.error.created;
@@ -166,6 +167,15 @@ describe('Airtable: creating several records', () => {
       undefined,
     ],
     ['a non-JSON gateway error', 502, undefined, '<html>Bad gateway</html>'],
+    // server errors in Airtable's own form with a type that no list knows: the status decides
+    [
+      'an unexpected error (500)',
+      500,
+      { error: { type: 'UNEXPECTED_ERROR', message: 'An unexpected error occurred' } },
+      undefined,
+    ],
+    ['a string error (503)', 503, { error: 'SERVICE_TEMPORARILY_UNAVAILABLE' }, undefined],
+    ['a string error (504)', 504, { error: 'TIMED_OUT' }, undefined],
   ])(
     'gives no record of a batch that ended with %s as created or not created',
     async (_label, status, body, errorPage) => {

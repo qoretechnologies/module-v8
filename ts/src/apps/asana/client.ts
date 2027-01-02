@@ -9,12 +9,25 @@
  */
 
 import { QoreApiClient, PaginatedRequestOptions } from '../../global/helpers/QoreApiClient';
+import { sendWrite } from '../../global/helpers/send-write';
 
 export class AsanaApiClient extends QoreApiClient {
   constructor() {
     super({
       baseUrl: 'https://app.asana.com',
       appName: 'asana',
+    });
+  }
+
+  /**
+   * Sends a request that writes itself, so that the status of the answer is known: the library's error loses it.  See
+   * sendWrite(): a server error or no answer throws UnconfirmedRequestError, any other answer is given with its status.
+   */
+  sendWrite(path: string, body: unknown, token: string) {
+    return sendWrite(`https://app.asana.com${this.formatPath(path)}`, {
+      method: 'POST',
+      headers: this.buildHeaders(token, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
     });
   }
 

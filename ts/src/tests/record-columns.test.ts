@@ -26,6 +26,12 @@ import { searchTrelloRecords } from '../apps/trello/helpers/record-based/search-
 
 afterEach(() => jest.restoreAllMocks());
 
+/** Airtable's answer to the creation of records, which is sent with fetch() to know the status of the answer */
+const mockAirtableCreation = (answer: (data: any) => object) =>
+  jest.spyOn(global, 'fetch').mockImplementation(async (_url, init) =>
+    new Response(JSON.stringify(answer(JSON.parse(String(init?.body)))), { status: 200 })
+  );
+
 it('a column that the first record does not have is kept', () => {
   const block = mapObjectToColumnFormat<Record<string, any>>([{ id: 1 }, { id: 2, note: 'x' }, { id: 3, flag: true }]);
   expect(Object.keys(block)).toEqual(['id', 'note', 'flag']);
@@ -105,11 +111,10 @@ it('Airtable: records are created with all their fields, and the result has the 
     return { data: { tables: [{ id: 'tbl1', name: 'Table' }] } } as any;
   });
   const sent: any[] = [];
-  jest.spyOn(QorusRequest, 'post').mockImplementation(async (request: any) => {
-    const { records } = JSON.parse(JSON.stringify(request.data));
+  mockAirtableCreation(({ records }) => {
     const first = sent.length;
     sent.push(...records);
-    return { data: { records: records.map(({ fields }: any, i: number) => ({ id: `rec${first + i + 1}`, createdTime: 't', fields })) } } as any;
+    return { records: records.map(({ fields }: any, i: number) => ({ id: `rec${first + i + 1}`, createdTime: 't', fields })) };
   });
   const created = (await createAirtableRecords(
     { conn_opts: { token: 't' } } as any,
@@ -133,15 +138,13 @@ it('Airtable: a created record keeps a given value that the answer leaves out', 
     return { data: { tables: [{ id: 'tbl1', name: 'Table' }] } } as any;
   });
   // Airtable gives no field with the value false
-  jest.spyOn(QorusRequest, 'post').mockImplementation(async ({ data }: any) => ({
-    data: {
-      records: data.records.map(({ fields }: any) => ({
-        id: `rec-${fields.Name}`,
-        createdTime: 't',
-        fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== false)),
-      })),
-    },
-  }) as any);
+  mockAirtableCreation((data) => ({
+    records: data.records.map(({ fields }: any) => ({
+      id: `rec-${fields.Name}`,
+      createdTime: 't',
+      fields: Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== false)),
+    })),
+  }));
   // as the module gets the app
   let app: any;
   new ActionsCatalogue().loadAppFromPath(
@@ -293,9 +296,9 @@ describe.each(INHERITED)('a table with a field "%s"', (name) => {
       : { records: [record(1), record(2, name)].map((fields, i) => ({ id: `r${i}`, createdTime: 't', fields })) };
     jest.spyOn(QorusRequest, 'get').mockImplementation(async (request: any) => ({ data: answers(request) }) as any);
     const sent: string[] = [];
-    jest.spyOn(QorusRequest, 'post').mockImplementation(async ({ data }: any) => {
+    mockAirtableCreation((data) => {
       sent.push(JSON.stringify(data.records));
-      return { data: { records: JSON.parse(sent[0]).map(({ fields }: any, i: number) => ({ id: `n${i}`, createdTime: 't', fields })) } } as any;
+      return { records: JSON.parse(sent[0]).map(({ fields }: any, i: number) => ({ id: `n${i}`, createdTime: 't', fields })) };
     });
     const context = { conn_opts: { token: 't' } } as any;
     const read = (await searchAirtableRecords(context, undefined as any, { table: 'Base/Table' } as any)) as any;

@@ -9,7 +9,9 @@ import {
 } from '../../../../global/helpers';
 import { RecordCreation } from '../../../../global/helpers/record-creation';
 import { AirtableError } from '../../constants';
-import { airtableApiClient, parseTableIdentifier } from './constants';
+import { apiPath } from '../../../../global/helpers/path-id';
+import { sendWrite } from '../../../../global/helpers/send-write';
+import { AIRTABLE_API_URL, parseTableIdentifier } from './constants';
 
 type TAirtableRecord = {
   id: string;
@@ -23,65 +25,24 @@ type TAirtableCreateRecordsResponse = {
 
 const AIRTABLE_BATCH_SIZE = 10;
 
-const AIRTABLE_SERVER_ERROR_TYPES = new Set([
-  'INTERNAL_SERVER_ERROR',
-  'SERVICE_UNAVAILABLE',
-  'BAD_GATEWAY',
-  'GATEWAY_TIMEOUT',
-  'SERVER_ERROR',
-]);
-
-/** Parses Airtable's JSON error body from a QorusRequest error message, if present */
-const parseAirtableAnswer = (error: unknown): any => {
-  const message = error instanceof Error ? error.message.trim() : '';
-  if (!message.startsWith('{')) {
-    return undefined;
+/** The text of Airtable's error: its message or its type; Airtable also gives the type alone */
+const getAirtableErrorText = (answer: any): string | undefined => {
+  const error = answer?.error;
+  if (typeof error === 'string') {
+    return error.trim() || undefined;
   }
-  try {
-    return JSON.parse(message);
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * Classifies an Airtable batch-create error as either an explicit batch refusal (non-server Airtable error payload)
- * or an unconfirmed outcome (server error, non-JSON error page, timeout, or broken connection).
- */
-const classifyAirtableError = (error: unknown): { refused: boolean; reason: string } => {
-  const status = (error as { statusCode?: unknown } | null)?.statusCode;
-  const isServerStatus = status === 0 || (typeof status === 'number' && status >= 500);
-  const answer = parseAirtableAnswer(error);
-  const err = answer?.error;
-  if (typeof err === 'string' && err.trim()) {
-    const type = err.trim();
-    return {
-      refused: !isServerStatus && !AIRTABLE_SERVER_ERROR_TYPES.has(type.toUpperCase()),
-      reason: type,
-    };
-  }
-  if (err && typeof err === 'object') {
-    const type = typeof err.type === 'string' ? err.type.trim() : undefined;
-    const message = typeof err.message === 'string' ? err.message.trim() : undefined;
-    if (type || message) {
-      const isServerType = Boolean(type && AIRTABLE_SERVER_ERROR_TYPES.has(type.toUpperCase()));
-      return {
-        refused: Boolean(type) && !isServerStatus && !isServerType,
-        reason: message || type!,
-      };
-    }
-  }
-  return {
-    refused: false,
-    reason: error instanceof Error ? error.message : String(error),
-  };
+  const text = [error?.message, error?.type].find(
+    (part) => typeof part === 'string' && part.trim()
+  );
+  return text?.trim();
 };
 
 /**
  * Creates records in Airtable in atomic batches of up to 10 records.
  *
  * The first batch with a refusal or unconfirmed outcome stops further batches and throws AirtableError with
- * `created` and `not_created` via RecordCreation.
+ * `created` and `not_created` via RecordCreation.  A status below 500 other than 408 refuses a batch; after a server
+ * error, also in Airtable's own form, or without an answer, its records may exist (see sendWrite()).
  */
 export const createAirtableRecords: TQoreCreateRecordsFunction = async (
   context,
@@ -136,22 +97,27 @@ export const createAirtableRecords: TQoreCreateRecordsFunction = async (
 
     let createdBatch: TAirtableRecord[] | undefined;
     try {
-      const response = await airtableApiClient<TAirtableCreateRecordsResponse>({
-        token,
-        path: `/v0/${resolvedBaseId}/${tableId}`,
-        method: 'POST',
-        body: {
-          records: batch,
-          typecast: true,
-        },
-      });
-      createdBatch = response?.records;
-    } catch (batchError) {
-      const { refused, reason } = classifyAirtableError(batchError);
+      // sent here, as the library's error loses the status of the answer
+      const { response, text, data } = await sendWrite(
+        `${AIRTABLE_API_URL}${apiPath`/v0/${resolvedBaseId}/${tableId}`}`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: batch, typecast: true }),
+        }
+      );
+      if (!response.ok) {
+        // a status below 500 other than 408: Airtable refused the batch
+        const reason =
+          getAirtableErrorText(data) ?? (text.trim() || `HTTP status ${response.status}`);
+        batch.forEach((_, i) => creation.refused(start + i + 1, reason));
+        break;
+      }
+      createdBatch = (data as TAirtableCreateRecordsResponse | undefined)?.records;
+    } catch (error) {
+      // a server error, also in Airtable's own form, or no answer: the records may exist
       batch.forEach((_, i) =>
-        refused
-          ? creation.refused(start + i + 1, reason)
-          : creation.notConfirmed(start + i + 1, reason)
+        creation.notConfirmed(start + i + 1, error instanceof Error ? error.message : error)
       );
       break;
     }

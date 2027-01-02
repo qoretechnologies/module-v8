@@ -73,9 +73,8 @@ const run = async (
   scenario: (stored: StoredRecords) => IScenario = () => ({})
 ) => {
   const stored = new StoredRecords();
-  const outcome = await service.run(
-    { answer, reply: getReply(stored), ...scenario(stored) },
-    () => createAsanaRecords(context, { name: names }, opts)
+  const outcome = await service.run({ answer, reply: getReply(stored), ...scenario(stored) }, () =>
+    createAsanaRecords(context, { name: names }, opts)
   );
   return { ...outcome, error: outcome.error as any, stored };
 };
@@ -138,6 +137,25 @@ describe('Asana: creating several records', () => {
       undefined,
     ],
     ['a non-JSON gateway error', 502, undefined, '<html>Bad gateway</html>'],
+    // server errors in Asana's own form with a text that no list knows: the status decides
+    [
+      'an error with another text (500)',
+      500,
+      { errors: [{ message: 'Something went wrong' }] },
+      undefined,
+    ],
+    [
+      'an error with another text (503)',
+      503,
+      { errors: [{ message: 'Service Unavailable' }] },
+      undefined,
+    ],
+    [
+      'an error with another text (504)',
+      504,
+      { errors: [{ message: 'The request timed out' }] },
+      undefined,
+    ],
   ])(
     'gives a record whose request ended with %s as possibly created, and sends no more',
     async (_label, status, body, errorPage) => {

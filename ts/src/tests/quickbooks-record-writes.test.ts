@@ -185,7 +185,19 @@ describe('QuickBooks: creating several records', () => {
     ],
     ['a 502 HTML error page', 502, undefined, '<html>Bad gateway</html>'],
     ['a 408 timeout status', 408, undefined, '<html>Request Timeout</html>'],
-  ])(
+    // a fault of a type that refuses, with a server error status: the status decides
+    ...[500, 503].map((status) => [
+      `a ${status} with a ValidationFault`,
+      status,
+      {
+        Fault: {
+          Error: [{ Message: 'Invalid value', Detail: 'the name is not valid', code: '2050' }],
+          type: 'ValidationFault',
+        },
+      },
+      undefined,
+    ]),
+  ] as [string, number, object | undefined, string | undefined][])(
     'marks no record of a batch that ended with %s as not created',
     async (_label, status, body, errorPage) => {
       const stored = new StoredRecords();

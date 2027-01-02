@@ -87,9 +87,8 @@ const run = async (
   opts = objectOpts
 ) => {
   const stored = new StoredRecords();
-  const outcome = await service.run(
-    { answer, reply: getReply(stored), ...scenario(stored) },
-    () => createAttioRecords(context, { name: names }, opts)
+  const outcome = await service.run({ answer, reply: getReply(stored), ...scenario(stored) }, () =>
+    createAttioRecords(context, { name: names }, opts)
   );
   return { ...outcome, error: outcome.error as any, stored };
 };
@@ -182,6 +181,9 @@ describe('Attio: creating several records', () => {
       undefined,
     ],
     ['a non-JSON gateway error', 502, undefined, '<html>Bad gateway</html>'],
+    // server errors in Attio's own form without a status or a type that a list knows: the status decides
+    ['an error without status_code (500)', 500, { type: 'x', code: 'y', message: 'z' }, undefined],
+    ['an error without status_code (503)', 503, { type: 'x', code: 'y', message: 'z' }, undefined],
   ])(
     'gives a record whose request ended with %s as possibly created, and sends no more',
     async (_label, status, body, errorPage) => {
@@ -217,7 +219,10 @@ describe('Attio: creating several records', () => {
 
   it.each([
     ['an answer with no data object', {}],
-    ['an answer whose record has no record_id', { data: { id: { workspace_id: 'ws1' }, values: {} } }],
+    [
+      'an answer whose record has no record_id',
+      { data: { id: { workspace_id: 'ws1' }, values: {} } },
+    ],
   ])(
     'gives a record whose 200 reply is %s as possibly created, and sends no more',
     async (_label, badBody) => {

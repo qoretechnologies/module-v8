@@ -24,53 +24,12 @@ import {
   transformTaskToRecord,
 } from './constants';
 
-/** Parses Asana's JSON error body from a QoreApiClient/QorusRequest error message, if present */
-const parseAsanaAnswer = (error: unknown): any => {
-  const raw = error instanceof Error ? error.message : String(error ?? '');
-  const jsonStart = raw.indexOf('{');
-  if (jsonStart < 0) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(raw.slice(jsonStart));
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * Asana 500 server error entries carry a diagnostic `phrase` or generic Server Error message.
- */
-const isAsanaServerErrorEntry = (entry: any): boolean =>
-  typeof entry?.phrase === 'string' ||
-  (typeof entry?.message === 'string' &&
-    /^(?:server error|internal server error)$/i.test(entry.message.trim()));
-
-/**
- * Classifies an Asana task creation error as either an explicit refusal (client error in Asana's `errors` array)
- * or an unconfirmed outcome (5xx server error, non-JSON error page, timeout, or broken connection).
- */
-const classifyAsanaError = (error: unknown): { refused: boolean; reason: string } => {
-  const status = (error as { statusCode?: unknown } | null)?.statusCode;
-  const isServerStatus = status === 0 || (typeof status === 'number' && status >= 500);
-  const answer = parseAsanaAnswer(error);
-  const errors = Array.isArray(answer?.errors) ? answer.errors : undefined;
-  if (errors?.length) {
-    const messages = errors
-      .map((entry: any) => (typeof entry?.message === 'string' ? entry.message.trim() : ''))
-      .filter(Boolean);
-    const reason = messages.join('; ') || (error instanceof Error ? error.message : String(error));
-    const isServerBody = errors.some(isAsanaServerErrorEntry);
-    return {
-      refused: Boolean(messages.length) && !isServerStatus && !isServerBody,
-      reason,
-    };
-  }
-  return {
-    refused: false,
-    reason: error instanceof Error ? error.message : String(error),
-  };
-};
+/** The text of Asana's errors: the message of each */
+const getAsanaErrorText = (answer: any): string | undefined =>
+  (Array.isArray(answer?.errors) ? answer.errors : [])
+    .map((entry: any) => (typeof entry?.message === 'string' ? entry.message.trim() : ''))
+    .filter(Boolean)
+    .join('; ') || undefined;
 
 /**
  * Transform a record to Asana task payload format
@@ -205,6 +164,9 @@ const transformRecordToTaskPayload = (
 /**
  * Create tasks (records) in an Asana project.
  * Tasks are created sequentially since Asana does not support batch creation.
+ *
+ * The first task that is not created ends the call (see RecordCreation): a status below 500 other than 408 refuses it;
+ * after a server error, also in Asana's own form, or without an answer, it may exist (see sendWrite()).
  */
 export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, records, options) => {
   const { token } = getQoreContextRequiredValues({
@@ -273,18 +235,23 @@ export const createAsanaRecords: TQoreCreateRecordsFunction = async (context, re
 
     let createdTask: { data?: TAsanaTask } | undefined;
     try {
-      createdTask = await asanaClient.post<{ data?: TAsanaTask }>(
+      const { response, text, data } = await asanaClient.sendWrite(
         'tasks',
         { data: taskPayload },
-        { token }
+        token
       );
-    } catch (error) {
-      const { refused, reason } = classifyAsanaError(error);
-      if (refused) {
-        creation.refused(place, reason);
-      } else {
-        creation.notConfirmed(place, reason);
+      if (!response.ok) {
+        // a status below 500 other than 408: Asana refused the task
+        creation.refused(
+          place,
+          getAsanaErrorText(data) ?? (text.trim() || `HTTP status ${response.status}`)
+        );
+        break;
       }
+      createdTask = data;
+    } catch (error) {
+      // a server error, also in Asana's own form, or no answer: the task may exist
+      creation.notConfirmed(place, error instanceof Error ? error.message : error);
       break;
     }
 

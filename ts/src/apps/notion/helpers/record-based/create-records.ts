@@ -23,8 +23,8 @@ const BATCH_SIZE = 3;
  *
  * Notion creates each record with a request of its own.  The first group of three with a record that was not created
  * ends the call with an error that says what became of each record (see RecordCreation); no other group is sent.  A
- * record is refused if Notion answered with an error status below 500; after a server error, a time limit or an error
- * without an answer it may exist.
+ * record is refused if Notion answered with an error status below 500 other than 408; after a server error, a time
+ * limit (also the status 408) or an error without an answer it may exist.
  */
 export const createNotionRecords: TQoreCreateRecordsFunction = async (context, records, opts) => {
   const { token } = getQoreContextRequiredValues({
@@ -89,7 +89,13 @@ export const createNotionRecords: TQoreCreateRecordsFunction = async (context, r
       if (outcome.status === 'rejected') {
         const error = outcome.reason;
         const reason = error instanceof Error ? error.message : String(error);
-        if (isHTTPResponseError(error) && error.status >= 400 && error.status < 500) {
+        // a status below 500 other than 408 refuses the record
+        if (
+          isHTTPResponseError(error) &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          error.status !== 408
+        ) {
           creation.refused(record, reason);
         } else {
           creation.notConfirmed(record, reason);
