@@ -1166,6 +1166,8 @@ rest_modifiers: {
     @section TypeScriptActionInterface_v1_9 TypeScriptActionInterface v1.9
     - a path of a REST schema that ends with \c ":" is not taken without it any more: \c "items:" raises
       \c INVALID-HTTP-METHOD, and \c "items:GET:" does not name \c GET of \c "items"
+    - the error of an action with a REST schema whose request is not sent, as its call has no time left, says so, and
+      \c may_have_completed in its argument is @ref False
 
     @section TypeScriptActionInterface_v1_8 TypeScriptActionInterface v1.8
     - @b Behaviour @b change: after a call has reached its time limit, its \c ts-proxy child process is ended, or its
