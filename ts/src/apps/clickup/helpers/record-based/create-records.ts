@@ -8,6 +8,8 @@
  */
 
 import { TQoreCreateRecordsFunction } from '@qoretechnologies/ts-toolkit';
+import { RecordCreation } from '../../../../global/helpers/record-creation';
+import { sendWrite } from '../../../../global/helpers/send-write';
 import {
   getQoreContextRequiredValues,
   mapColumnFormatToObject,
@@ -214,21 +216,51 @@ export const createClickUpRecords: TQoreCreateRecordsFunction = async (
     const recordsArray = mapColumnFormatToObject(records);
     const createdRecords: Record<string, unknown>[] = [];
 
-    // Create each task sequentially (ClickUp has no batch create API)
-    for (const record of recordsArray) {
+    const creation = new RecordCreation(tablePath, recordsArray.length);
+    for (const [index, record] of recordsArray.entries()) {
+      const place = index + 1;
       const taskPayload = transformRecordToTaskPayload(record, customFieldMap);
-
-      // Ensure task has a name (required by ClickUp)
       if (!taskPayload.name) {
-        throw new ClickUpError('Task name is required');
+        creation.refused(place, 'Task name is required');
+        break;
       }
-
-      const createdTask = await clickUpClient.post<TTask>(`list/${listId}/task`, taskPayload, {
-        token,
-      });
-
-      createdRecords.push(transformTaskToRecord(createdTask));
+      let answer;
+      try {
+        answer = await sendWrite(`https://api.clickup.com/api/v2/list/${listId}/task`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(taskPayload),
+        });
+      } catch (error) {
+        creation.notConfirmed(place, error instanceof Error ? error.message : String(error));
+        break;
+      }
+      const { response, text } = answer;
+      if (!response.ok) {
+        const reason = text || `HTTP ${response.status}`;
+        if (response.status >= 400 && response.status < 500) {
+          creation.refused(place, reason);
+        } else {
+          creation.notConfirmed(place, reason);
+        }
+        break;
+      }
+      const task: TTask = answer.data;
+      if (typeof task?.id !== 'string' || !task.id.trim() || task.id.length > 1000) {
+        creation.notConfirmed(place, 'the answer does not give a task ID');
+        break;
+      }
+      creation.created(place, task.id);
+      try {
+        createdRecords.push(transformTaskToRecord(task));
+      } catch (error) {
+        creation.afterwards(
+          `converting the created task failed: ${error instanceof Error ? error.message : error}`
+        );
+        break;
+      }
     }
+    creation.finish(ClickUpError);
 
     return mapObjectToColumnFormat(createdRecords);
   } catch (error) {
